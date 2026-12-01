@@ -8,7 +8,7 @@ verified: 2026-12-01
 related_spec: [docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogPressableSurface, PressScaleScope, PressableSelectionMode]
+related_code: [PushlogPressableSurface, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea]
 tags: [architecture, design-system]
 ---
 

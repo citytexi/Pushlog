@@ -59,7 +59,10 @@ internal fun Modifier.pushlogPressable(
         onClick = { if (!loading) onClick() },
     ).pressableSurface(interactionSource, color, pressedColor, shape, enabled, loading, shadow, scaleSelf)
 
-/** 읽기 전용 버튼 표면. 포커스는 받고 disabled 의미 정보를 붙이며, 누름을 받지 않아 눌림 색·축소가 없다. 색은 활성 그대로다. */
+/**
+ * 읽기 전용 버튼 표면. 포커스는 받고 disabled 의미 정보를 붙이며, 누름을 받지 않아 눌림 색·축소가 없다. 색은 활성 그대로다.
+ * 같은 [interactionSource]에 밖에서 Press가 들어와도 눌림 모양을 보이지 않는다. 내용의 글자는 이 노드 하나로 합쳐 읽힌다.
+ */
 internal fun Modifier.pushlogReadOnlyPressable(
     interactionSource: MutableInteractionSource,
     color: Color,
@@ -70,10 +73,10 @@ internal fun Modifier.pushlogReadOnlyPressable(
     scaleSelf: Boolean = true,
 ): Modifier =
     focusable(interactionSource = interactionSource)
-        .semantics {
+        .semantics(mergeDescendants = true) {
             this.role = role
             disabled()
-        }.pressableSurface(interactionSource, color, pressedColor, shape, enabled = true, loading = false, shadow, scaleSelf)
+        }.pressableSurface(interactionSource, color, pressedColor, shape, enabled = false, loading = false, shadow, scaleSelf)
 
 /** [pushlogPressable]과 같되 선택 상태를 가진다. [role] 기본값은 칩의 역할이다. */
 internal fun Modifier.pushlogToggleablePressable(

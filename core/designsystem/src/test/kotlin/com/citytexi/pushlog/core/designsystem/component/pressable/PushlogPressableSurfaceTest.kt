@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -126,9 +129,10 @@ class PushlogPressableSurfaceTest {
     @Test
     fun readOnlySurfaceIsFocusableAndDisabledInSemantics() {
         var clicks = 0
-        setSurface(readOnly = true, onClick = { clicks++ })
+        setSurface(readOnly = true, onClick = { clicks++ }) { BasicText(LABEL) }
         val node = composeRule.onNodeWithTag(TAG)
         node
+            .assertTextEquals(LABEL)
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         node.requestFocus()
@@ -144,11 +148,24 @@ class PushlogPressableSurfaceTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithTag(TAG).performTouchInput { down(center) }
         composeRule.mainClock.advanceTimeBy(300)
+        // 같은 source를 쓰는 다른 요소가 눌린 경우처럼 Press를 직접 넣어도 눌림 모양이 없어야 한다.
+        press()
         val image = capture()
         assertEquals(BASE.toArgb(), image[image.width / 2, image.height / 2].toArgb())
         // 축소되면 가장자리 픽셀이 표면 밖이 된다. 가장자리까지 표면 색이면 줄지 않은 것이다.
         val row = centerRow()
         assertTrue("surface does not shrink", row.all { it == BASE.toArgb() })
+    }
+
+    @Test
+    fun readOnlySurfaceHidesPressedBorderAndContentScale() {
+        setSurface(readOnly = true, scaleScope = PressScaleScope.CONTENT, pressedBorder = BorderStroke(4.dp, BORDER)) {
+            Box(Modifier.size(50.dp).background(CONTENT))
+        }
+        val before = centerRow()
+        press()
+        assertEquals("no pressed border", BASE.toArgb(), borderPixel())
+        assertEquals("content does not shrink", before, centerRow())
     }
 
     @Test
@@ -198,6 +215,7 @@ class PushlogPressableSurfaceTest {
         readOnly: Boolean = false,
         size: Dp = 100.dp,
         onClick: () -> Unit = {},
+        content: @Composable () -> Unit = {},
     ) {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
@@ -214,7 +232,8 @@ class PushlogPressableSurfaceTest {
                     scaleScope = scaleScope,
                     pressedBorder = pressedBorder,
                     interactionSource = source,
-                ) {}
+                    content = content,
+                )
             }
         }
         composeRule.waitForIdle()
@@ -252,5 +271,6 @@ class PushlogPressableSurfaceTest {
         val PRESSED = Color(0xFFFF0000)
         val CONTENT = Color(0xFFFFFF00)
         val BORDER = Color(0xFF0000FF)
+        const val LABEL = "label"
     }
 }

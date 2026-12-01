@@ -74,6 +74,28 @@ class PushlogTapPositionAreaTest {
     }
 
     @Test
+    fun enabledChangeAtRuntimeTakesEffect() {
+        var taps = 0
+        var enabled by mutableStateOf(true)
+        composeRule.setContent {
+            Box(Modifier.size(100.dp).testTag(TAG).pushlogTapPositionArea(enabled = enabled, onTap = { taps++ }))
+        }
+        node().performTouchInput { click(Offset(30f, 40f)) }
+        composeRule.waitForIdle()
+        assertEquals(1, taps)
+        enabled = false
+        composeRule.waitForIdle()
+        node().performTouchInput { click(Offset(30f, 40f)) }
+        composeRule.waitForIdle()
+        assertEquals("disabled at runtime ignores taps", 1, taps)
+        enabled = true
+        composeRule.waitForIdle()
+        node().performTouchInput { click(Offset(30f, 40f)) }
+        composeRule.waitForIdle()
+        assertEquals("re-enabled at runtime accepts taps", 2, taps)
+    }
+
+    @Test
     fun consumedMoveCancelsTap() {
         var taps = 0
         var released: Boolean? = null

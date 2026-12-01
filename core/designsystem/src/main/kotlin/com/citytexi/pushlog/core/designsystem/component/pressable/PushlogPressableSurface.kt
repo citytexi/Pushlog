@@ -54,6 +54,8 @@ internal fun PushlogPressableSurface(
     val scaleSelf = scaleScope == PressScaleScope.SELF
     val readOnlyActive = readOnly && enabled
     val activeLoading = loading && !readOnlyActive
+    // 읽기 전용은 밖에서 들어온 Press에도 눌림 테두리·내용 축소를 보이지 않는다.
+    val showsPress = enabled && !readOnlyActive
     val surface =
         when {
             readOnlyActive ->
@@ -83,14 +85,14 @@ internal fun PushlogPressableSurface(
         modifier
             .then(surface)
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
-            .then(if (pressedBorder != null) pressedBorderModifier(pressedBorder, source, enabled, shape) else Modifier)
+            .then(if (pressedBorder != null) pressedBorderModifier(pressedBorder, source, showsPress, shape) else Modifier)
             .semantics { if (activeLoading) stateDescription = loadingDescription }
     if (scaleSelf) {
         Box(modifier = surfaceModifier, contentAlignment = Alignment.Center) {
             content()
         }
     } else {
-        ContentScaledBox(surfaceModifier, source, enabled, activeLoading, content)
+        ContentScaledBox(surfaceModifier, source, showsPress, activeLoading, content)
     }
 }
 
