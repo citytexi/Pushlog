@@ -14,7 +14,7 @@ tags: [architecture, design-system]
 
 # 디자인 시스템 값 조절
 
-`PushlogQuantityPicker`와 위치를 넘기는 탭 영역(`pushlogTapPositionArea`)을 다룬다. 결정 배경은 [값 조절 스펙](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md). slider·wheel-picker·time-picker 절은 해당 PR이 이어서 더한다.
+`PushlogQuantityPicker`와 위치를 넘기는 탭 영역(`pushlogTapPositionArea`)을 다룬다. 결정 배경은 [값 조절 스펙](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md).
 
 ## 탭 영역
 
