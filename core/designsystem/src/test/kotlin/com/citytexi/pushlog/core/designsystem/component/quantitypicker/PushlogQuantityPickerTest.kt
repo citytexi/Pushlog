@@ -95,6 +95,7 @@ class PushlogQuantityPickerTest {
         max: Int,
         values: MutableList<Int> = mutableListOf(),
         onRemove: (() -> Unit)? = null,
+        accept: Boolean = true,
     ) {
         show {
             var value by remember { mutableIntStateOf(initial) }
@@ -105,7 +106,7 @@ class PushlogQuantityPickerTest {
                     value = value,
                     onValueChange = {
                         values += it
-                        value = it
+                        if (accept) value = it
                     },
                     min = min,
                     max = max,
@@ -178,6 +179,45 @@ class PushlogQuantityPickerTest {
         composeRule.waitForIdle()
         assertEquals(listOf(1), values)
         remove.assertIsEnabled().assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun focusMovesWhenDecrementReachesBothBounds() {
+        val values = mutableListOf<Int>()
+        showStateful(initial = 1, min = 0, max = 1, values = values)
+        useKeyboardMode()
+        decrement.requestFocus()
+        decrement.performKeyInput { pressKey(Key.Enter) }
+        composeRule.waitForIdle()
+        assertEquals(listOf(0), values)
+        increment.assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun focusMovesWhenIncrementReachesBothBounds() {
+        val values = mutableListOf<Int>()
+        showStateful(initial = 0, min = 0, max = 1, values = values)
+        useKeyboardMode()
+        increment.requestFocus()
+        increment.performKeyInput { pressKey(Key.Enter) }
+        composeRule.waitForIdle()
+        assertEquals(listOf(1), values)
+        decrement.assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun rejectedValueKeepsFocusOnPressedButton() {
+        val values = mutableListOf<Int>()
+        showStateful(initial = 4, min = 0, max = 5, values = values, accept = false)
+        useKeyboardMode()
+        increment.requestFocus()
+        increment.performKeyInput { pressKey(Key.Enter) }
+        composeRule.waitForIdle()
+        assertEquals(listOf(5), values)
+        increment.assertIsEnabled().assertIsFocused()
     }
 
     @Test
@@ -311,6 +351,38 @@ class PushlogQuantityPickerTest {
         }
         decrement.assertIsNotEnabled()
         increment.assertIsNotEnabled()
+    }
+
+    @Test
+    fun fieldReadOnlyPropagates() {
+        var changes = 0
+        show {
+            PushlogField(readOnly = true) {
+                PushlogQuantityPicker(2, { changes++ }, min = 0, max = 5, contentDescription = NAME)
+            }
+        }
+        listOf(decrement, increment).forEach { button ->
+            button.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+            button.requestFocus()
+            button.assertIsFocused()
+            button.performTouchInput { click() }
+        }
+        composeRule.waitForIdle()
+        assertEquals(0, changes)
+    }
+
+    @Test
+    fun fieldInvalidDrawsTwoDpBorder() {
+        var critical = Color.Unspecified
+        var density = 1f
+        show {
+            critical = PushlogTheme.color.stroke.criticalSolid
+            density = LocalDensity.current.density
+            PushlogField(invalid = true, errorMessage = "재고 부족") {
+                PushlogQuantityPicker(2, {}, min = 0, max = 5, contentDescription = NAME)
+            }
+        }
+        assertEquals(critical.toArgb(), borderInnerPixel(density))
     }
 
     @Test

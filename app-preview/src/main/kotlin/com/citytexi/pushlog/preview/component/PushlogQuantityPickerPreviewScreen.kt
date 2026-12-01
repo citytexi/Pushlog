@@ -22,6 +22,7 @@ import com.citytexi.pushlog.preview.scaffold.PreviewScaffold
 private const val MIN = 0
 private const val MAX = 5
 private const val START = 2
+private const val IN_STOCK = 3
 
 /** Registers the PushlogQuantityPicker screen for [PushlogQuantityPickerPreviewKey]. */
 fun EntryProviderScope<NavKey>.pushlogQuantityPickerPreviewEntry(onBack: () -> Unit) {
@@ -80,7 +81,13 @@ private fun RemoveLoadingSection() {
 private fun FieldSection() {
     PreviewSectionTitle("in field")
     var value by remember { mutableIntStateOf(START) }
-    PushlogField(label = "Quantity", description = "Up to $MAX", invalid = value == MAX, errorMessage = "Reached the limit") {
+    // Stand-in for a stock check a real screen would run; the error is independent of the picker bounds.
+    PushlogField(
+        label = "Quantity",
+        description = "Up to $MAX per order",
+        invalid = value > IN_STOCK,
+        errorMessage = "Only $IN_STOCK left in stock",
+    ) {
         PushlogQuantityPicker(
             value = value,
             onValueChange = { value = it },

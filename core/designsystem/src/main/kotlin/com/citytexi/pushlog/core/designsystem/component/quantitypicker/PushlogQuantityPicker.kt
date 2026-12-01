@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -89,7 +90,12 @@ fun PushlogQuantityPicker(
     // 클릭 콜백에서만 읽어 recomposition을 일으키지 않는다.
     val decrementFocused = remember { mutableStateOf(false) }
     val incrementFocused = remember { mutableStateOf(false) }
+    // 포커스를 가진 채 눌린 버튼의 반대쪽. 새 값이 반영된 뒤에야 반대쪽이 활성인지 알 수 있어 그때 옮긴다.
+    val pendingFocus = remember { mutableStateOf<FocusRequester?>(null) }
     val showsRemove = quantityShowsRemove(value, min, onRemove != null)
+    val decrementEnabled = enabled && (showsRemove || value > min)
+    val incrementEnabled = enabled && value < max
+    MovePendingFocus(pendingFocus, incrementFocus, decrementEnabled, incrementEnabled)
     ResetPushlogFieldState {
         Layout(
             content = {
@@ -97,17 +103,15 @@ fun PushlogQuantityPicker(
                     icon = if (showsRemove) QuantityPickerIcon.TRASHCAN else QuantityPickerIcon.MINUS,
                     label = if (showsRemove) removeLabel else decrementLabel,
                     metrics = metrics,
-                    enabled = enabled && (showsRemove || value > min),
+                    enabled = decrementEnabled,
                     readOnly = readOnly,
                     loading = loading.decrement,
                     onClick = {
                         if (showsRemove) {
                             onRemove?.invoke()
                         } else {
-                            val next = quantityDecrement(value, step, min)
-                            // 삭제 버튼으로 바뀌면 같은 노드라 포커스가 남는다. 비활성이 될 때만 옮긴다.
-                            if (next == min && onRemove == null) incrementFocus.moveFrom(decrementFocused)
-                            onValueChange(next)
+                            if (decrementFocused.value) pendingFocus.value = incrementFocus
+                            onValueChange(quantityDecrement(value, step, min))
                         }
                     },
                     modifier = Modifier.trackFocus(decrementFocus, decrementFocused),
@@ -119,13 +123,12 @@ fun PushlogQuantityPicker(
                     icon = QuantityPickerIcon.PLUS,
                     label = incrementLabel,
                     metrics = metrics,
-                    enabled = enabled && value < max,
+                    enabled = incrementEnabled,
                     readOnly = readOnly,
                     loading = loading.increment,
                     onClick = {
-                        val next = quantityIncrement(value, step, max)
-                        if (next == max) decrementFocus.moveFrom(incrementFocused)
-                        onValueChange(next)
+                        if (incrementFocused.value) pendingFocus.value = decrementFocus
+                        onValueChange(quantityIncrement(value, step, max))
                     },
                     modifier = Modifier.trackFocus(incrementFocus, incrementFocused),
                 )
@@ -177,15 +180,33 @@ private fun QuantityValue(
     )
 }
 
+/**
+ * 새 값이 반영된 뒤 [pendingFocus]를 처리한다. 눌린 버튼이 비활성이 됐고 반대쪽이 활성일 때만 반대쪽으로 옮긴다.
+ * 부모가 값을 거부해 눌린 버튼이 아직 활성이면 옮기지 않는다. 삭제 버튼으로 바뀐 것도 활성이라 포커스가 그대로 남는다.
+ */
+@Composable
+private fun MovePendingFocus(
+    pendingFocus: MutableState<FocusRequester?>,
+    incrementFocus: FocusRequester,
+    decrementEnabled: Boolean,
+    incrementEnabled: Boolean,
+) {
+    val pending = pendingFocus.value
+    SideEffect {
+        if (pending != null) {
+            val fromDecrement = pending === incrementFocus
+            val pressedDisabled = if (fromDecrement) !decrementEnabled else !incrementEnabled
+            val targetEnabled = if (fromDecrement) incrementEnabled else decrementEnabled
+            if (pressedDisabled && targetEnabled) pending.requestFocus()
+            pendingFocus.value = null
+        }
+    }
+}
+
 private fun Modifier.trackFocus(
     requester: FocusRequester,
     focused: MutableState<Boolean>,
 ): Modifier = focusRequester(requester).onFocusChanged { focused.value = it.isFocused }
-
-// 포커스를 가진 버튼이 비활성이 되기 전에 반대쪽 버튼으로 옮긴다.
-private fun FocusRequester.moveFrom(focused: MutableState<Boolean>) {
-    if (focused.value) requestFocus()
-}
 
 @Composable
 private fun Divider(metrics: QuantityPickerMetrics) {
