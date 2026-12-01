@@ -344,7 +344,7 @@ internal fun minuteItems(step: PushlogMinuteStep): List<Int>            // 0, st
 - [ ] **Step 5: 수동 확인(기기)** — TalkBack 열 이름·값 낭독과 볼륨 키·스와이프 조절(열이 spinbutton처럼 다뤄지는지), fling 느낌과 칸 맞춤, 빠르게 여러 번 튕길 때 값 누락 없음, 세로 스크롤 화면 안에서 끌 때 바깥이 안 움직임. 결과는 PR 본문. 기기가 없으면 "미확인".
 - [ ] **Step 6: 전체 검증** — `./gradlew verifyStarter` → BUILD SUCCESSFUL.
 - [ ] **Step 7: 커밋** — `docs: wheel-picker·time-picker 문서 추가`
-- [ ] **Step 8: PR(사용자 확인 뒤)** — `git push -u origin feat/design-system-wheel-picker`, `gh pr create --base develop --head feat/design-system-wheel-picker --title "feat: add wheel picker and time picker"`. 본문: 템플릿, `Part of #37`, PR3 이슈 `Closes #<PR3 이슈>`, PR2보다 늦게 머지되면 `Closes #37`도, 수동 확인 결과, 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- [ ] **Step 8: PR(사용자 확인 뒤)** — `git push -u origin feat/design-system-wheel-picker`, `gh pr create --base develop --head feat/design-system-wheel-picker --title "feat: add wheel picker and time picker"`. 본문: 템플릿, `Part of #37`, PR3 이슈 `Closes #50`, PR2보다 늦게 머지되면 `Closes #37`도, 수동 확인 결과, 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
 ## #38 date-picker가 쓰는 인터페이스
 

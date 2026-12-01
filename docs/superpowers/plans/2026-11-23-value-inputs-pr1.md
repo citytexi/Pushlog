@@ -387,7 +387,7 @@ fun PushlogQuantityPicker(
 - [ ] **Step 6: 수동 확인(기기)** — TalkBack에서 값 변경이 `valueText`로 낭독되는지, 휴지통 전환 뒤 이름이 "삭제"로 읽히는지. 결과를 PR 본문에 적는다. 기기가 없으면 사용자에게 알리고 "미확인"으로 적는다.
 - [ ] **Step 7: 전체 검증** — `./gradlew verifyStarter` → BUILD SUCCESSFUL.
 - [ ] **Step 8: 커밋** — `docs: 값 조절 컴포넌트 문서 추가`
-- [ ] **Step 9: PR(사용자 확인 뒤)** — `git push -u origin feat/design-system-quantity-picker`, `gh pr create --base develop --head feat/design-system-quantity-picker --title "feat: add quantity picker and pressable tap position area"`. 본문은 `.github/PULL_REQUEST_TEMPLATE.md`, `Part of #37`과 PR1 이슈 `Closes #<PR1 이슈>`, 수동 확인 결과, 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. 머지 뒤 이슈는 직접 닫는다.
+- [ ] **Step 9: PR(사용자 확인 뒤)** — `git push -u origin feat/design-system-quantity-picker`, `gh pr create --base develop --head feat/design-system-quantity-picker --title "feat: add quantity picker and pressable tap position area"`. 본문은 `.github/PULL_REQUEST_TEMPLATE.md`, `Part of #37`과 PR1 이슈 `Closes #48`, 수동 확인 결과, 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. 머지 뒤 이슈는 직접 닫는다.
 
 ## PR2·PR3이 쓰는 인터페이스
 

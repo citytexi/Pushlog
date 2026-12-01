@@ -319,4 +319,4 @@ internal fun defaultSliderLabel(value: Float, step: Float?): String
 - [ ] **Step 5: 수동 확인(기기)** — TalkBack 볼륨 키·위아래 스와이프로 조절과 값 낭독, 세로 스크롤 화면에서 slider 끌기 때 바깥이 안 움직임, 150ms 누름 느낌. 결과는 PR 본문. 기기가 없으면 "미확인".
 - [ ] **Step 6: 전체 검증** — `./gradlew verifyStarter` → BUILD SUCCESSFUL.
 - [ ] **Step 7: 커밋** — `docs: slider 문서 추가`(스크린샷 테스트 포함 시 `test: slider 스크린샷 추가`를 따로)
-- [ ] **Step 8: PR(사용자 확인 뒤)** — `git push -u origin feat/design-system-slider`, `gh pr create --base develop --head feat/design-system-slider --title "feat: add slider and range slider"`. 본문: 템플릿, `Part of #37`, PR2 이슈 `Closes #<PR2 이슈>`, PR3보다 늦게 머지되면 `Closes #37`도, 수동 확인 결과, 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- [ ] **Step 8: PR(사용자 확인 뒤)** — `git push -u origin feat/design-system-slider`, `gh pr create --base develop --head feat/design-system-slider --title "feat: add slider and range slider"`. 본문: 템플릿, `Part of #37`, PR2 이슈 `Closes #49`, PR3보다 늦게 머지되면 `Closes #37`도, 수동 확인 결과, 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
