@@ -26,7 +26,7 @@ val testStarter by tasks.registering {
     dependsOn(tasks.named("ktlintCheck"))
 }
 
-// The single gate that scripts/verify.py and AGENTS.md call: testStarter plus builds and screenshots.
+// The single gate that scripts/verify.py and CLAUDE.md call: testStarter plus builds and screenshots.
 val verifyStarter by tasks.registering {
     group = "verification"
     description = "Builds, tests, lints and renders screenshots for every module."
