@@ -48,9 +48,10 @@ Gradle configuration cache가 켜져 있다(`gradle.properties`). 빌드 스크�
 
 - `versionName` 형식은 `yyyy.MM.ddvNN`이다. 배포 날짜 + 같은 날 몇 번째 빌드인지(01부터). 예: `2026.11.13v01`.
 - 배포할 때마다 `versionCode`를 1 올린다.
-- 릴리스는 `release/<versionName>` 브랜치를 `develop`에서 따서 `main`으로 PR을 올리고 squash merge한다. `<versionName>` 태그는 merge 뒤 `main`의 squash 커밋에 단다. release 브랜치 끝 커밋은 squash merge로 `main`에 들어가지 않으므로 거기에 단 태그는 `main` 이력 밖을 가리킨다.
-- squash 커밋은 `develop`과 이력을 공유하지 않는다. 릴리스마다 `main`을 `develop`에 merge commit으로 합쳐야 다음 릴리스 PR이 충돌하지 않고, 올린 버전도 `develop`에 들어간다.
-- 명령 순서는 `.claude/skills/git-flow/SKILL.md`의 Release flow를 따른다.
+- 작업 PR은 `develop`에 squash로, release·hotfix·백머지 PR은 merge commit으로 머지한다. release·hotfix를 squash하면 `main`과 `develop`이 같은 변경을 다른 커밋으로 갖게 되어 백머지마다 충돌하고, 태그가 `develop` 이력에 없게 된다.
+- `<versionName>` 태그는 머지 뒤 `main`의 머지 커밋에 단다.
+- 릴리스·핫픽스 뒤에는 `main`에서 `chore/back-merge-<versionName>` 브랜치를 따서 `develop`에 merge commit으로 합친다. `main`을 head로 PR을 열면 head 브랜치 자동 삭제 설정이 `main`을 지우려 한다.
+- 명령 순서는 `.claude/skills/git-flow/SKILL.md`의 릴리스·핫픽스·백머지 절, 머지와 이슈 정리는 `.claude/skills/merge-pr/SKILL.md`를 따른다.
 
 ## release 서명
 

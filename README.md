@@ -1,6 +1,6 @@
 # 프로젝트 개요
 
-Kotlin, Jetpack Compose, Hilt, Room 기반의 멀티 모듈 Android 프로젝트다. 모듈 구조와 개발 규칙은 [AGENTS.md](AGENTS.md)에 있다. LLM 도구로 작업한다면 먼저 읽게 한다.
+Kotlin, Jetpack Compose, Hilt, Room 기반의 멀티 모듈 Android 프로젝트다. 모듈 구조와 개발 규칙은 [CLAUDE.md](CLAUDE.md)에서 시작한다. Claude Code가 매 세션 읽는다.
 
 ## 요구 사항
 

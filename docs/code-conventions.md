@@ -2,7 +2,7 @@
 
 이 저장소의 Kotlin 코드에 적용되는 주석·KDoc 규약이다. 문서 트리의 범위 지도는
 [`docs/index.md`](index.md)가 적고, 작업 유형 라우팅은 저장소 루트
-[`AGENTS.md`](../AGENTS.md)가 정본이라 여기 중복하지 않는다.
+[`CLAUDE.md`](../CLAUDE.md)가 정본이라 여기 중복하지 않는다.
 
 ## 기준 셋
 
