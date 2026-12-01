@@ -23,7 +23,7 @@
 
 ## Global Constraints
 
-- 작업 위치: 메인 레포, 브랜치 `feat/design-system-quantity-picker`(이미 있음, 스펙·계획 커밋 포함). 워크트리는 만들지 않는다. PR 대상은 `develop`. 이 브랜치의 upstream이 `origin/develop`로 잡혀 있으니 push는 `git push -u origin feat/design-system-quantity-picker`.
+- 작업 위치: 메인 레포, 브랜치 `feat/design-system-quantity-picker`를 `origin/develop`에서 새로 딴다(스펙·계획은 이미 develop에 머지됨). 워크트리는 만들지 않는다. PR 대상은 `develop`. push는 `git push -u origin feat/design-system-quantity-picker`.
 - `AGENTS.md` 금지 사항. `@Suppress`, baseline, ktlint 끄기, Konsist·`ModuleRules` 약화 금지.
 - 주석·KDoc은 `docs/code-conventions.md`. `core:designsystem`은 한국어, `app-preview`는 영어.
 - 커밋: `type: 한국어 설명`, 빈 줄, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -50,10 +50,10 @@
 
 **Files:** 없음(확인만)
 
-- [ ] **Step 1: 브랜치와 문서 커밋 확인**
+- [ ] **Step 1: 브랜치 만들기**
 
-Run: `git branch --show-current && git status --short && git log --oneline origin/develop..HEAD`
-Expected: `feat/design-system-quantity-picker`, 작업 트리 깨끗함, 스펙·계획 커밋이 보인다.
+Run: `git fetch origin && git switch -c feat/design-system-quantity-picker origin/develop && ls docs/superpowers/plans/2026-11-23-value-inputs-pr1.md`
+Expected: 새 브랜치, 작업 트리 깨끗함, 계획 파일이 있다. 같은 이름 브랜치가 로컬에 남아 있으면 `git branch -d feat/design-system-quantity-picker`로 지운 뒤 다시 딴다.
 
 - [ ] **Step 2: 기준선**
 
