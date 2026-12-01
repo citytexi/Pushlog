@@ -122,6 +122,37 @@ class PushlogTapPositionAreaTest {
     }
 
     @Test
+    fun movingOutsideAreaCancelsPressAndTap() {
+        var taps = 0
+        var released: Boolean? = null
+        setArea(onPress = { released = tryAwaitRelease() }, onTap = { taps++ })
+        node().performTouchInput {
+            down(Offset(10f, 10f))
+            moveTo(Offset(-500f, -500f))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertEquals(0, taps)
+        assertEquals(false, released)
+    }
+
+    @Test
+    fun disablingWhilePressedSkipsTap() {
+        var taps = 0
+        var enabled by mutableStateOf(true)
+        composeRule.setContent {
+            Box(Modifier.size(100.dp).testTag(TAG).pushlogTapPositionArea(enabled = enabled, onTap = { taps++ }))
+        }
+        node().performTouchInput { down(Offset(10f, 10f)) }
+        composeRule.waitForIdle()
+        enabled = false
+        composeRule.waitForIdle()
+        node().performTouchInput { up() }
+        composeRule.waitForIdle()
+        assertEquals(0, taps)
+    }
+
+    @Test
     fun hasNoSemanticsNode() {
         setArea(onTap = {})
         composeRule.onAllNodes(hasClickAction()).assertCountEquals(0)

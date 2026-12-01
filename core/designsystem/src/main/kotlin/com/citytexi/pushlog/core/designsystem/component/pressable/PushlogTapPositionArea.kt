@@ -11,7 +11,10 @@ import androidx.compose.ui.node.ModifierNodeElement
 /**
  * 누른 위치를 넘기는 탭 영역. 역할·눌림 표시·포커스·접근성 노드가 없다. 접근성 조작은 쓰는 컴포넌트의 노드(thumb, 휠 열)가 맡는다.
  * [onPress]는 손가락이 닿는 즉시 불린다(스크롤 컨테이너 안에서도 늦지 않다). 안에서 tryAwaitRelease로 뗌·취소를 기다릴 수 있다.
- * [onTap]은 터치 슬롭 안에서 뗐을 때만 불린다. 다른 modifier(draggable)가 이동을 소비하면 누름이 취소되고 onTap은 불리지 않는다.
+ * 터치 슬롭은 취소 조건이 아니다. 영역(확장된 터치 영역 포함) 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면
+ * 누름이 취소되고 [onTap]은 불리지 않는다. 그 밖에는 영역 안에서 움직였다 떼도 [onTap]이 불린다.
+ * 누르는 동안 [enabled]가 바뀌거나 노드가 떨어지면 [onPress] 코루틴이 CancellationException으로 취소되어 tryAwaitRelease 뒤 코드는 실행되지 않는다.
+ * 눌림 상태를 되돌려야 하면 try/finally를 쓴다.
  */
 internal fun Modifier.pushlogTapPositionArea(
     enabled: Boolean,

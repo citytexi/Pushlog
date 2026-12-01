@@ -42,7 +42,7 @@ tags: [architecture, design-system]
 | `PushlogPressableSurface`의 `selectionMode` | `TOGGLE`은 toggleable, `SINGLE`은 selectable(`Role.RadioButton`) | 세그먼트 항목(`SINGLE`), `PushlogSelectBox`(`SINGLE`/`TOGGLE`) |
 | `PushlogPressableSurface`의 `pressedBorder` | 눌린 동안만 테두리를 그림 | 세그먼트 항목 |
 | `pushlogToggleablePressable`의 `role` | 토글 역할. 기본값 `Role.Checkbox`로 칩 동작 유지 | 지금 `role`을 넘기는 곳은 없다 |
-| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목(PR2·PR3) |
+| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 터치 슬롭은 취소 조건이 아니고, 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않음. 누르는 중 `enabled`가 바뀌면 `onPress`가 취소되므로 되돌릴 상태는 try/finally로 처리 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목(PR2·PR3) |
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
 
 `pushlogTapPositionArea`는 `clickable`의 `PressInteraction.Press.pressPosition`으로 위치를 읽지 않고 `detectTapGestures`로 직접 받는다. 스크롤 컨테이너 안에서 `clickable`은 Press 방출을 탭 타임아웃만큼 늦추고, 빠른 탭은 Press가 `onClick`보다 늦게 수집될 수 있어 위치를 모를 수 있다([값 조절 스펙](../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md) §4.1).

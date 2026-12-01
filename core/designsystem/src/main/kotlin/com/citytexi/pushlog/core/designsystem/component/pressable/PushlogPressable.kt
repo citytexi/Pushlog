@@ -76,7 +76,17 @@ internal fun Modifier.pushlogReadOnlyPressable(
         .semantics(mergeDescendants = true) {
             this.role = role
             disabled()
-        }.pressableSurface(interactionSource, color, pressedColor, shape, enabled = false, loading = false, shadow, scaleSelf)
+        }.pressableSurface(
+            // enabled = false는 눌림 모양만 끈다. 색은 활성 그대로다.
+            interactionSource,
+            color,
+            pressedColor,
+            shape,
+            enabled = false,
+            loading = false,
+            shadow,
+            scaleSelf,
+        )
 
 /** [pushlogPressable]과 같되 선택 상태를 가진다. [role] 기본값은 칩의 역할이다. */
 internal fun Modifier.pushlogToggleablePressable(
