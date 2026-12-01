@@ -1,7 +1,7 @@
 # 디자인 시스템 값 조절 컴포넌트 설계
 
 - 작성일: 2026-11-23
-- 상태: 검토 중
+- 상태: 승인(2026-12-01)
 - 이슈: #37 (상위 #20, 최상위 #17)
 - 범위: `core:designsystem`의 값 조절 컴포넌트. SEED 이름으로 `quantity-picker`(+`quantity-picker-button`), `slider`(+`slider-thumb`, `slider-tick`), `wheel-picker`, `time-picker`. 시트·선택기 입력(#38)은 범위 밖이다.
 
