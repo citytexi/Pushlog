@@ -21,7 +21,9 @@ import com.citytexi.pushlog.core.designsystem.R
 /**
  * 동작 컴포넌트의 공용 표면. 눌림 색·축소, 클릭 또는 토글, 테두리, 그림자, 로딩 의미 정보를 맡고 [content]를 가운데에 둔다.
  *
- * [selected]가 null이면 버튼이고, 아니면 [selectionMode]에 따라 토글 또는 단일 선택이다. 선택 표면에는 로딩이 없다.
+ * [selected]가 null이면 버튼이고, 아니면 [selectionMode]에 따라 토글 또는 단일 선택이다. 선택 표면에는 로딩과 읽기 전용이 없다.
+ * [readOnly] 버튼은 포커스되고 disabled 의미 정보를 가지며 누름을 받지 않는다. 색은 활성 그대로다.
+ * 우선순위는 `enabled = false` > [readOnly] > [loading]이다. 비활성이면 [readOnly]를 무시하고, 읽기 전용이면 [loading]을 무시한다.
  * [scaleScope]는 눌렸을 때 표면 전체가 줄지, 표면은 두고 [content]만 줄지 정한다.
  * [pressedBorder]는 활성 상태에서 눌린 동안만 [border] 위에 그려진다.
  * 크기와 접근성 이름은 [modifier]로 넘긴다. 로딩 중 진행 원은 [content]가 그린다.
@@ -35,6 +37,7 @@ internal fun PushlogPressableSurface(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    readOnly: Boolean = false,
     selected: Boolean? = null,
     selectionMode: PressableSelectionMode = PressableSelectionMode.TOGGLE,
     scaleScope: PressScaleScope = PressScaleScope.SELF,
@@ -45,11 +48,25 @@ internal fun PushlogPressableSurface(
     content: @Composable () -> Unit,
 ) {
     require(selected == null || !loading) { "selection surfaces have no loading state" }
+    require(selected == null || !readOnly) { "selection surfaces have no read-only state" }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val loadingDescription = stringResource(R.string.designsystem_loading)
     val scaleSelf = scaleScope == PressScaleScope.SELF
+    val readOnlyActive = readOnly && enabled
+    val activeLoading = loading && !readOnlyActive
+    // 읽기 전용은 밖에서 들어온 Press에도 눌림 테두리·내용 축소를 보이지 않는다.
+    val showsPress = enabled && !readOnlyActive
     val surface =
         when {
+            readOnlyActive ->
+                Modifier.pushlogReadOnlyPressable(
+                    source,
+                    color,
+                    pressedColor,
+                    shape,
+                    shadow = shadow,
+                    scaleSelf = scaleSelf,
+                )
             selected == null ->
                 Modifier.pushlogPressable(
                     source,
@@ -62,45 +79,61 @@ internal fun PushlogPressableSurface(
                     shadow = shadow,
                     scaleSelf = scaleSelf,
                 )
-            selectionMode == PressableSelectionMode.TOGGLE ->
-                Modifier.pushlogToggleablePressable(
-                    source,
-                    selected,
-                    color,
-                    pressedColor,
-                    shape,
-                    enabled,
-                    onClick,
-                    shadow = shadow,
-                    scaleSelf = scaleSelf,
-                )
-            else ->
-                Modifier.pushlogSelectablePressable(
-                    source,
-                    selected,
-                    color,
-                    pressedColor,
-                    shape,
-                    enabled,
-                    onClick,
-                    shadow = shadow,
-                    scaleSelf = scaleSelf,
-                )
+            else -> selectionPressable(source, selected, selectionMode, color, pressedColor, shape, enabled, onClick, shadow, scaleSelf)
         }
     val surfaceModifier =
         modifier
             .then(surface)
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
-            .then(if (pressedBorder != null) pressedBorderModifier(pressedBorder, source, enabled, shape) else Modifier)
-            .semantics { if (loading) stateDescription = loadingDescription }
+            .then(if (pressedBorder != null) pressedBorderModifier(pressedBorder, source, showsPress, shape) else Modifier)
+            .semantics { if (activeLoading) stateDescription = loadingDescription }
     if (scaleSelf) {
         Box(modifier = surfaceModifier, contentAlignment = Alignment.Center) {
             content()
         }
     } else {
-        ContentScaledBox(surfaceModifier, source, enabled, loading, content)
+        ContentScaledBox(surfaceModifier, source, showsPress, activeLoading, content)
     }
 }
+
+private fun selectionPressable(
+    source: MutableInteractionSource,
+    selected: Boolean,
+    selectionMode: PressableSelectionMode,
+    color: Color,
+    pressedColor: Color,
+    shape: Shape,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    shadow: Modifier,
+    scaleSelf: Boolean,
+): Modifier =
+    when (selectionMode) {
+        PressableSelectionMode.TOGGLE ->
+            Modifier.pushlogToggleablePressable(
+                source,
+                selected,
+                color,
+                pressedColor,
+                shape,
+                enabled,
+                onClick,
+                shadow = shadow,
+                scaleSelf = scaleSelf,
+            )
+        PressableSelectionMode.SINGLE ->
+            Modifier.pushlogSelectablePressable(
+                source,
+                selected,
+                color,
+                pressedColor,
+                shape,
+                enabled,
+                onClick,
+                shadow = shadow,
+                scaleSelf = scaleSelf,
+            )
+    }
 
 // 안쪽 상자가 표면의 최소 제약을 그대로 받아 표면과 크기가 같다. 그래서 PressScaleNode가 자기 크기로 잰 배율이 표면 크기 기준이 된다.
 @Composable

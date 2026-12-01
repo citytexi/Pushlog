@@ -6,4 +6,7 @@
     <string name="designsystem_field_character_count_unbounded">%1$d자</string>
     <string name="designsystem_search">검색</string>
     <string name="designsystem_clear">지우기</string>
+    <string name="designsystem_quantity_decrement">줄이기</string>
+    <string name="designsystem_quantity_increment">늘리기</string>
+    <string name="designsystem_quantity_remove">삭제</string>
 </resources>

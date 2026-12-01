@@ -25,6 +25,7 @@ tags: [architecture, design-system]
 | 버튼·칩·플로팅 버튼을 고친다 | [components/action.md](components/action.md) |
 | 체크박스·라디오·스위치·세그먼트·select-box를 고친다 | [components/selection.md](components/selection.md) |
 | field·text-input·search-input·input-button·segmented 입력을 고친다 | [components/input.md](components/input.md) |
+| quantity-picker·slider·wheel-picker·time-picker를 고친다 | [components/value.md](components/value.md) |
 | 미리보기 화면·프리뷰 스크린샷을 추가한다 | [preview.md](preview.md) |
 
 새 컴포넌트 묶음은 `components/` 아래에 파일을 하나 더 만들고 위 표에 한 줄을 더한다. 공통 규칙은 `pressable.md`에 둔다.
