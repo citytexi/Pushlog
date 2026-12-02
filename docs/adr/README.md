@@ -8,6 +8,18 @@
 
 | ADR | Title | Status | Date | Postscript |
 |-----|-------|--------|------|-----------|
+| [0001](0001-layered-multi-module-enforced-by-build.md) | 레이어드 멀티모듈과 빌드 강제 | accepted | 2026-11-13 | |
+| [0002](0002-convention-plugins-version-catalog.md) | convention plugin과 version catalog | accepted | 2026-11-13 | |
+| [0003](0003-hilt-ksp-di.md) | Hilt + KSP 의존성 주입 | accepted | 2026-11-13 | |
+| [0004](0004-repository-usecase-viewmodel-error-contract.md) | Repository → UseCase → ViewModel 흐름과 오류 규약 | accepted | 2026-11-13 | |
+| [0005](0005-mvi-container-composition.md) | MVI 컨테이너 조합 (BaseViewModel 없음) | accepted | 2026-11-13 | |
+| [0006](0006-navigation3.md) | Navigation 3 | accepted | 2026-11-13 | |
+| [0007](0007-room-datastore-local-storage.md) | 로컬 저장소 Room과 DataStore | accepted | 2026-11-13 | |
+| [0008](0008-secure-store-keystore.md) | SecureStore (AndroidKeyStore 암호화 키-값 저장소) | accepted | 2026-11-13 | |
+| [0009](0009-on-device-privacy-boundary.md) | 알림 내용은 기기 밖으로 나가지 않는다 | accepted | 2026-11-13 | |
+| [0010](0010-raw-append-only-derived-recompute.md) | 원본 append-only 저장과 재계산 가능한 파생 계층 | accepted | 2026-11-13 | |
+| [0011](0011-custom-design-tokens-m3-bridge.md) | 자체 디자인 토큰과 Material 3 연결 | accepted | 2026-11-13 | |
+| [0012](0012-preview-app-and-preview-screenshots.md) | 미리보기 앱과 프리뷰 스크린샷 테스트 | accepted | 2026-11-14 | |
 
 ## 작성 가이드
 
