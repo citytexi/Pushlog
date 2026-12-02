@@ -15,6 +15,7 @@
 | [0005](0005-mvi-container-composition.md) | MVI 컨테이너 조합 (BaseViewModel 없음) | accepted | 2026-11-13 | |
 | [0006](0006-navigation3.md) | Navigation 3 | accepted | 2026-11-13 | |
 | [0007](0007-room-datastore-local-storage.md) | 로컬 저장소 Room과 DataStore | accepted | 2026-11-13 | |
+| [0008](0008-secure-store-keystore.md) | SecureStore (AndroidKeyStore 암호화 키-값 저장소) | accepted | 2026-11-13 | |
 
 ## 작성 가이드
 
