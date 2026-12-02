@@ -8,7 +8,7 @@ supersedes:
 superseded_by:
 related_adr: [ADR-0007, ADR-0008, ADR-0010]
 related_spec: [docs/superpowers/specs/2026-11-13-pushlog-design.md]
-related_architecture: [data-layer]
+related_architecture: [data-flow, data-layer]
 platforms: android
 tags: [adr, privacy, network]
 ---

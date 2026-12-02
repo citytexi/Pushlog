@@ -8,7 +8,7 @@ supersedes:
 superseded_by:
 related_adr: [ADR-0008, ADR-0009, ADR-0010]
 related_spec: [docs/superpowers/specs/2026-11-13-pushlog-design.md]
-related_architecture: [data-layer]
+related_architecture: [data-layer, data-layer-database, data-layer-datastore]
 platforms: android
 tags: [adr, data, room, datastore]
 ---
@@ -27,6 +27,8 @@ Pushlog는 서버 없이 기기 안에 모든 기록을 둔다(ADR-0009). 알림
 - 일반 설정은 `SettingsDataSource`(`@SettingsPreferences` DataStore)에 키를 추가한다. 민감 값은 ADR-0008의 `SecureStore`를 쓴다.
 - 두 DataStore 모두 손상된 파일을 빈 값으로 바꾸는 `ReplaceFileCorruptionHandler`를 쓴다. 모든 읽기가 계속 실패하는 것보다 설정 초기화가 낫다.
 - entity와 DataStore 키는 `data`에서 domain 모델로 바꾼다. `feature`·`domain`으로 새지 않는다(ADR-0001).
+
+entity 추가·스키마 변경 절차는 [data-layer/database](../architecture/data-layer/database.md), 설정 키 추가는 [data-layer/datastore](../architecture/data-layer/datastore.md)가 단일 출처다.
 
 ## 대안
 - **SQLDelight** — SQL을 직접 쓰고 KMP를 지원한다. 그러나 KMP 계획이 없고, Room이 Flow·Paging·마이그레이션 테스트·스키마 export를 공식 지원한다.

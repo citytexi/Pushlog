@@ -29,6 +29,8 @@
 - 결정이 다른 ADR을 대체하면 Postscript에 supersede 관계 명시
 - 새 ADR 추가 시 위 인덱스 테이블에 한 줄 등록 (ADR 파일과 README 인덱스는 같은 커밋)
 - 형식 권위 출처: [`template.md`](template.md)
+- 짝이 되는 architecture 문서를 frontmatter `related_architecture`(문서 `id`)에 적고, 그 문서의 `related_adr`에도 이 ADR을 적는다
+- 작업 중 구조 변경에서 ADR을 제안하는 절차는 `.claude/skills/propose-doc-update/SKILL.md`가 맡는다
 
 ## ⛔ 라인번호·수치 금지 규칙 (가장 중요)
 

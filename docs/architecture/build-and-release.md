@@ -6,13 +6,15 @@ status: living
 platforms: android
 verified: 2026-11-14
 related_spec:
-related_adr:
+related_adr: [ADR-0002, ADR-0012]
 related_architecture:
 related_code: [AndroidConfig, configureAndroidApplication]
 tags: [architecture, build]
 ---
 
 # 빌드·검증·버전·release 서명
+
+> 빌드 로직을 convention plugin과 version catalog로 모은 이유는 [ADR-0002](../adr/0002-convention-plugins-version-catalog.md), 프리뷰 스크린샷을 완료 게이트에서만 돌리는 이유는 [ADR-0012](../adr/0012-preview-app-and-preview-screenshots.md)가 다룬다.
 
 ## 검증
 

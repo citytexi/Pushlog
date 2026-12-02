@@ -9,12 +9,15 @@
 |---|---|
 | 모듈을 추가하거나 의존을 바꾼다 | [architecture/module-structure.md](architecture/module-structure.md) |
 | 화면(ViewModel·Route·Screen)을 만든다 | [architecture/state-management.md](architecture/state-management.md), [architecture/adding-feature.md](architecture/adding-feature.md) |
-| Room·DataStore·SecureStore를 다룬다 | [architecture/data-layer.md](architecture/data-layer.md) |
+| 화면 이동(nav 키·entry)을 바꾼다 | [architecture/navigation-flow.md](architecture/navigation-flow.md) |
+| Repository·UseCase·오류 처리를 만든다 | [architecture/data-flow.md](architecture/data-flow.md) |
+| Hilt 바인딩·qualifier를 추가한다 | [architecture/dependency-injection.md](architecture/dependency-injection.md) |
+| Room·DataStore·SecureStore를 다룬다 | [architecture/data-layer/](architecture/data-layer/README.md) |
 | 빌드·검증·버전·배포 | [architecture/build-and-release.md](architecture/build-and-release.md) |
 | 디자인 시스템 토큰·컴포넌트 | [architecture/design-system/](architecture/design-system/README.md) |
 | Kotlin 주석·KDoc을 쓴다 | [code-conventions.md](code-conventions.md) |
 | 설계·계획 | [superpowers/specs/](superpowers/specs), [superpowers/plans/](superpowers/plans) |
-| 결정 이유 | [adr/README.md](adr/README.md) |
+| 결정 이유, 구조 결정을 새로 하거나 바꾼다 | [adr/README.md](adr/README.md), `propose-doc-update` 스킬 |
 
 ## 구성
 

@@ -51,3 +51,13 @@
 
 - 현재: 칸 자리 수를 넘친 입력은 `Channel`로 다음 칸에 넘긴다. 상태 값과 `LaunchedEffect` 키로 넘기는 방식은 테스트에서 효과가 다시 돌지 않았고 원인은 찾지 못했다. 설계: [`design-system/components/input.md`](../architecture/design-system/components/input.md)
 - 남은 것: 원인을 찾아 상태 방식이 더 나은지 다시 본다. 찾지 못해도 `Channel` 방식은 그대로 쓴다.
+
+### [2026-12-02] feature가 다음 화면의 키를 직접 넘길지
+
+- 현재: `app`에는 화면이 하나라 화면 사이 이동 코드가 없다. `app-preview`는 entry 함수가 `onOpen: (NavKey) -> Unit`, `onBack`을 받는다. 설계: [`navigation-flow.md`](../architecture/navigation-flow.md#화면-사이-이동)
+- 남은 것: 두 번째 화면을 만들 때 feature가 `core:navigation`의 키를 직접 넘길지, 의미 있는 람다(`onItemClick(id)`)만 열고 `PushlogNavHost`가 키로 바꿀지 정한다. 정하면 ADR-0006을 갱신한다.
+
+### [2026-12-02] Room DB 파일 이름 `starter.db`
+
+- 현재: `DatabaseModule`이 스타터에서 온 `starter.db`로 연다. 설계: [`data-layer/database.md`](../architecture/data-layer/database.md#db-파일-이름)
+- 남은 것: 배포 뒤 바꾸면 기존 데이터를 잃으므로 첫 배포 전에 이름을 정한다.

@@ -8,7 +8,7 @@ supersedes:
 superseded_by:
 related_adr: [ADR-0001, ADR-0005]
 related_spec:
-related_architecture: [module-structure, state-management, data-layer]
+related_architecture: [data-flow, module-structure, state-management, data-layer]
 platforms: android
 tags: [adr, domain, error-handling]
 ---
@@ -27,6 +27,8 @@ tags: [adr, domain, error-handling]
 - **ViewModel**은 UseCase만 주입받고 Repository를 주입하지 않는다. 결과는 `onSuccess`/`onFailure`로 처리하고, 화면에 보일 오류는 feature의 `<Name>Error`로 바꾼다.
 - 관찰(`Flow`)을 돌려주는 UseCase는 `Result`로 감싸지 않는다.
 - 위치와 이름 규칙(`*Repository`는 domain, `*RepositoryImpl`은 data, `*UseCase`는 `operator fun invoke` 보유, ViewModel은 Repository 주입 금지)은 Konsist가 검사한다.
+
+계층별 규칙과 오류 경로의 현재 내용은 [data-flow](../architecture/data-flow.md)가 단일 출처다.
 
 ## 대안
 - **Repository가 `Result`를 반환** — 실패가 타입에 드러난다. 그러나 Repository끼리 조합할 때마다 `Result`를 풀고 다시 싸야 하고, 내부 구현(DAO, DataStore)은 어차피 예외를 던진다.

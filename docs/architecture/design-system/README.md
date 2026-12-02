@@ -6,13 +6,15 @@ status: living
 platforms: android
 verified: 2026-11-17
 related_spec: [docs/superpowers/specs/2026-11-13-design-system-foundation-design.md, docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md]
-related_adr:
+related_adr: [ADR-0011, ADR-0012]
 related_architecture: [module-structure]
 related_code: [PushlogTheme, PushlogPreviewTheme]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템
+
+> 자체 토큰을 두고 Material 3에 연결하는 이유는 [ADR-0011](../../adr/0011-custom-design-tokens-m3-bridge.md), 미리보기 앱과 프리뷰 스크린샷은 [ADR-0012](../../adr/0012-preview-app-and-preview-screenshots.md)가 다룬다.
 
 `core:designsystem`의 토큰, `PushlogTheme`, 컴포넌트, 그리고 `app-preview`를 다룬다. 값 자체는 코드가 정답이다. 이 디렉터리에는 코드로 복원할 수 없는 선택 이유만 적는다.
 

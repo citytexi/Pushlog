@@ -8,7 +8,7 @@ supersedes:
 superseded_by:
 related_adr: [ADR-0007, ADR-0009]
 related_spec:
-related_architecture: [data-layer]
+related_architecture: [data-layer-datastore]
 platforms: android
 tags: [adr, security, datastore]
 ---
@@ -26,6 +26,8 @@ tags: [adr, security, datastore]
 - `put`은 쓰기·암호화 실패 시 예외를 던진다. UseCase가 `runSuspendCatching`으로 감싼다(ADR-0004).
 - `secure_prefs` 파일은 백업 규칙에서 제외한다. 복원돼도 키가 없어 읽을 수 없기 때문이다.
 - 민감 값은 반드시 `SecureStore`에 둔다(CLAUDE.md 금지 사항). `feature`는 직접 쓰지 못하고 `data`의 Repository를 거친다.
+
+`SecureStore`의 현재 동작과 쓰는 법은 [data-layer/datastore](../architecture/data-layer/datastore.md#securestore)가 단일 출처다.
 
 ## 대안
 - **`EncryptedSharedPreferences`** — 바로 쓸 수 있다. 그러나 deprecated이고, 키 손실 시 예외로 앱이 깨지는 사례가 많다.

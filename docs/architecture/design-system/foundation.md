@@ -6,13 +6,15 @@ status: living
 platforms: android
 verified: 2026-11-17
 related_spec: [docs/superpowers/specs/2026-11-13-design-system-foundation-design.md]
-related_adr:
+related_adr: [ADR-0011]
 related_architecture: [design-system]
 related_code: [PushlogTheme, PushlogColors, toColorScheme, PushlogPreviewTheme]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 foundation
+
+> 자체 토큰과 Material 3 연결의 이유는 [ADR-0011](../../adr/0011-custom-design-tokens-m3-bridge.md)이 다룬다.
 
 `core:designsystem`의 토큰과 `PushlogTheme`을 다룬다. 결정 배경은 [설계 스펙](../../superpowers/specs/2026-11-13-design-system-foundation-design.md).
 
