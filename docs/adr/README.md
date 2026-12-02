@@ -8,6 +8,7 @@
 
 | ADR | Title | Status | Date | Postscript |
 |-----|-------|--------|------|-----------|
+| [0001](0001-layered-multi-module-enforced-by-build.md) | 레이어드 멀티모듈과 빌드 강제 | accepted | 2026-11-13 | |
 
 ## 작성 가이드
 
