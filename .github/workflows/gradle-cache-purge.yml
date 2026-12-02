@@ -1,6 +1,6 @@
 name: Gradle cache purge
 
-# 저장소의 Actions 캐시를 모두 지운다. 캐시가 깨졌다고 의심될 때 손으로 돌린다.
+# 저장소의 Gradle 캐시(`gradle-` 로 시작하는 키)를 모두 지운다. 다른 Actions 캐시는 남긴다. 캐시가 깨졌다고 의심될 때 손으로 돌린다.
 # 다음 develop push 런이 캐시를 다시 채운다. PR 코드는 받지 않는다.
 on:
   workflow_dispatch:

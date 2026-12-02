@@ -63,10 +63,11 @@ jobs:
           path: '**/build/reports/tests/**'
           retention-days: 7
 
-  # setup-gradle 은 잡 끝(post 스텝)에 캐시를 저장하므로, 저장이 끝난 뒤 다음 잡에서 옛 캐시를 지운다
+  # setup-gradle 은 잡 끝(post 스텝)에 캐시를 저장하므로, 저장이 끝난 뒤 다음 잡에서 정리한다.
+  # 잡이 실패하거나 취소돼도 setup-gradle 은 캐시를 저장한다. 그때는 옛 캐시를 지우지 않고 이 런이 저장한 캐시를 지운다
   prune-cache:
     needs: unit-test
-    if: github.event_name == 'push' && !cancelled()
+    if: always() && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -83,4 +84,12 @@ jobs:
         run: python3 -m unittest discover -s .github/scripts/gradle_cache -p 'test_*.py'
 
       - name: Prune superseded caches
+        if: needs.unit-test.result == 'success'
         run: python3 .github/scripts/gradle_cache/prune.py --repo "$GITHUB_REPOSITORY" --ref refs/heads/develop
+
+      # 실패한 런의 캐시가 최신이 되면 PR 런이 거의 빈 캐시를 복원하고, 같은 SHA 로 다시 돌려도 캐시가 덮어써지지 않는다
+      - name: Discard caches saved by the failed run
+        if: needs.unit-test.result != 'success'
+        run: >-
+          python3 .github/scripts/gradle_cache/prune.py --repo "$GITHUB_REPOSITORY" --ref refs/heads/develop
+          --discard-sha "$GITHUB_SHA" --job unit-test
