@@ -3,6 +3,9 @@ name: test
 on:
   pull_request:
     branches: [ main, develop ]
+  # develop 런만 Gradle 캐시를 저장한다. PR 런은 이 캐시를 읽기만 한다
+  push:
+    branches: [ develop ]
 
 permissions:
   contents: read
@@ -11,7 +14,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: test-${{ github.event.pull_request.number }}
+  group: test-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,26 +26,29 @@ jobs:
         with:
           persist-credentials: false
 
-      # unit-test 는 필수 체크라 paths-ignore 대신 스텝만 건너뛴다
+      # unit-test 는 필수 체크라 paths-ignore 대신 스텝만 건너뛴다 (push 는 PR 파일 목록이 없어 항상 돈다)
       - id: changes
+        if: github.event_name == 'pull_request'
         uses: ./.github/actions/detect-code-changes
 
       - uses: ./.github/actions/setup-android-build
-        if: steps.changes.outputs.code == 'true'
+        if: steps.changes.outputs.code != 'false'
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       # testStarter: 유닛 테스트(Android testDebugUnitTest, JVM test, Konsist, build-logic ModuleRulesTest),
       # 계측 테스트 컴파일(assembleDebugAndroidTest, 에뮬레이터 없음), detekt, ktlint 를 묶은 집계 task다.
       # release 빌드와 스크린샷 기록은 하지 않는다(build-release, ui-diff workflow 가 맡는다).
       # --continue: 하나가 깨져도 나머지를 끝까지 돌려 리포트를 남긴다
       - name: Test
-        if: steps.changes.outputs.code == 'true'
+        if: steps.changes.outputs.code != 'false'
         run: ./gradlew testStarter --continue
 
       # 실패해도 결과를 남긴다. 포크 PR 은 토큰이 읽기 전용이라 체크를 못 쓰므로 이 단계 실패는 무시한다
       - name: Publish test report
         uses: dorny/test-reporter@df6247429542221bc30d46a036ee47af1102c451 # v2.7.0
         continue-on-error: true
-        if: always() && steps.changes.outputs.code == 'true'
+        if: always() && steps.changes.outputs.code != 'false'
         with:
           name: Unit Test Results
           path: '**/build/test-results/**/TEST-*.xml'
@@ -51,8 +57,30 @@ jobs:
 
       - name: Upload test reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.changes.outputs.code == 'true'
+        if: always() && steps.changes.outputs.code != 'false'
         with:
           name: test-reports
           path: '**/build/reports/tests/**'
           retention-days: 7
+
+  # setup-gradle 은 잡 끝(post 스텝)에 캐시를 저장하므로, 저장이 끝난 뒤 다음 잡에서 옛 캐시를 지운다
+  prune-cache:
+    needs: unit-test
+    if: github.event_name == 'push' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Test prune script
+        run: python3 -m unittest discover -s .github/scripts/gradle_cache -p 'test_*.py'
+
+      - name: Prune superseded caches
+        run: python3 .github/scripts/gradle_cache/prune.py --repo "$GITHUB_REPOSITORY" --ref refs/heads/develop

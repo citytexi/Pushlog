@@ -1,6 +1,12 @@
 name: Setup Android Build
 description: JDK 21(temurin)과 Gradle을 설정하고 Android SDK 라이선스를 수락한다
 
+inputs:
+  cache-encryption-key:
+    description: configuration cache 를 암호화해 캐시에 저장·복원하는 키(GRADLE_ENCRYPTION_KEY). 비우면 configuration cache 만 캐시하지 않는다
+    required: false
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -12,8 +18,11 @@ runs:
 
     # Gradle User Home 캐시를 직접 관리한다. 캐시 저장 시 modules-2.lock·gc.properties 같은
     # 휘발성 파일을 제외하므로, 워크플로마다 수동으로 지울 필요가 없다.
+    # 저장은 기본 브랜치(develop) 런에서만 하고 PR 런은 읽기만 한다(setup-gradle 기본값)
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      with:
+        cache-encryption-key: ${{ inputs.cache-encryption-key }}
 
     # ubuntu-latest 에는 Android SDK 가 있고 ANDROID_HOME 이 설정돼 있다.
     # 라이선스만 수락해 두면 AGP 가 compileSdk 플랫폼을 자동으로 내려받는다.
