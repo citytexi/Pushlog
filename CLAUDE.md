@@ -23,13 +23,15 @@ Claude Code가 이 프로젝트에서 지킬 규칙이다. 매 세션 읽히므�
 | 이슈, 브랜치, 커밋, PR, 릴리스, 핫픽스, 태그 | `git-flow` 스킬 |
 | PR 머지, 머지 뒤 이슈 현행화 | `merge-pr` 스킬 |
 | 모듈 추가, 의존 변경, 클래스 이름 | [`docs/architecture/module-structure.md`](docs/architecture/module-structure.md) |
-| 화면(ViewModel·Route·Screen) | [`docs/architecture/state-management.md`](docs/architecture/state-management.md), [`docs/architecture/adding-feature.md`](docs/architecture/adding-feature.md) |
-| Room, DataStore, `SecureStore` | [`docs/architecture/data-layer.md`](docs/architecture/data-layer.md) |
+| 화면(ViewModel·Route·Screen), 화면 이동 | [`docs/architecture/state-management.md`](docs/architecture/state-management.md), [`docs/architecture/adding-feature.md`](docs/architecture/adding-feature.md), [`docs/architecture/navigation-flow.md`](docs/architecture/navigation-flow.md) |
+| Repository·UseCase·오류 처리, Hilt 바인딩 | [`docs/architecture/data-flow.md`](docs/architecture/data-flow.md), [`docs/architecture/dependency-injection.md`](docs/architecture/dependency-injection.md) |
+| Room, DataStore, `SecureStore` | [`docs/architecture/data-layer/`](docs/architecture/data-layer/README.md)(작업별 문서 표) |
 | 빌드, 검증, 버전, 배포, 서명 | [`docs/architecture/build-and-release.md`](docs/architecture/build-and-release.md) |
 | 디자인 시스템 토큰·컴포넌트, 미리보기 앱 | [`docs/architecture/design-system/`](docs/architecture/design-system/README.md)(작업별 문서 표), [미리보기 앱](docs/architecture/design-system/preview.md#미리보기-앱) |
 | Kotlin 주석·KDoc | [`docs/code-conventions.md`](docs/code-conventions.md) |
 | `docs/`, `wiki/` 문서 편집 | `.claude/rules/docs-and-wiki.md` (해당 경로를 열면 붙는다) |
 | 제품 스펙·기획 판단 | [`wiki/CLAUDE.md`](wiki/CLAUDE.md)를 먼저 읽고 `python3 wiki/script/route.py --intent <의도>`로 시작 |
+| 구조 결정을 새로 하거나 바꿈(모듈, 라이브러리, 계층 규칙, 저장소, 화면 이동 방식) | [`docs/adr/README.md`](docs/adr/README.md)에서 기존 결정을 찾고 `propose-doc-update` 스킬. 문서는 제안만 하고 사용자가 받아들이면 쓴다 |
 | 앱 전체 설계 | [`docs/superpowers/specs/2026-11-13-pushlog-design.md`](docs/superpowers/specs/2026-11-13-pushlog-design.md) |
 
 구현·리뷰를 서브에이전트에 맡길 때는 `docs/code-conventions.md`와 이 파일의 금지 사항을 브리프에 링크한다.

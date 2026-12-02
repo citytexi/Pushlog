@@ -4,30 +4,32 @@ title: 모듈 구성·의존 규칙·네이밍
 category: architecture
 status: living
 platforms: android
-verified: 2026-11-13
-related_spec:
-related_adr:
-related_architecture:
-related_code: [ModuleRules, PushlogDatabase]
+verified: 2026-12-02
+related_spec: [docs/superpowers/specs/2026-11-13-pushlog-design.md]
+related_adr: [ADR-0001, ADR-0004]
+related_architecture: [data-flow, dependency-injection, navigation-flow, data-layer, state-management]
+related_code: [ModuleRules, ModuleRulesEnforcement, ModuleRulesTest, LayerImportRulesTest, NamingRulesTest, FileStructureRulesTest]
 tags: [architecture, modules]
 ---
 
 # 모듈 구성·의존 규칙·네이밍
+
+> 왜 계층을 모듈로 나누고 빌드에서 막는지는 [ADR-0001](../adr/0001-layered-multi-module-enforced-by-build.md)이 다룬다. 모듈 표와 허용 의존 표는 이 문서가 단일 출처다.
 
 ## 모듈 구성
 
 | 모듈 | 종류 | 역할 |
 |---|---|---|
 | `:app` | Android | `MainActivity`, Hilt Application, 앱 전체 nav 조립(`PushlogNavHost`) |
-| `:feature:sample` | Android | 예시 화면. Route, Screen, ViewModel, UiState/Intent/SideEffect. 새 feature의 복사 원본 |
+| `:feature:sample` | Android | 예시 화면. Route, Screen, ViewModel, UiState/Intent/SideEffect. 새 feature의 복사 원본. 제거 예정([ADR-0009](../adr/0009-on-device-privacy-boundary.md)) |
 | `:domain` | JVM | 모델, `*Repository` 인터페이스, `*UseCase`. Android 의존 금지 |
 | `:data` | Android | `*RepositoryImpl`, Hilt 바인딩(`DataModule`) |
 | `:core:designsystem` | Android | 테마, 공용 컴포넌트(로딩 표시 포함). core:ui에 의존 |
 | `:core:ui` | Android | 화면에 그려지지 않는 UI 기반: MVI 컨테이너(`core.ui.mvi`), 미리보기 어노테이션(`PushlogPreview`). designsystem·material3에 의존하지 않음 |
-| `:core:navigation` | Android | route/key 정의. nav 라이브러리를 `api`로 노출 |
-| `:core:network` | Android | Retrofit, OkHttp, `SampleApi`, `BuildConfig.BASE_URL` |
-| `:core:database` | Android | Room. 스키마를 바꿀 때는 `PushlogDatabase` KDoc(버전, AutoMigration)과 `PushlogDatabaseMigrationTest`를 따른다 |
-| `:core:datastore` | Android | DataStore 설정, `SecureStore` |
+| `:core:navigation` | Android | 화면 키(`NavKey`) 정의. Navigation 3 라이브러리를 `api`로 노출([navigation-flow.md](navigation-flow.md)) |
+| `:core:network` | Android | Retrofit, OkHttp, `SampleApi`, `BuildConfig.BASE_URL`. 스타터 잔재로 제거 예정([ADR-0009](../adr/0009-on-device-privacy-boundary.md)) |
+| `:core:database` | Android | Room. 스키마 변경 절차는 [data-layer/database.md](data-layer/database.md) |
+| `:core:datastore` | Android | DataStore 설정, `SecureStore`([data-layer/datastore.md](data-layer/datastore.md)) |
 | `:core:common` | JVM | 공용 타입과 함수(`runSuspendCatching`, `HttpStatusException` 등), dispatcher qualifier와 Hilt 바인딩(`DispatcherModule`, JVM용 `hilt-core`) |
 | `:core:testing:jvm` | JVM | JVM 테스트 도구 |
 | `:core:testing:android` | Android | 계측/Robolectric 테스트 도구 |
@@ -62,12 +64,7 @@ Konsist(`konsist/src/test`)가 import도 검사한다.
 - `PreviewCoverageRulesTest`: `core:designsystem`의 공개 컴포넌트마다 `app-preview`에 `<이름>PreviewScreen.kt`가 있어야 하고, `NavKey` 구현체는 `PreviewCatalog`에서 참조돼야 한다([design-system/preview.md](design-system/preview.md#미리보기-앱)).
 - ViewModel의 `MutableMviContainer` 프로퍼티는 `private`이어야 한다([state-management.md](state-management.md) 참고).
 
-데이터는 항상 **Repository → UseCase → ViewModel** 순서로 흐른다. Konsist가 강제한다.
-
-- Repository(`domain`의 인터페이스, `data`의 구현)는 실패하면 예외를 던진다. `Result`를 반환하지 않는다.
-- UseCase의 `suspend operator fun invoke`는 반환 타입을 `Result<T>`로 명시하고 `runSuspendCatching { }`(`core:common`)으로 감싼다. Repository를 그대로 부르기만 하는 경우에도 UseCase를 만든다.
-- ViewModel은 UseCase만 주입받는다. Repository를 주입하지 않는다. 결과는 `onSuccess`/`onFailure`로 처리한다.
-- `runSuspendCatching`은 `CancellationException`을 다시 던진다(stdlib `runCatching`은 취소를 실패로 바꿔 버린다). 블록에 suspend 호출이 없으면 stdlib `runCatching`을 쓴다.
+데이터는 항상 **Repository → UseCase → ViewModel** 순서로 흐른다. 계층별 실패 표현과 오류 경로는 [data-flow.md](data-flow.md)에 있다.
 
 ## 네이밍 규칙
 
@@ -81,3 +78,20 @@ Konsist가 강제하는 규칙이다. 어기면 `testStarter`가 실패한다.
 | `*UseCase` | `domain`. `operator fun invoke`를 가져야 함 |
 
 관례(검사하지 않음): nav 키는 `<Name>Key.kt`처럼 키 이름을 파일 이름으로 쓰고, feature의 화면 composable은 `*Route`, `*Screen`으로 짓는다.
+
+## 검사 위치
+
+규칙이 막으면 규칙을 약화하지 않고 구조를 고친다. 규칙을 바꿔야 하면 ADR을 먼저 고친다.
+
+| 검사 | 위치 | 내용 | 문서 |
+|---|---|---|---|
+| `ModuleRules`, `ModuleRulesEnforcement` | `build-logic/convention` | 프로젝트 의존(위 표) | 이 문서 |
+| `ModuleRulesTest` | `build-logic/convention` 테스트 | `ModuleRules` 자체 | 이 문서 |
+| `LayerImportRulesTest` | `konsist` | 계층 간 import | 이 문서 |
+| `NamingRulesTest` | `konsist` | 이름별 위치 | 이 문서 |
+| `FileStructureRulesTest` | `konsist` | 파일당 최상위 타입 하나 | 이 문서 |
+| `ResultRulesTest` | `konsist` | Repository 예외, UseCase `Result`, ViewModel의 Repository 주입 금지 | [data-flow.md](data-flow.md) |
+| `MviRulesTest` | `konsist` | `MutableMviContainer`는 `private` | [state-management.md](state-management.md) |
+| `LocalFunctionRulesTest` | `konsist` | 지역 함수 금지 | [code-conventions.md](../code-conventions.md) |
+| `ComponentRulesTest`, `DesignTokenRulesTest`, `PreviewThemeRulesTest` | `konsist` | 디자인 시스템 컴포넌트·토큰·미리보기 테마 | [design-system/](design-system/README.md) |
+| `PreviewCoverageRulesTest`, `ScreenshotExclusionRulesTest` | `konsist` | 미리보기 화면 누락, 스크린샷 제외 | [design-system/preview.md](design-system/preview.md) |

@@ -6,13 +6,15 @@ status: living
 platforms: android
 verified: 2026-11-17
 related_spec: [docs/superpowers/specs/2026-11-13-app-preview-design.md, docs/superpowers/specs/2026-11-14-preview-snapshot-design.md]
-related_adr:
+related_adr: [ADR-0012]
 related_architecture: [design-system]
 related_code: [PushlogPreviewTheme, PreviewCatalog, PreviewEntryProvider]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 미리보기와 스크린샷
+
+> 미리보기 앱과 프리뷰 스크린샷을 두는 이유는 [ADR-0012](../../adr/0012-preview-app-and-preview-screenshots.md)가 다룬다.
 
 `app-preview` 미리보기 앱과 프리뷰 스크린샷을 다룬다. 미리보기를 `PushlogPreviewTheme`으로 감싸는 이유는 [foundation.md](foundation.md#토큰-묶음과-접근)에 있다.
 

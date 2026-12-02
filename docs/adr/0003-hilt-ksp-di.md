@@ -8,7 +8,7 @@ supersedes:
 superseded_by:
 related_adr: [ADR-0002, ADR-0004]
 related_spec:
-related_architecture: [module-structure]
+related_architecture: [dependency-injection, module-structure]
 platforms: android
 tags: [adr, di, hilt]
 ---
@@ -25,6 +25,8 @@ DI는 Hilt를 쓰고, 어노테이션 처리는 kapt 대신 KSP로 한다.
 - 인터페이스와 구현의 연결은 그 구현이 있는 모듈의 Hilt 모듈이 맡는다(`DataModule`, `DatabaseModule`, `DataStoreModule`, `NetworkModule`). 소비하는 쪽은 생성자 주입만 한다.
 - JVM 모듈(`core:common`)은 `hilt-core`로 바인딩을 제공한다. dispatcher qualifier와 `DispatcherModule`이 여기 있어 domain·data·ViewModel이 같은 dispatcher를 주입받는다.
 - 같은 타입이 둘 이상이면 qualifier로 나눈다(`@SecurePreferences`, `@SettingsPreferences`).
+
+현재 Hilt 모듈 위치와 qualifier 목록은 [dependency-injection](../architecture/dependency-injection.md)이 단일 출처다.
 
 ## 대안
 - **수동 DI(컨테이너 객체)** — 의존이 없고 빌드가 빠르다. 그러나 ViewModel, Service, Worker의 생명주기마다 범위를 직접 관리해야 하고 모듈이 늘면 조립 코드가 커진다.
