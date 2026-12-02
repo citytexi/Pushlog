@@ -11,6 +11,7 @@
 | [0001](0001-layered-multi-module-enforced-by-build.md) | 레이어드 멀티모듈과 빌드 강제 | accepted | 2026-11-13 | |
 | [0002](0002-convention-plugins-version-catalog.md) | convention plugin과 version catalog | accepted | 2026-11-13 | |
 | [0003](0003-hilt-ksp-di.md) | Hilt + KSP 의존성 주입 | accepted | 2026-11-13 | |
+| [0004](0004-repository-usecase-viewmodel-error-contract.md) | Repository → UseCase → ViewModel 흐름과 오류 규약 | accepted | 2026-11-13 | |
 
 ## 작성 가이드
 
