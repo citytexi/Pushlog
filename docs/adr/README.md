@@ -13,6 +13,7 @@
 | [0003](0003-hilt-ksp-di.md) | Hilt + KSP 의존성 주입 | accepted | 2026-11-13 | |
 | [0004](0004-repository-usecase-viewmodel-error-contract.md) | Repository → UseCase → ViewModel 흐름과 오류 규약 | accepted | 2026-11-13 | |
 | [0005](0005-mvi-container-composition.md) | MVI 컨테이너 조합 (BaseViewModel 없음) | accepted | 2026-11-13 | |
+| [0006](0006-navigation3.md) | Navigation 3 | accepted | 2026-11-13 | |
 
 ## 작성 가이드
 
