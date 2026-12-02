@@ -17,6 +17,7 @@
 | [0007](0007-room-datastore-local-storage.md) | 로컬 저장소 Room과 DataStore | accepted | 2026-11-13 | |
 | [0008](0008-secure-store-keystore.md) | SecureStore (AndroidKeyStore 암호화 키-값 저장소) | accepted | 2026-11-13 | |
 | [0009](0009-on-device-privacy-boundary.md) | 알림 내용은 기기 밖으로 나가지 않는다 | accepted | 2026-11-13 | |
+| [0010](0010-raw-append-only-derived-recompute.md) | 원본 append-only 저장과 재계산 가능한 파생 계층 | accepted | 2026-11-13 | |
 
 ## 작성 가이드
 
