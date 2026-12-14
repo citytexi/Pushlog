@@ -57,11 +57,22 @@ class PushlogSliderGestureTest {
     @Test
     fun trackTapJumpsAndCommitsOnce() {
         setSlider()
-        slider().performTouchInput { click(composeRule.sliderPoint(75f)) }
+        // 탭 점프(150ms 전에 뗌)에는 말풍선이 한 프레임도 뜨지 않는다. 점프 모션과 말풍선 등장 시간(d4)을 넘게 프레임마다 본다.
+        composeRule.mainClock.autoAdvance = false
+        slider().performTouchInput { down(composeRule.sliderPoint(75f)) }
+        repeat(3) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onNodeWithTag(SLIDER_VALUE_INDICATOR_TAG).assertDoesNotExist()
+        }
+        slider().performTouchInput { up() }
+        repeat(INDICATOR_SAMPLE_FRAMES) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onNodeWithTag(SLIDER_VALUE_INDICATOR_TAG).assertDoesNotExist()
+        }
+        composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertEquals(75f, value)
         assertEquals(1, finished)
-        composeRule.onNodeWithTag(SLIDER_VALUE_INDICATOR_TAG).assertDoesNotExist()
     }
 
     @Test
@@ -71,8 +82,11 @@ class PushlogSliderGestureTest {
         slider().performTouchInput {
             down(composeRule.sliderPoint(0f))
             repeat(5) { moveBy(Offset(step, 0f)) }
-            up()
         }
+        composeRule.waitForIdle()
+        // 끄는 동안 말풍선이 보인다.
+        composeRule.onNodeWithTag(SLIDER_VALUE_INDICATOR_TAG).assertIsDisplayed()
+        slider().performTouchInput { up() }
         composeRule.waitForIdle()
         assertTrue("changes $changes", changes >= 3)
         assertTrue(value > 0f)
@@ -148,6 +162,8 @@ class PushlogSliderGestureTest {
         assertEquals(75f, value)
         slider().performTouchInput { moveBy(Offset(0f, -composeRule.dpToPx(40f))) }
         composeRule.mainClock.advanceTimeByFrame()
+        // 세로 이동은 부모 스크롤이 가져갔다. 그래서 누름이 취소되는 경로를 탄다.
+        assertTrue("scroll ${scroll?.value}", (scroll?.value ?: 0) > 0)
         slider().performTouchInput { up() }
         composeRule.mainClock.advanceTimeBy(1_000)
         assertEquals(75f, value)
@@ -277,6 +293,9 @@ class PushlogSliderGestureTest {
     private companion object {
         // PushlogTheme.motion.duration.d3
         const val MOTION_MILLIS = 150L
+
+        // 약 320ms. 점프 모션(d3)과 말풍선 등장(d4)보다 길다.
+        const val INDICATOR_SAMPLE_FRAMES = 20
     }
 
     private fun setSlider(

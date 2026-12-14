@@ -84,6 +84,8 @@ internal class SliderGestureState(
                 }
             }
             // 뗐거나, 점프 뒤 세로 스크롤 등으로 취소됐다. 끌기로 이어졌으면 끌기가 끝날 때 확정한다.
+            // 끌기 때문에 취소됐을 때 dragging이 이미 true여야 확정·초기화가 끌기 쪽에 넘어간다. 이는 draggable의 onDragStarted가
+            // 이 코루틴의 재개보다 먼저 실행되는 Foundation 디스패치 순서에 기댄다. 순서가 바뀌면 `longPressJumpsAt150ms`(확정 1회)가 깨진다.
             if (longPressJumped && !dragging) commitIfChanged()
         } finally {
             if (!dragging) endGesture()
