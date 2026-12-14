@@ -37,7 +37,6 @@ import com.citytexi.pushlog.core.designsystem.component.field.PushlogField
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -197,8 +196,15 @@ class PushlogSliderKeyboardTest {
         }
         thumb().assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("음량")))
         thumb().assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "너무 큼"))
-        val state = thumb().fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-        assertTrue(state, state.contains("0~100"))
+        // field 설명이 값을 가리지 않는다. valueText가 없으면 값은 말풍선 기본 서식으로 읽힌다.
+        thumb().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "50, 0~100"))
+    }
+
+    @Test
+    fun noStateDescriptionWithoutValueTextOutsideField() {
+        setSlider()
+        // 상태 설명이 없어야 Compose 기본 퍼센트 읽기가 남는다.
+        thumb().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
     }
 
     @Test

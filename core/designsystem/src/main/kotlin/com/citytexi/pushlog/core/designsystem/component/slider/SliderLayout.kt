@@ -96,7 +96,7 @@ internal fun SliderLayout(
                     accessibility =
                         SliderThumbSemantics(
                             name = thumbNames[index],
-                            stateText = thumbStateText(valueText?.invoke(value, index), fieldDetails),
+                            stateText = thumbStateText(valueText?.invoke(value, index), indicatorLabel(value, index), fieldDetails),
                             errorMessage = if (invalid) errorMessage.orEmpty() else null,
                         ),
                     color = colors.thumb,
@@ -155,11 +155,18 @@ private fun indicatorWanted(
     return held || (keyboard && gesture.focusedThumb == index)
 }
 
-// field 설명은 값 문구 뒤에 읽힌다.
+/**
+ * thumb 상태 설명. 값 문구도 field 설명도 없으면 null이라 Compose 기본 퍼센트 읽기가 남는다.
+ * 하나라도 있으면 상태 설명이 기본 읽기를 덮으므로 값([valueText], 없으면 말풍선 글자)을 앞에 넣고 field 설명을 뒤에 잇는다.
+ */
 private fun thumbStateText(
     valueText: String?,
+    indicatorLabel: String,
     fieldDetails: String?,
-): String? = listOfNotNull(valueText, fieldDetails).takeIf { it.isNotEmpty() }?.joinToString(", ")
+): String? {
+    if (valueText == null && fieldDetails.isNullOrEmpty()) return null
+    return listOfNotNull(valueText ?: indicatorLabel, fieldDetails).filter { it.isNotEmpty() }.joinToString(", ")
+}
 
 // 트랙 크기 노드. thumb 위치는 그리기 람다에서만 읽어 위치가 바뀌어도 다시 그리기만 한다.
 @Composable

@@ -96,7 +96,7 @@ class PushlogRangeSliderTest {
     fun bothThumbsCarryLabelsAndError() {
         composeRule.setContent {
             PushlogTheme {
-                PushlogField(label = "가격", invalid = true, errorMessage = "범위 오류") {
+                PushlogField(label = "가격", invalid = true, errorMessage = "범위 오류", description = "만 원") {
                     PushlogRangeSlider(
                         values = values,
                         onValuesChange = { values = it },
@@ -113,6 +113,8 @@ class PushlogRangeSliderTest {
         thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("최대")))
         thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "범위 오류"))
         thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "범위 오류"))
+        thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "20, 만 원"))
+        thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "80, 만 원"))
     }
 
     private fun slider() = composeRule.onNodeWithTag(SLIDER_TAG)
