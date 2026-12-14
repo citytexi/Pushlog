@@ -42,7 +42,7 @@ tags: [architecture, design-system]
 - 탭과 끌기를 다른 입력으로 받는다. 누름·탭·150ms 누름 점프는 `pushlogTapPositionArea`, 끌기는 가로 `draggable`이 맡는다. 한 `pointerInput`에서 누르는 순간 이동을 모두 가져가면 slider 위에서 시작한 세로 스와이프가 바깥 스크롤로 가지 않는다. `draggable`은 가로로 터치 슬롭을 넘은 뒤에만 이동을 가져가므로 세로 스와이프는 부모가 받는다.
 - SEED는 트랙을 150ms 누르면 그 위치로 점프하고 슬롭 없이 끌기로 이어진다. Compose `draggable`은 `startDragImmediately`를 누르는 순간에만 읽으므로 점프 뒤에도 슬롭(약 8dp)을 넘어야 끌기가 된다. 이 차이는 받아들였다([스펙 §6.3](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md)).
 - 끌기는 잡은 자리를 유지한다. thumb 안을 잡고 끌면 thumb가 손가락으로 튀지 않고, 누른 x와 thumb 중심의 차이를 끝까지 둔다. 트랙을 누르고 바로 끌면 차이가 0이라 thumb가 손가락에 붙는다. 슬롭만큼 움직인 뒤 끌기가 시작되므로 시작점을 thumb 중심으로 잡으면 thumb가 손가락보다 슬롭만큼 뒤처진다.
-- thumb가 움직이는 애니메이션 중(탭 점프 뒤 `d3` 동안)에는 `startDragImmediately`가 켜져 누르는 즉시 끌기가 된다. 그래서 그 사이의 짧은 탭은 탭으로 받지 않는다. 움직이는 thumb를 바로 잡아 끌 수 있게 하려는 것이다.
+- thumb 위치 애니메이션 중(탭·150ms 점프·키·바깥 값 변경 뒤 `d3` 동안)에는 `startDragImmediately`가 켜져 누르는 즉시 끌기가 된다. 그래서 그 사이의 짧은 탭은 탭으로 받지 않는다. 움직이는 thumb를 바로 잡아 끌 수 있게 하려는 것이다.
 - 끌기 중 thumb와 범위 색은 애니메이션 없이 손가락을 따른다. 정의 이동 시간(`d3`)을 끌기에도 쓰면 손가락과 thumb가 벌어져 보인다. 정의 시간·곡선은 탭 점프, 150ms 점프, 키 조작, 바깥 값 변경에만 쓴다.
 
 ### 값 말풍선
