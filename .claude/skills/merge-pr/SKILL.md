@@ -5,21 +5,21 @@ description: Use when the user asks to merge a PR in the Pushlog repo, or asks t
 
 # Merge PR
 
-## 개요
+## Overview
 
 PR을 머지하고, 머지로 바뀐 사실을 이슈에 남긴다.
 이슈는 다른 세션이 대화 기록 없이 이어서 일할 때 읽는 기록이다. 머지만 하고 끝내면 다음 세션이 같은 사실을 다시 찾아야 한다.
 
 브랜치를 만들고 PR을 올리는 일은 `git-flow` 스킬이 맡는다. 이 스킬은 머지부터 맡는다.
 
-## 시작 조건
+## When to start
 
 - 사용자가 머지를 요청했을 때만 머지한다. "머지해줘", "머지하고 이슈 정리해" 같은 말이 요청이다. "PR 올려줘"는 요청이 아니다.
 - "이슈 현행화해줘"만 들었고 PR이 이미 머지돼 있으면 1~3단계를 건너뛰고 4단계부터 한다.
 
-## 절차
+## Steps
 
-### 1. 머지 전 확인
+### 1. Pre-merge checks
 
 ```bash
 gh pr view <PR> --json state,baseRefName,headRefName,mergeable,reviewDecision,closingIssuesReferences,body
@@ -28,12 +28,12 @@ gh pr checks <PR> --watch
 
 - CI가 끝날 때까지 기다린다. 사용자가 서둘러도 기다린다. 실패한 코드가 `develop`이나 `main`에 들어가면 그 위에서 일하는 모두가 깨진 상태를 받는다.
 - CI 실패, 머지 불가, 리뷰 차단 중 하나라도 있으면 머지하지 않는다. 사용자에게 상황을 알리고 기다린다.
-- `baseRefName`이 `git-flow` 브랜치 표의 PR 대상과 다르면(예: 작업 브랜치가 `main`을 향함) 머지하지 않고 알린다.
+- `baseRefName`이 `git-flow` `Branch table`의 PR 대상과 다르면(예: 작업 브랜치가 `main`을 향함) 머지하지 않고 알린다.
 - PR이 닫는 이슈의 본문에 선행 조건(예: "선행: #18", "#22가 머지된 뒤 시작한다")이 있고 그 조건이 아직 안 채워졌으면, 머지 전에 사용자에게 알리고 답을 기다린다. 머지 요청을 이미 받았어도 기다린다. 요청할 때 사용자가 이 사실을 몰랐을 수 있다.
 
-### 2. 머지
+### 2. Merge
 
-머지 방식은 `git-flow`의 브랜치 표를 따른다.
+머지 방식은 `git-flow`의 `Branch table`을 따른다.
 
 ```bash
 gh pr merge <PR> --squash   # <type>/* 작업 브랜치
@@ -42,9 +42,9 @@ gh pr merge <PR> --merge    # release/*, hotfix/*, chore/back-merge-*
 
 - `--delete-branch`는 붙이지 않는다. 원격 head 브랜치는 저장소 설정이 지운다.
 - `--admin`으로 보호 규칙을 넘지 않는다.
-- release·hotfix면 머지 뒤 `git-flow`의 릴리스·핫픽스 절로 돌아가 태그와 백머지를 끝낸 다음 3단계로 온다.
+- release·hotfix면 머지 뒤 `git-flow`의 `Release`·`Hotfix` 절로 돌아가 태그와 백머지를 끝낸 다음 3단계로 온다.
 
-### 3. 머지 확인과 로컬 정리
+### 3. Confirm merge and clean up locally
 
 ```bash
 gh pr view <PR> --json state,mergeCommit --jq '.state, .mergeCommit.oid[0:7]'
@@ -61,7 +61,7 @@ git branch -D <head 브랜치>    # squash 머지라 -d는 거부한다
 - `Closes`로 닫혀야 할 이슈가 열려 있으면 사용자에게 알린다. 직접 닫지 않는다. PR 본문의 `Closes` 줄이 잘못됐을 수 있다.
 - release·hotfix·백머지 브랜치는 태그 푸시까지 확인한 뒤 지운다.
 
-### 4. 이슈 현행화
+### 4. Update issues
 
 먼저 관련 이슈를 모은다. 상위·선행 관계는 GitHub 링크(sub-issue, blocked by)를 기준으로 본다. `create-issue` 스킬이 그렇게 건다.
 
@@ -98,11 +98,11 @@ gh issue list -R citytexi/Pushlog --state open --search '"선행: #<닫힌 이�
 - 이슈 본문은 체크 줄 말고는 고치지 않는다. 바꿀 내용은 코멘트로 남긴다.
 - 코멘트 본문은 스크래치 파일에 써서 `gh issue comment <N> --body-file <파일>`로 단다.
 
-### 5. 보고
+### 5. Report
 
 사용자에게 다음을 짧게 알린다: 머지 sha, 닫힌 이슈, 단 코멘트와 만든 이슈의 링크, 표에서 "해당 없음"이었던 줄, 건너뛴 로컬 정리.
 
-## 코멘트 형식
+## Comment formats
 
 **형식 A: 닫힌 이슈**
 
@@ -187,12 +187,12 @@ gh issue create -R citytexi/Pushlog --label "기능" --title "[Feature]: <PR들>
 **해당 이슈에 코멘트로 남김**: #<N>, #<M>.
 ```
 
-## 흔한 실수
+## Common mistakes
 
 | 실수 | 바로잡기 |
 |---|---|
 | CI가 끝나기 전에 머지 | `gh pr checks --watch`가 끝나고 모두 통과한 뒤 머지한다. |
-| 작업 PR을 `--merge`로, release PR을 `--squash`로 머지 | `git-flow` 브랜치 표의 머지 방식을 따른다. |
+| 작업 PR을 `--merge`로, release PR을 `--squash`로 머지 | `git-flow` `Branch table`의 머지 방식을 따른다. |
 | 상위·선행 관계를 본문 텍스트에서만 찾음 | GitHub 링크(`parent`, `blocking`)를 먼저 본다. 텍스트는 링크가 없는 기존 이슈용이다. |
 | 상위 이슈 코멘트를 "링크가 진행도를 보여 준다"며 건너뜀 | 진행도 막대는 완료 조건을 보여 주지 않는다. 형식 B를 단다. |
 | 남겨 둔 지적을 PR 본문에만 둠 | PR은 닫히면 다시 읽히지 않는다. 형식 D로 이슈에 남긴다. |
