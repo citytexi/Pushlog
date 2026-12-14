@@ -63,14 +63,21 @@ git branch -D <head 브랜치>    # squash 머지라 -d는 거부한다
 
 ### 4. 이슈 현행화
 
-먼저 관련 이슈를 모은다. 상위 이슈는 GitHub 하위 이슈 연결을 먼저 보고, 없으면 이슈 본문의 `상위: #<N>` 줄을 본다.
+먼저 관련 이슈를 모은다. 상위·선행 관계는 GitHub 링크(sub-issue, blocked by)를 기준으로 본다. `create-issue` 스킬이 그렇게 건다.
 
 ```bash
-gh api repos/citytexi/Pushlog/issues/<닫힌 이슈> --jq .parent_issue_url      # 상위 이슈 (연결된 경우)
-gh issue view <닫힌 이슈> --json body --jq .body | grep -E '상위|선행'        # 연결이 없을 때
-gh api repos/citytexi/Pushlog/issues/<상위 이슈>/sub_issues --jq '.[] | "\(.number) \(.state) \(.title)"'
-gh issue list --state open --search "상위: #<상위 이슈> in:body" --json number,title   # 본문으로만 묶인 형제 이슈
-gh api repos/citytexi/Pushlog/issues/<상위 이슈>/dependencies/blocking --jq '.[].number'  # 상위 이슈가 막고 있는 이슈
+gh issue view <닫힌 이슈> -R citytexi/Pushlog --json parent,blocking \
+  --jq '"parent: \(.parent.number // "none")", "blocking: \([.blocking.nodes[] | "\(.number) \(.state)"])"'
+gh issue view <상위 이슈> -R citytexi/Pushlog --json subIssues,blocking \
+  --jq '(.subIssues.nodes[] | "\(.number) \(.state) \(.title)"), "blocking: \([.blocking.nodes[].number])"'
+```
+
+링크가 없는 기존 이슈(예: #48~#50)는 본문 `참고 사항`의 `상위: #<N>`, `선행: #<N>` 줄을 대신 본다.
+
+```bash
+gh issue view <닫힌 이슈> -R citytexi/Pushlog --json body --jq .body | grep -E '상위|선행'
+gh issue list -R citytexi/Pushlog --state open --search '"상위: #<상위 이슈>" in:body' --json number,title   # 본문으로만 묶인 형제 이슈
+gh issue list -R citytexi/Pushlog --state open --search '"선행: #<닫힌 이슈>" in:body' --json number,title   # 본문으로만 적힌 후행 이슈
 ```
 
 아래 표의 각 줄을 차례로 확인하고, "언제" 칸이 맞으면 그 일을 한다. 맞지 않는 줄은 건너뛰고 보고에 "해당 없음"으로 적는다.
@@ -84,7 +91,7 @@ gh api repos/citytexi/Pushlog/issues/<상위 이슈>/dependencies/blocking --jq 
 | 남겨 둔 지적 | PR 본문에 "고치지 않은 지적"이 있을 때 | 정리 이슈 (형식 D) |
 | 최상위 추적 이슈 | 상위 사슬의 맨 위 이슈가 있고, 이 PR이 그 아래 모든 이슈에 걸리는 새 규칙을 만들었을 때 | 공통 규칙 코멘트 (형식 E) |
 
-- "다음에 시작할 이슈"는 같은 상위 이슈의 열린 형제 이슈와, 닫힌 이슈가 막고 있던 이슈(본문에 `선행: #<닫힌 이슈>`가 있는 이슈 포함)다. 상위 이슈가 함께 닫혔으면 상위 이슈가 막고 있던 이슈도 포함한다. 정리 이슈(형식 D 대상)는 여기서 빼고 형식 D만 적용한다.
+- "다음에 시작할 이슈"는 같은 상위 이슈의 열린 형제 이슈와, 닫힌 이슈가 막고 있던 이슈(`blocking` 링크, 기존 이슈는 본문에 `선행: #<닫힌 이슈>`가 있는 이슈)다. 그 이슈의 다른 `blockedBy`가 모두 닫혔으면 형식 C에 "이제 이 이슈를 시작할 수 있다"를 적는다. 상위 이슈가 함께 닫혔으면 상위 이슈가 막고 있던 이슈도 포함한다. 정리 이슈(형식 D 대상)는 여기서 빼고 형식 D만 적용한다.
 - 상위 이슈도 이 PR로 함께 닫혔으면, 상위 이슈에는 형식 A를 따로 달지 않는다. 제목에 "완료"를 붙인 형식 B가 닫힘 코멘트를 겸한다. 그 위 이슈에는 체크 줄만 바꾸고, 새 공통 규칙이 있을 때만 형식 E를 단다.
 - 코멘트에는 확인한 사실만 적는다. PR 본문, diff, 테스트 출력에서 확인하지 않은 내용은 쓰지 않는다.
 - 알림 원문·발신자·대화방 이름 같은 사용자 데이터는 코멘트에 넣지 않는다.
@@ -110,7 +117,7 @@ gh api repos/citytexi/Pushlog/issues/<상위 이슈>/dependencies/blocking --jq 
 - <지적>: <남긴 이유나 넘긴 곳>
 ```
 
-완료 조건은 이슈 본문의 목록을 그대로 따라가며 하나씩 적는다. 본문에 완료 조건 절이 없으면 본문의 항목 목록(예: `어떤 기능인가요?`의 대상 목록)을 기준으로 적는다. 고치지 않은 항목은 PR 본문에 적힌 이유를 옮긴다. 고치지 않은 지적이 없으면 마지막 절을 뺀다. release·hotfix·백머지는 `squash` 대신 `merge`로 적는다.
+완료 조건은 이슈 본문의 `### 완료 조건` 목록을 그대로 따라가며 하나씩 적는다. 기존 이슈처럼 `참고 사항` 안에 `완료 조건:` 줄로 있으면 그 줄을 쓴다. 둘 다 없으면 본문의 항목 목록(예: `어떤 기능인가요?`의 대상 목록)을 기준으로 적는다. 고치지 않은 항목은 PR 본문에 적힌 이유를 옮긴다. 고치지 않은 지적이 없으면 마지막 절을 뺀다. release·hotfix·백머지는 `squash` 대신 `merge`로 적는다.
 
 **형식 B: 상위 이슈 진행 현황**
 
@@ -124,7 +131,7 @@ develop에 머지됨(squash `<sha>`). <남은 하위 이슈와 다음 작업>.
 - [ ] <남은 조건> (<맡은 이슈>)
 ```
 
-완료 조건 목록은 상위 이슈 본문에서 가져온다. 앞선 진행 현황 코멘트에서 `[x]`였던 조건은 그 근거와 함께 그대로 `[x]`로 옮긴다. 이번 PR이 채운 조건만 새로 확인한다.
+완료 조건 목록은 상위 이슈 본문의 `### 완료 조건`에서 가져온다. 앞선 진행 현황 코멘트에서 `[x]`였던 조건은 그 근거와 함께 그대로 `[x]`로 옮긴다. 이번 PR이 채운 조건만 새로 확인한다.
 
 `<순번>`은 닫힌 이슈 제목의 `PR<k>`(예: `[Feature]: 값 조절 PR1 - ...`)에서 가져와 `PR <k>`로 쓴다. 제목에 순번이 없으면 닫힌 이슈 제목의 설명 부분을 쓴다. 상위 이슈의 조건이 모두 채워졌으면 제목 끝에 "#<상위 이슈> 완료"를 붙이고, 막혀 있던 이슈가 이제 시작할 수 있다고 적는다.
 
@@ -143,12 +150,11 @@ develop에 머지됨(squash `<sha>`). <남은 하위 이슈와 다음 작업>.
 
 같은 상위 이슈 아래에 아직 시작하지 않은 열린 정리 이슈("리뷰에서 넘긴 지적 정리")가 있으면, 그 이슈에 코멘트로 더한다. 연결된 PR이나 작업 브랜치가 있으면 이미 진행 중이므로 새 정리 이슈를 만든다.
 
-새 이슈는 닫힌 이슈와 같은 템플릿·라벨로 만든다. 상위 이슈가 있으면 본문 `참고 사항`에 `상위: #<상위 이슈>`를 적고, 상위 이슈가 GitHub 하위 이슈를 쓰고 있으면 하위 이슈로도 붙인다.
+새 이슈는 `create-issue` 스킬의 규칙(템플릿, `-R`, 생성 뒤 조회)을 따라 닫힌 이슈와 같은 템플릿·라벨로 만든다. 닫힌 이슈에 상위 이슈가 있으면 `--parent`로 그 상위의 하위 이슈로 붙이고, 상위 이슈 본문의 `### 하위 이슈`에 체크 줄을 더한다.
 
 ```bash
-gh issue create --label "기능" --title "[Feature]: <PR들> 리뷰에서 넘긴 지적 정리" --body-file <파일>
-id=$(gh api repos/citytexi/Pushlog/issues/<새 이슈> --jq .id)
-gh api -X POST repos/citytexi/Pushlog/issues/<상위 이슈>/sub_issues -F sub_issue_id=$id   # 하위 이슈를 쓰는 상위일 때만
+gh issue create -R citytexi/Pushlog --label "기능" --title "[Feature]: <PR들> 리뷰에서 넘긴 지적 정리" \
+  --body-file <파일> --parent <상위 이슈>   # 상위 이슈가 없으면 --parent를 뺀다
 ```
 
 ```markdown
@@ -159,9 +165,12 @@ gh api -X POST repos/citytexi/Pushlog/issues/<상위 이슈>/sub_issues -F sub_i
 - **<짧은 이름>**: <무엇이 문제인지, 어떤 입력에서 드러나는지>
 
 ### 참고 사항
-- 상위: #<상위 이슈>
 - 먼저 머지돼야 할 이슈: <같은 파일을 건드리는 열린 이슈. 없으면 줄을 뺀다>
 - 리뷰 기록: <PR 본문, 이슈 코멘트 위치>
+
+### 완료 조건
+- 위 지적마다 고쳤거나, 고치지 않는 이유를 닫힘 코멘트에 적었다
+- `./gradlew verifyStarter` 통과
 ```
 
 헤딩은 고른 템플릿의 입력 `label`을 따른다(위는 `Feature.yml` 기준).
@@ -184,6 +193,7 @@ gh api -X POST repos/citytexi/Pushlog/issues/<상위 이슈>/sub_issues -F sub_i
 |---|---|
 | CI가 끝나기 전에 머지 | `gh pr checks --watch`가 끝나고 모두 통과한 뒤 머지한다. |
 | 작업 PR을 `--merge`로, release PR을 `--squash`로 머지 | `git-flow` 브랜치 표의 머지 방식을 따른다. |
+| 상위·선행 관계를 본문 텍스트에서만 찾음 | GitHub 링크(`parent`, `blocking`)를 먼저 본다. 텍스트는 링크가 없는 기존 이슈용이다. |
 | 상위 이슈 코멘트를 "링크가 진행도를 보여 준다"며 건너뜀 | 진행도 막대는 완료 조건을 보여 주지 않는다. 형식 B를 단다. |
 | 남겨 둔 지적을 PR 본문에만 둠 | PR은 닫히면 다시 읽히지 않는다. 형식 D로 이슈에 남긴다. |
 | 진행 중인 정리 이슈에 새 지적을 더함 | 그 이슈를 닫는 PR의 범위가 바뀐다. 새 정리 이슈를 만든다. |

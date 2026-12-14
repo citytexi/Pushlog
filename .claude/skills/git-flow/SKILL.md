@@ -1,6 +1,6 @@
 ---
 name: git-flow
-description: Use when starting any work in the Pushlog repo that will be committed (feature, bug fix, docs, typo), creating an issue for it, opening a PR, preparing a release, fixing a production bug on main, tagging a version, or when asked to commit or push directly to main or develop. Keywords - git flow, 이슈 만들고 작업해줘, 브랜치, 작업 브랜치, PR 올려줘, 릴리스, 핫픽스, 배포, 태그.
+description: Use when starting any work in the Pushlog repo that will be committed (feature, bug fix, docs, typo), opening a PR, preparing a release, fixing a production bug on main, tagging a version, or when asked to commit or push directly to main or develop. Keywords - git flow, 이슈 만들고 작업해줘, 브랜치, 작업 브랜치, PR 올려줘, 릴리스, 핫픽스, 배포, 태그.
 ---
 
 # Git Flow
@@ -42,24 +42,9 @@ description: Use when starting any work in the Pushlog repo that will be committ
 
 ### 1. 이슈
 
-작업에 맞는 `.github/ISSUE_TEMPLATE/*.yml`을 고른다.
+작업 이슈가 없으면 `create-issue` 스킬(`.claude/skills/create-issue/SKILL.md`)로 먼저 만든다. 템플릿, 완료 조건, 상위·하위 연결, 블로킹이 거기 있다.
 
-| 템플릿 | 제목 접두사 | 라벨 |
-|---|---|---|
-| `Feature.yml` | `[Feature]: ` | `기능` |
-| `Bug.yml` | `[Bug]: ` | `버그` |
-| `Refactor.yml` | `[Refactoring]: ` | `리팩터링` |
-| `Docs.yml` | `[Docs]: ` | `문서화` |
-| `Build.yml` | `[Build]: ` | `빌드` |
-| `Deploy.yml` | `[Deploy]: ` | `배포` |
-
-본문은 템플릿의 각 입력 `label`을 `### ` 헤딩으로 쓰고 한국어로 채운다. 드롭다운은 고른 값을 한 줄로 적는다. 상위 이슈가 있으면 `참고 사항`에 `상위: #<N>`을 적는다.
-
-```bash
-gh issue create --title "[Docs]: <한국어 제목>" --label "문서화" --body-file <body.md>
-```
-
-이슈 번호 `N`을 기억한다. 사용자가 이슈 번호를 이미 줬으면 이 단계를 건너뛴다.
+이슈 번호 `N`을 기억한다. 사용자가 이슈 번호를 이미 줬으면 이 단계를 건너뛴다. 그 이슈가 열린 이슈에 막혀 있으면(`gh issue view N --json blockedBy`) 시작하기 전에 사용자에게 알린다.
 
 ### 2. 브랜치
 
@@ -102,7 +87,7 @@ gh pr create --base develop --title "<type>: <English summary>" --body-file <pr.
 
 ### 2. 이슈와 브랜치
 
-`Deploy.yml` 템플릿: 제목 `[Deploy]: <versionName> 배포`, 라벨 `배포`, 작업 종류 `신규 배포`.
+`create-issue` 스킬로 `Deploy.yml` 이슈를 만든다: 제목 `[Deploy]: <versionName> 배포`, 라벨 `배포`, 작업 종류 `신규 배포`.
 
 ```bash
 git fetch origin
@@ -163,7 +148,7 @@ git push -u origin hotfix/<versionName>
 gh pr create --base main --title "hotfix: <versionName> <무엇을 고쳤는지>" --body-file <pr.md>
 ```
 
-이슈는 `Bug.yml`로 만든다. 머지 뒤 태그 `<versionName>`을 단다. 명령은 릴리스와 같다. 그 다음 백머지를 한다.
+이슈는 `create-issue` 스킬로 `Bug.yml`을 골라 만든다. 머지 뒤 태그 `<versionName>`을 단다. 명령은 릴리스와 같다. 그 다음 백머지를 한다.
 
 "급해"도 `verifyStarter`와 PR은 생략하지 않는다.
 
