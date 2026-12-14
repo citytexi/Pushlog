@@ -20,7 +20,8 @@ Claude Code가 이 프로젝트에서 지킬 규칙이다. 매 세션 읽히므�
 
 | 작업 | 먼저 읽을 것 |
 |---|---|
-| 이슈, 브랜치, 커밋, PR, 릴리스, 핫픽스, 태그 | `git-flow` 스킬 |
+| 이슈 생성·분할·연결(하위 이슈, 블로킹) | `create-issue` 스킬 |
+| 브랜치, 커밋, PR, 릴리스, 핫픽스, 태그 | `git-flow` 스킬 |
 | PR 머지, 머지 뒤 이슈 현행화 | `merge-pr` 스킬 |
 | 모듈 추가, 의존 변경, 클래스 이름 | [`docs/architecture/module-structure.md`](docs/architecture/module-structure.md) |
 | 화면(ViewModel·Route·Screen), 화면 이동 | [`docs/architecture/state-management.md`](docs/architecture/state-management.md), [`docs/architecture/adding-feature.md`](docs/architecture/adding-feature.md), [`docs/architecture/navigation-flow.md`](docs/architecture/navigation-flow.md) |

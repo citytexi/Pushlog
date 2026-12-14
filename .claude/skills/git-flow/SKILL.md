@@ -1,11 +1,11 @@
 ---
 name: git-flow
-description: Use when starting any work in the Pushlog repo that will be committed (feature, bug fix, docs, typo), creating an issue for it, opening a PR, preparing a release, fixing a production bug on main, tagging a version, or when asked to commit or push directly to main or develop. Keywords - git flow, 이슈 만들고 작업해줘, 브랜치, 작업 브랜치, PR 올려줘, 릴리스, 핫픽스, 배포, 태그.
+description: Use when starting any work in the Pushlog repo that will be committed (feature, bug fix, docs, typo), opening a PR, preparing a release, fixing a production bug on main, tagging a version, or when asked to commit or push directly to main or develop. Keywords - git flow, 이슈 만들고 작업해줘, 브랜치, 작업 브랜치, PR 올려줘, 릴리스, 핫픽스, 배포, 태그.
 ---
 
 # Git Flow
 
-## 개요
+## Overview
 
 이 저장소는 git flow를 따른다. `main`은 배포된 코드, `develop`은 다음 배포를 모으는 통합 브랜치다(GitHub 기본 브랜치).
 모든 변경은 이슈 하나와 작업 브랜치 하나로 시작해 PR로 들어간다. 그래야 변경마다 리뷰와 CI를 거치고, `main`에는 릴리스 단위로만 코드가 들어간다.
@@ -14,7 +14,7 @@ description: Use when starting any work in the Pushlog repo that will be committ
 - ruleset `protect-main-develop`이 `main`과 `develop`의 삭제와 강제 푸시를 막는다.
 - 작업은 메인 체크아웃에서 브랜치를 바꿔 한다. 워크트리는 사용자가 요청할 때만 만든다.
 
-## 브랜치 표
+## Branch table
 
 | 종류 | 이름 | 분기 기준 | PR 대상 | 머지 방식 | 태그 |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ description: Use when starting any work in the Pushlog repo that will be committ
 - release·hotfix·백머지는 merge commit으로 머지한다. squash나 rebase를 쓰면 `main`과 `develop`이 같은 변경을 다른 커밋으로 갖게 되어, 다음 백머지에서 충돌이 나고 태그가 `develop` 이력에 없게 된다.
 - 머지 명령과 머지 뒤 정리는 `merge-pr` 스킬이 맡는다.
 
-## 푸시, PR, 머지
+## Push, PR, merge
 
 푸시, PR 생성, 머지, 태그 푸시는 다른 사람에게 보이고 되돌리기 어렵다. 그래서 사용자가 요청한 범위까지만 한다.
 
@@ -38,30 +38,15 @@ description: Use when starting any work in the Pushlog repo that will be committ
 - release·hotfix의 머지 요청은 `main` 머지, 태그 푸시, 백머지 PR 생성과 머지까지 포함한다.
 - 머지는 `merge-pr` 스킬(`.claude/skills/merge-pr/SKILL.md`)을 따른다.
 
-## 작업 시작
+## Starting work
 
-### 1. 이슈
+### 1. Issue
 
-작업에 맞는 `.github/ISSUE_TEMPLATE/*.yml`을 고른다.
+작업 이슈가 없으면 `create-issue` 스킬(`.claude/skills/create-issue/SKILL.md`)로 먼저 만든다. 템플릿, 완료 조건, 상위·하위 연결, 블로킹이 거기 있다.
 
-| 템플릿 | 제목 접두사 | 라벨 |
-|---|---|---|
-| `Feature.yml` | `[Feature]: ` | `기능` |
-| `Bug.yml` | `[Bug]: ` | `버그` |
-| `Refactor.yml` | `[Refactoring]: ` | `리팩터링` |
-| `Docs.yml` | `[Docs]: ` | `문서화` |
-| `Build.yml` | `[Build]: ` | `빌드` |
-| `Deploy.yml` | `[Deploy]: ` | `배포` |
+이슈 번호 `N`을 기억한다. 사용자가 이슈 번호를 이미 줬으면 이 단계를 건너뛴다. 그 이슈가 열린 이슈에 막혀 있으면(`gh issue view N --json blockedBy`) 시작하기 전에 사용자에게 알린다.
 
-본문은 템플릿의 각 입력 `label`을 `### ` 헤딩으로 쓰고 한국어로 채운다. 드롭다운은 고른 값을 한 줄로 적는다. 상위 이슈가 있으면 `참고 사항`에 `상위: #<N>`을 적는다.
-
-```bash
-gh issue create --title "[Docs]: <한국어 제목>" --label "문서화" --body-file <body.md>
-```
-
-이슈 번호 `N`을 기억한다. 사용자가 이슈 번호를 이미 줬으면 이 단계를 건너뛴다.
-
-### 2. 브랜치
+### 2. Branch
 
 ```bash
 git status --short                 # 커밋하지 않은 변경이 있으면 멈추고 사용자에게 묻는다
@@ -72,7 +57,7 @@ git switch -c <type>/<slug> origin/develop
 지금 `main`이나 다른 브랜치에 있어도 항상 최신 `origin/develop`에서 분기한다. "빨리", "작은 수정"이어도 같은 절차다.
 커밋하지 않은 변경은 stash하거나 버리지 않는다. 다른 작업의 것일 수 있다.
 
-### 3. 변경과 검증
+### 3. Change and verify
 
 `CLAUDE.md`를 따른다. 커밋 전에 `./gradlew verifyStarter`를 돌려 통과를 확인한다. 실패하면 PR을 올리지 않는다.
 
@@ -81,7 +66,7 @@ git add <files>
 git commit -m "<type>: 한국어 설명"
 ```
 
-### 4. 푸시와 PR (요청받았을 때)
+### 4. Push and PR (when asked)
 
 ```bash
 git push -u origin <type>/<slug>
@@ -91,18 +76,18 @@ gh pr create --base develop --title "<type>: <English summary>" --body-file <pr.
 - PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다. `Summary`를 채우고, 실제로 한 체크리스트 항목만 체크하고, `Related Issue`에 `Closes #N`을 적는다.
 - 리뷰에서 고치지 않고 넘긴 지적이 있으면 `Notes for Reviewer`에 "고치지 않은 지적" 목록으로 적는다. `merge-pr`이 이 목록을 이슈로 옮긴다.
 
-## 릴리스
+## Release
 
-### 1. 버전
+### 1. Version
 
 두 값 모두 `gradle/libs.versions.toml` `[versions]`에 있다.
 
 - `versionName` = `yyyy.MM.ddvNN`: 배포 날짜 + 같은 날 순번(`01`부터). 오늘 태그를 센다: `git tag -l "$(date +%Y.%m.%d)v*"`. 없으면 `v01`, `v01`이 있으면 `v02`.
 - `versionCode` = 현재 값 + 1.
 
-### 2. 이슈와 브랜치
+### 2. Issue and branch
 
-`Deploy.yml` 템플릿: 제목 `[Deploy]: <versionName> 배포`, 라벨 `배포`, 작업 종류 `신규 배포`.
+`create-issue` 스킬로 `Deploy.yml` 이슈를 만든다: 제목 `[Deploy]: <versionName> 배포`, 라벨 `배포`, 작업 종류 `신규 배포`.
 
 ```bash
 git fetch origin
@@ -114,7 +99,7 @@ git commit -am "chore: 버전 <versionName>로 올림"
 
 이 브랜치에는 버전 올리기와 릴리스용 버그 수정만 커밋한다. 새 기능은 넣지 않는다.
 
-### 3. `main`에 `develop`이 모르는 커밋이 없는지 확인
+### 3. Check `main` has no commits missing from `develop`
 
 ```bash
 git log --oneline origin/develop..origin/main
@@ -137,7 +122,7 @@ gh pr create --base main --title "release: <versionName>" --body-file <pr.md>   
 
 `main`으로 PR **하나만** 연다. 같은 브랜치로 `develop` PR을 동시에 열지 않는다. 첫 PR이 머지되면 브랜치가 자동 삭제되어 두 번째 PR이 깨진다.
 
-### 5. 머지, 태그, 백머지 (머지를 요청받았을 때)
+### 5. Merge, tag, back-merge (when asked to merge)
 
 `merge-pr` 스킬로 merge commit 머지한 뒤 `main`에 태그를 단다.
 
@@ -147,9 +132,9 @@ git tag -a <versionName> -m "<versionName>" origin/main
 git push origin <versionName>
 ```
 
-태그는 머지 뒤 `origin/main`(머지 커밋)에 단다. 그 다음 백머지를 한다(아래).
+태그는 머지 뒤 `origin/main`(머지 커밋)에 단다. 그 다음 백머지를 한다(아래 `Back-merge` 절).
 
-## 핫픽스
+## Hotfix
 
 배포된 `main`의 급한 버그. 기준은 `develop`이 아니라 `main`이다. 버전은 릴리스와 같은 규칙으로 새 `versionName`을 정하고 `versionCode`를 1 올린다.
 
@@ -163,11 +148,11 @@ git push -u origin hotfix/<versionName>
 gh pr create --base main --title "hotfix: <versionName> <무엇을 고쳤는지>" --body-file <pr.md>
 ```
 
-이슈는 `Bug.yml`로 만든다. 머지 뒤 태그 `<versionName>`을 단다. 명령은 릴리스와 같다. 그 다음 백머지를 한다.
+이슈는 `create-issue` 스킬로 `Bug.yml`을 골라 만든다. 머지 뒤 태그 `<versionName>`을 단다. 명령은 릴리스와 같다. 그 다음 백머지를 한다.
 
 "급해"도 `verifyStarter`와 PR은 생략하지 않는다.
 
-## 백머지 (release, hotfix 뒤에 항상)
+## Back-merge (always after release or hotfix)
 
 `main`에 들어간 내용을 `develop`에 되돌려 넣는다. `main`을 head로 PR을 열지 않는다. 자동 삭제 설정이 head 브랜치를 지우려 하기 때문이다. 대신 `main`에서 전용 브랜치를 만든다.
 
@@ -185,7 +170,7 @@ gh pr create --base develop --title "chore: back-merge <versionName> into develo
 - 핫픽스 때 `release/*` 브랜치가 열려 있으면 `develop` 대신 그 release 브랜치로 백머지한다. `develop`에는 그 릴리스의 백머지로 들어간다.
 - 끝나면 `git fetch origin && git log --oneline origin/develop..origin/main`이 아무것도 출력하지 않는지 본다.
 
-## 요청별 처리
+## Handling requests
 
 | 요청이나 상황 | 하는 일 | 이유 |
 |---|---|---|
@@ -195,12 +180,12 @@ gh pr create --base develop --title "chore: back-merge <versionName> into develo
 | 푸시가 보호 규칙으로 거부됨 | PR 경로로 간다. 사용자가 보호 규칙을 바꾸기 전에는 `--force`나 관리자 권한을 쓰지 않는다. | 보호 규칙은 정해 둔 안전장치다. |
 | 태그가 필요함 | release·hotfix가 `main`에 머지된 뒤 `origin/main`에 `<versionName>`을 단다. | 태그는 배포된 버전을 가리켜야 한다. |
 
-## 메시지 형식
+## Message format
 
 - 커밋: `<type>: 한국어 설명`. 이슈·PR 본문: 한국어.
 - PR 제목: 작업은 `<type>: <English summary>`, release는 `release: <versionName>`, hotfix는 `hotfix: <versionName> <내용>`, 백머지는 `chore: back-merge <versionName> into <대상>`.
 
-## 흔한 실수
+## Common mistakes
 
 | 실수 | 결과 | 바로잡기 |
 |---|---|---|
