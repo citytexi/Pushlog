@@ -22,7 +22,8 @@ private val PreviewMarkers = listOf(PushlogSliderMarker(0f, "0"), PushlogSliderM
  * 시작·끝 두 thumb로 범위를 고르는 slider. 규칙은 [PushlogSlider]와 같고 다른 점만 적는다.
  * 누른 위치에 가까운 thumb(같으면 시작)가 움직인다. 두 thumb가 교차하면 정렬한 값으로 알리고 조작 중 thumb가 바뀐다.
  * step 모드에서 두 값 간격이 `minStepsBetweenThumbs * step`보다 좁아지는 갱신은 통째로 버린다(allowedValues·연속이면 검사하지 않는다).
- * thumb마다 이름이 필요하므로 [startThumbLabel]·[endThumbLabel]을 받고, field 오류는 두 thumb 모두에 붙는다.
+ * thumb마다 이름이 필요하므로 [startThumbLabel]·[endThumbLabel]을 받는다. field 안이면 이름 앞에 field 라벨이 붙고("가격, 최소"),
+ * field 설명·오류는 두 thumb 모두에 붙는다.
  * [valueIndicatorLabel]·[valueText]의 두 번째 인자는 thumb 위치(0 시작, 1 끝)다.
  */
 @Composable
@@ -58,7 +59,7 @@ fun PushlogRangeSlider(
             values = listOf(values.start, values.endInclusive).sorted(),
             onValuesChange = { onValuesChange(it.first()..it.last()) },
             config = config,
-            thumbNames = listOf(startThumbLabel, endThumbLabel),
+            thumbNames = listOf(startThumbLabel, endThumbLabel).map { rangeThumbName(field.label, it) },
             onValueChangeFinished = onValueChangeFinished,
             ticks = ticks,
             tickWeight = tickWeight,
@@ -76,6 +77,12 @@ fun PushlogRangeSlider(
         )
     }
 }
+
+// field는 라벨을 접근성 트리에서 숨기고 안쪽 입력이 읽게 하므로, 두 thumb 이름 앞에 field 라벨을 붙인다.
+private fun rangeThumbName(
+    fieldLabel: String?,
+    thumbLabel: String,
+): String = listOfNotNull(fieldLabel, thumbLabel).joinToString(", ")
 
 @PushlogPreview
 @Composable

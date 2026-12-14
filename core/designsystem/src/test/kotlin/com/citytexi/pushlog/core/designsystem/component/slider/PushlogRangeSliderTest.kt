@@ -109,12 +109,20 @@ class PushlogRangeSliderTest {
         }
         val thumbs = composeRule.onAllNodes(isSliderThumb)
         thumbs.assertCountEquals(2)
-        thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("최소")))
-        thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("최대")))
+        thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("가격, 최소")))
+        thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("가격, 최대")))
         thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "범위 오류"))
         thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "범위 오류"))
         thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "20, 만 원"))
         thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "80, 만 원"))
+    }
+
+    @Test
+    fun thumbsKeepBareLabelsOutsideField() {
+        setSlider()
+        val thumbs = composeRule.onAllNodes(isSliderThumb)
+        thumbs[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("최소")))
+        thumbs[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("최대")))
     }
 
     private fun slider() = composeRule.onNodeWithTag(SLIDER_TAG)
