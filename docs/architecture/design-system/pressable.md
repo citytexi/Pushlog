@@ -45,7 +45,7 @@ tags: [architecture, design-system]
 | `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목(PR2·PR3) |
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
 
-`pushlogTapPositionArea`의 터치 슬롭은 취소 조건이 아니다. 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않는다. 누르는 중 `enabled`가 바뀌면 `onPress` 코루틴이 취소되고, 노드가 떨어지면 `tryAwaitRelease`가 `false`를 돌려줄 수도 있다. 어느 쪽이든 되돌릴 상태는 try/finally로 처리한다.
+`pushlogTapPositionArea`의 터치 슬롭은 취소 조건이 아니다. 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않는다. 누르는 중 `enabled`가 바뀌면 `onPress` 코루틴이 취소되고, 노드가 떨어지면 코루틴이 취소되거나 `tryAwaitRelease`가 `false`를 돌려준다. 어느 쪽이든 `onTap`은 불리지 않고, 되돌릴 상태는 try/finally로 처리한다.
 
 `pushlogTapPositionArea`는 `clickable`의 `PressInteraction.Press.pressPosition`으로 위치를 읽지 않고 `detectTapGestures`로 직접 받는다. 스크롤 컨테이너 안에서 `clickable`은 Press 방출을 탭 타임아웃만큼 늦추고, 빠른 탭은 Press가 `onClick`보다 늦게 수집될 수 있어 위치를 모를 수 있다([값 조절 스펙](../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md) §4.1).
 

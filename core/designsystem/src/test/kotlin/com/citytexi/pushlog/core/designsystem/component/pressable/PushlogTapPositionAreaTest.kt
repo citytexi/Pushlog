@@ -196,7 +196,7 @@ class PushlogTapPositionAreaTest {
         composeRule.onNodeWithTag(OUTER).performTouchInput { up() }
         composeRule.waitForIdle()
         // 떨어질 때 누름이 취소 이벤트로 끝나는지 코루틴 취소로 끝나는지는 Compose가 정한다. 어느 쪽이든 뗌으로 끝나면 안 된다.
-        assertTrue("press ends as cancelled", press.cancelled || press.released == false)
+        if (!press.cancelled) assertEquals("press ends without release", false, press.released)
         assertEquals(0, taps)
     }
 

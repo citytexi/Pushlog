@@ -427,20 +427,28 @@ class PushlogQuantityPickerTest {
     }
 
     // MEDIUM 버튼 둘(40dp)과 구분선 둘(1dp)의 합 82dp보다 좁게 준다.
+    // SMALL은 판정 영역이 그리는 크기보다 커서 원래 경계 밖으로 걸치므로 이 검사에서 뺀다.
     @Test
-    fun narrowWidthKeepsBothButtonsInsideRoot() {
-        show { PushlogQuantityPicker(2, {}, min = 0, max = 5, contentDescription = NAME, modifier = Modifier.width(60.dp)) }
-        assertButtonsInsideRoot()
+    fun narrowWidthSplitsWidthBetweenButtons() {
+        showNarrow(LayoutDirection.Ltr)
+        assertButtonsSplitRoot()
     }
 
     @Test
-    fun narrowWidthKeepsBothButtonsInsideRootInRtl() {
-        show {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                PushlogQuantityPicker(2, {}, min = 0, max = 5, contentDescription = NAME, modifier = Modifier.width(60.dp))
-            }
-        }
-        assertButtonsInsideRoot()
+    fun narrowWidthSplitsWidthBetweenButtonsInRtl() {
+        showNarrow(LayoutDirection.Rtl)
+        assertButtonsSplitRoot()
+    }
+
+    @Test
+    fun narrowWidthTapsReachTheirOwnButton() {
+        val values = mutableListOf<Int>()
+        showNarrow(LayoutDirection.Ltr, values)
+        // 두 버튼이 맞닿은 쪽 가까이를 눌러 이웃이 가로채지 않는지 본다.
+        decrement.performTouchInput { click(Offset(width * 0.75f, centerY)) }
+        increment.performTouchInput { click(Offset(width * 0.25f, centerY)) }
+        composeRule.waitForIdle()
+        assertEquals(listOf(1, 3), values)
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -448,13 +456,25 @@ class PushlogQuantityPickerTest {
         show { PushlogQuantityPicker(9, {}, min = 0, max = 5, contentDescription = NAME) }
     }
 
-    private fun assertButtonsInsideRoot() {
+    private fun showNarrow(
+        direction: LayoutDirection,
+        values: MutableList<Int> = mutableListOf(),
+    ) {
+        show {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                PushlogQuantityPicker(2, { values += it }, min = 0, max = 5, contentDescription = NAME, modifier = Modifier.width(60.dp))
+            }
+        }
+    }
+
+    private fun assertButtonsSplitRoot() {
         val rootBounds = root.getBoundsInRoot()
         assertDpNear(60.dp, rootBounds.right - rootBounds.left)
-        listOf(decrement, increment).forEach {
-            val bounds = it.getBoundsInRoot()
-            assertTrue("$bounds inside $rootBounds", bounds.left >= rootBounds.left && bounds.right <= rootBounds.right)
+        val buttons = listOf(decrement, increment).map { it.getBoundsInRoot() }.sortedBy { it.left }
+        buttons.forEach {
+            assertTrue("$it inside $rootBounds", it.left >= rootBounds.left && it.right <= rootBounds.right)
         }
+        assertTrue("buttons do not overlap: $buttons", buttons[0].right <= buttons[1].left)
     }
 
     // 왼쪽 가장자리에서 1dp 안쪽, 세로 가운데 픽셀. 2dp 테두리 안이고 1dp 테두리 밖이다.
