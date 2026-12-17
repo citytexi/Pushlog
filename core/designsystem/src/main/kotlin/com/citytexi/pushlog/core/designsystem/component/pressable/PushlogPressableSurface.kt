@@ -156,10 +156,10 @@ private fun ContentScaledBox(
 private fun pressedBorderModifier(
     pressedBorder: BorderStroke,
     source: MutableInteractionSource,
-    enabled: Boolean,
+    showsPress: Boolean,
     shape: Shape,
 ): Modifier {
     val pressed by source.collectIsPressedAsState()
-    val brush = if (pressed && enabled) pressedBorder.brush else SolidColor(Color.Transparent)
+    val brush = if (pressed && showsPress) pressedBorder.brush else SolidColor(Color.Transparent)
     return Modifier.border(pressedBorder.width, brush, shape)
 }

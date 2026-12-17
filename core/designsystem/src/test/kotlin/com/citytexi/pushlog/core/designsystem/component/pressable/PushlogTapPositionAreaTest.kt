@@ -26,10 +26,12 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.coroutines.cancellation.CancellationException
 
 @RunWith(RobolectricTestRunner::class)
 class PushlogTapPositionAreaTest {
@@ -153,6 +155,52 @@ class PushlogTapPositionAreaTest {
     }
 
     @Test
+    fun disablingWhilePressedCancelsOnPress() {
+        var enabled by mutableStateOf(true)
+        val press = PressProbe()
+        composeRule.setContent {
+            Box(Modifier.size(100.dp).testTag(TAG).pushlogTapPositionArea(enabled = enabled, onPress = { press.run(this) }, onTap = {}))
+        }
+        node().performTouchInput { down(Offset(10f, 10f)) }
+        composeRule.waitForIdle()
+        enabled = false
+        composeRule.waitForIdle()
+        node().performTouchInput { up() }
+        composeRule.waitForIdle()
+        assertTrue("onPress is cancelled", press.cancelled)
+        assertFalse("code after tryAwaitRelease does not run", press.resumed)
+    }
+
+    @Test
+    fun removingNodeWhilePressedEndsPressWithoutTap() {
+        var shown by mutableStateOf(true)
+        var taps = 0
+        val press = PressProbe()
+        composeRule.setContent {
+            Box(Modifier.size(100.dp).testTag(OUTER)) {
+                if (shown) {
+                    Box(
+                        Modifier
+                            .size(
+                                100.dp,
+                            ).testTag(TAG)
+                            .pushlogTapPositionArea(enabled = true, onPress = { press.run(this) }, onTap = { taps++ }),
+                    )
+                }
+            }
+        }
+        node().performTouchInput { down(Offset(10f, 10f)) }
+        composeRule.waitForIdle()
+        shown = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(OUTER).performTouchInput { up() }
+        composeRule.waitForIdle()
+        // 떨어질 때 누름이 취소 이벤트로 끝나는지 코루틴 취소로 끝나는지는 Compose가 정한다. 어느 쪽이든 뗌으로 끝나면 안 된다.
+        if (!press.cancelled) assertEquals("press ends without release", false, press.released)
+        assertEquals(0, taps)
+    }
+
+    @Test
     fun hasNoSemanticsNode() {
         setArea(onTap = {})
         composeRule.onAllNodes(hasClickAction()).assertCountEquals(0)
@@ -196,7 +244,25 @@ class PushlogTapPositionAreaTest {
 
     private fun node() = composeRule.onNodeWithTag(TAG)
 
+    // onPress가 tryAwaitRelease 뒤로 이어졌는지, CancellationException으로 끝났는지 기록한다.
+    private class PressProbe {
+        var cancelled = false
+        var resumed = false
+        var released: Boolean? = null
+
+        suspend fun run(scope: PressGestureScope) {
+            try {
+                released = scope.tryAwaitRelease()
+                resumed = true
+            } catch (e: CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
+    }
+
     private companion object {
         const val TAG = "a"
+        const val OUTER = "outer"
     }
 }

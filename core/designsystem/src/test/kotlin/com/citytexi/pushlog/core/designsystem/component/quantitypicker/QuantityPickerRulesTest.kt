@@ -27,6 +27,22 @@ class QuantityPickerRulesTest {
     }
 
     @Test
+    fun valueAtIntLimitStaysAtBound() {
+        assertEquals(Int.MAX_VALUE, quantityIncrement(Int.MAX_VALUE, 1, Int.MAX_VALUE))
+        assertEquals(Int.MIN_VALUE, quantityDecrement(Int.MIN_VALUE, 1, Int.MIN_VALUE))
+    }
+
+    @Test
+    fun maxStepAcrossFullIntRange() {
+        assertEquals(Int.MAX_VALUE, quantityIncrement(0, Int.MAX_VALUE, Int.MAX_VALUE))
+        assertEquals(-1, quantityIncrement(Int.MIN_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
+        assertEquals(Int.MAX_VALUE - 1, quantityIncrement(-1, Int.MAX_VALUE, Int.MAX_VALUE))
+        assertEquals(Int.MIN_VALUE + 1, quantityDecrement(0, Int.MAX_VALUE, Int.MIN_VALUE))
+        assertEquals(0, quantityDecrement(Int.MAX_VALUE, Int.MAX_VALUE, Int.MIN_VALUE))
+        assertEquals(Int.MIN_VALUE + 2, quantityDecrement(1, Int.MAX_VALUE, Int.MIN_VALUE))
+    }
+
+    @Test
     fun offGridValueIsValid() {
         requireQuantityArgs(value = 3, min = 0, max = 10, step = 2)
     }
