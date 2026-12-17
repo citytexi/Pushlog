@@ -77,11 +77,11 @@ internal fun Modifier.pushlogReadOnlyPressable(
             this.role = role
             disabled()
         }.pressableSurface(
-            // enabled = false는 눌림 모양만 끈다. 색은 활성 그대로다.
             interactionSource,
             color,
             pressedColor,
             shape,
+            // enabled = false는 눌림 모양만 끈다. 색은 활성 그대로다.
             enabled = false,
             loading = false,
             shadow,
