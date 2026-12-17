@@ -15,11 +15,13 @@ import com.citytexi.pushlog.preview.component.PushlogQuantityPickerPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadioGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadioPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadiomarkPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogRangeSliderPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogResidentNumberInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSearchInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSegmentedControlPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogSliderPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSwitchPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSwitchmarkPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogTextAreaPreviewKey
@@ -59,5 +61,7 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogResidentNumberInput", PushlogResidentNumberInputPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogCardNumberInput", PushlogCardNumberInputPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogQuantityPicker", PushlogQuantityPickerPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSlider", PushlogSliderPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogRangeSlider", PushlogRangeSliderPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )
