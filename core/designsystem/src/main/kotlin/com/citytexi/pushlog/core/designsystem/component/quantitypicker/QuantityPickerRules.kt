@@ -12,14 +12,20 @@ internal fun requireQuantityArgs(
     require(value in min..max) { "value must be in min..max" }
 }
 
-/** [step]만큼 올리되 [max]를 넘지 않는다. Int 범위를 넘쳐도 안전하다. */
+/**
+ * [step]만큼 올리되 [max]를 넘지 않는다. Long으로 계산해 Int 범위를 넘쳐도 안전하다.
+ * `step > 0`을 전제한다. 음수 step이면 결과가 Int 아래로 넘쳐 `toInt()`가 값을 뒤집으므로 [requireQuantityArgs]를 먼저 거친다.
+ */
 internal fun quantityIncrement(
     value: Int,
     step: Int,
     max: Int,
 ): Int = minOf(value.toLong() + step, max.toLong()).toInt()
 
-/** [step]만큼 내리되 [min] 밑으로 가지 않는다. Int 범위를 넘쳐도 안전하다. */
+/**
+ * [step]만큼 내리되 [min] 밑으로 가지 않는다. Long으로 계산해 Int 범위를 넘쳐도 안전하다.
+ * `step > 0`을 전제한다. 음수 step이면 결과가 Int 위로 넘쳐 `toInt()`가 값을 뒤집으므로 [requireQuantityArgs]를 먼저 거친다.
+ */
 internal fun quantityDecrement(
     value: Int,
     step: Int,
