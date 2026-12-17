@@ -29,6 +29,9 @@ import com.citytexi.pushlog.preview.component.pushlogSwitchPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSwitchmarkPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogTextAreaPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogTextInputPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogTimePickerPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogWheelPickerColumnPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogWheelPickerPreviewEntry
 import com.citytexi.pushlog.preview.foundation.colorPreviewEntry
 import com.citytexi.pushlog.preview.foundation.materialPreviewEntry
 import com.citytexi.pushlog.preview.foundation.shapePreviewEntry
@@ -74,5 +77,8 @@ fun previewEntryProvider(
         pushlogQuantityPickerPreviewEntry(onBack)
         pushlogSliderPreviewEntry(onBack)
         pushlogRangeSliderPreviewEntry(onBack)
+        pushlogWheelPickerPreviewEntry(onBack)
+        pushlogWheelPickerColumnPreviewEntry(onBack)
+        pushlogTimePickerPreviewEntry(onBack)
         loadingContentPreviewEntry(onBack)
     }

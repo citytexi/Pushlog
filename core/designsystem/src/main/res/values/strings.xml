@@ -9,4 +9,10 @@
     <string name="designsystem_quantity_decrement">줄이기</string>
     <string name="designsystem_quantity_increment">늘리기</string>
     <string name="designsystem_quantity_remove">삭제</string>
+    <string name="designsystem_time_picker">시간 선택</string>
+    <string name="designsystem_time_picker_period">오전/오후</string>
+    <string name="designsystem_time_picker_hour">시</string>
+    <string name="designsystem_time_picker_minute">분</string>
+    <string name="designsystem_time_picker_am">오전</string>
+    <string name="designsystem_time_picker_pm">오후</string>
 </resources>

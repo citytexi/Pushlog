@@ -26,6 +26,9 @@ import com.citytexi.pushlog.preview.component.PushlogSwitchPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSwitchmarkPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogTextAreaPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogTextInputPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogTimePickerPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogWheelPickerColumnPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogWheelPickerPreviewKey
 import com.citytexi.pushlog.preview.foundation.ColorPreviewKey
 import com.citytexi.pushlog.preview.foundation.MaterialPreviewKey
 import com.citytexi.pushlog.preview.foundation.ShapePreviewKey
@@ -63,5 +66,8 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogQuantityPicker", PushlogQuantityPickerPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSlider", PushlogSliderPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogRangeSlider", PushlogRangeSliderPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogWheelPicker", PushlogWheelPickerPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogWheelPickerColumn", PushlogWheelPickerColumnPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogTimePicker", PushlogTimePickerPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )

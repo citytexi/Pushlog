@@ -4,17 +4,17 @@ title: 디자인 시스템 값 조절
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-14
+verified: 2026-12-17
 related_spec: [docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogQuantityPicker, pushlogTapPositionArea, PushlogPressableSurface, PushlogSlider, PushlogRangeSlider, SliderConfig]
+related_code: [PushlogQuantityPicker, pushlogTapPositionArea, PushlogPressableSurface, PushlogSlider, PushlogRangeSlider, SliderConfig, PushlogWheelPicker, PushlogWheelPickerColumn, WheelColumnState, PushlogTimePicker]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 값 조절
 
-`PushlogQuantityPicker`, `PushlogSlider`·`PushlogRangeSlider`, 위치를 넘기는 탭 영역(`pushlogTapPositionArea`)을 다룬다. 결정 배경은 [값 조절 스펙](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md).
+`PushlogQuantityPicker`, `PushlogSlider`·`PushlogRangeSlider`, `PushlogWheelPicker`·`PushlogWheelPickerColumn`, `PushlogTimePicker`, 위치를 넘기는 탭 영역(`pushlogTapPositionArea`)을 다룬다. 결정 배경은 [값 조절 스펙](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md).
 
 ## 탭 영역
 
@@ -64,3 +64,33 @@ tags: [architecture, design-system]
 ### 만들지 않은 것
 
 - thumb 셋 이상. SEED는 `values` 배열로 허용하지만 SEED 문서에도 쓰는 예가 없고, Compose에서는 thumb 하나·둘이 API 모양부터 달라 두 함수로 나눴다.
+
+## PushlogWheelPicker, PushlogWheelPickerColumn
+
+### 엔진
+
+- `LazyColumn` + `rememberSnapFlingBehavior` 대신 `draggable` + 오프셋 하나(`Animatable<Float>`, 단위는 칸)로 직접 만들었다. `draggable`은 nested scroll에 참여하지 않아 끝 있는 열을 끝까지 끌어도 바깥 세로 스크롤·바텀시트가 움직이지 않는다. 순환은 나머지 연산이라 큰 가상 인덱스의 경계·재중심화 문제가 없고, 끝 있는 열과 순환 열을 한 엔진이 처리해 date-picker(#38)가 그대로 쓴다([스펙 §4.2](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md)).
+- 항목은 composable이 아니라 그리기 단계에서 `TextMeasurer`로 그린다. 오프셋은 그리기 람다와 엔진 코루틴에서만 읽으므로 스크롤 중 recomposition이 0이고, 연도 열처럼 항목이 수백 개여도 조합 비용이 없다. 띠 안쪽·바깥 두 색은 같은 글자를 clip만 바꿔 두 번 그린다. 항목 글자는 SEED에서도 접근성 트리에 없어(`aria-hidden`) 잃는 것이 없다.
+- 측정 결과는 글자 스타일별로 라벨 글자를 키로 캐시한다([스펙 §6.4](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md)). 같은 `items`에서 `itemLabel`만 바뀌어도(예: 언어 변경으로 오전·오후 글자가 바뀜) 바뀐 글자를 새로 재서 그린다.
+- fling 감속 목표는 px로 구한 뒤 칸으로 바꾼다. 칸 단위 속도를 감속 함수에 넣으면 감속 거리가 화면 밀도·항목 높이와 어긋난다.
+- `onCenterItemChange`(햅틱용)는 오프셋을 바꾸는 자리에서 바로 부르고, 한 프레임에 여러 칸을 건너뛰어도 지난 칸마다 순서대로 부른다. `snapshotFlow`로 모으면 정착 직후 사용자 이동 표시가 꺼진 뒤에 수집돼 마지막 칸을 놓칠 수 있다.
+- "애니메이션 삭제"가 켜져 있으면 fling은 감속 애니메이션 없이 감속 목표 칸으로 바로 옮긴다. 손 조작의 결과(얼마나 멀리 가는지)는 유지하고 움직임만 없앤다. 칸 맞춤·항목 탭·키·부드러운 바깥 값 이동도 즉시 끝난다.
+
+### 값 알림과 되돌리기
+
+- 정착 알림은 정착한 중앙 값을 **마지막으로 받은 `value`** 와 비교해 다를 때 한 번 부른다. 바깥에서 `value`를 바꿔 움직인 이동(즉시·부드럽게 모두)의 끝은 알리지 않는다. 알리면 time-picker 시 열이 11→12로 넘어갈 때 따라 움직인 오전·오후 열이 다시 정착을 알려 ±12가 두 번 적용된다.
+- 정착 뒤 다음 프레임이 끝날 때까지 `value`가 그대로면 부모가 거부한 것으로 보고 열을 `value` 자리로 되돌린다. SEED는 되돌리지 않아 화면과 상태가 어긋난 채 남는다.
+- 계약: **`onValueChange` 안에서 상태를 동기로 바꾼다**(`mutableStateOf`, `MutableStateFlow.update`). **DataStore처럼 비동기로 돌아오는 값을 휠 값으로 바로 쓰지 않는다.** 저장이 한 프레임 넘게 걸리면 거부로 보고 되돌렸다가, 저장 값이 돌아올 때 다시 움직인다. 화면 상태에 먼저 반영하고 저장은 따로 한다.
+- 조작 중(끌기·fling·이동 애니메이션)에 바뀐 `value`는 그때 따르지 않고, 조작이 끝난 뒤 마지막으로 받은 값과 다르면 그 자리로 맞춘다. 맞추는 동안 값이 또 바뀌면 다시 맞춘다. SEED는 다시 맞추지 않는다.
+- 접근성 값(`stateDescription`, 범위 정보)은 받은 `value`를 따른다. 그래서 조작 중에는 그려진 중앙 항목과 다를 수 있고, 정착해 화면이 `value` 자리로 맞춰진 뒤에 같아진다.
+
+### 글자 크기와 읽기 전용
+
+- 정의 글자는 `t7-static`·`t10-static`(글자 크기 설정을 무시하는 크기)다. `TextStyle.fontSize`는 sp라 토큰 필드를 더해도 고정되지 않으므로, 새 토큰 없이 묶음 안에서 `LocalDensity`를 `fontScale = 1f`로 다시 내려준 채 `t7Medium`·`t10Medium`을 쓴다. 항목 높이가 고정이라 글자가 커지면 잘리기 때문이다. 큰 글자 사용자에게는 TalkBack 값 문구(`valueText`)로 보완한다.
+- readOnly 열은 끌기·탭을 받지 않는다. SEED 터치 경로는 readOnly 검사가 빠져 끌린 뒤 정착 때 되돌아가는데, 이 동작은 옮기지 않았다. 포커스는 되고 키는 값을 바꾸지 않으며 소비하지도 않아 D-pad 포커스 이동을 막지 않는다. 끝 있는 열의 끝에서 더 갈 수 없는 ↑↓·Home·End도 소비하지 않는다. slider처럼 `disabled()` 대신 `setProgress`를 빼서 조작할 수 없음을 알린다.
+
+## PushlogTimePicker
+
+- 12시간제(오전·오후, 시, 분 열)만 있고 열 순서와 라벨은 한국어로 고정했다. SEED가 12시간제만 지원하고 앱이 한국어만 낸다([스펙 §2](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md)). 값은 24시간 `LocalTime`이라 나중에 24시간제 UI를 더해도 API는 그대로다. 문구는 string 리소스라 번역할 수 있다.
+- 들어온 `value`의 분이 `minuteStep` 배수가 아니면 정규화한 값을 보여 주고 그 값으로 `onValueChange`를 한 번 부른다. SEED는 부르지 않아 화면(9:15)과 상태(9:13)가 어긋난다. 조합 중이 아니라 `LaunchedEffect(value, minuteStep)`에서 불러, 부모가 받아들이지 않아도 같은 조합에는 다시 부르지 않는다.
+- 오전·오후 열만 바깥 값 변경을 모션으로 따라간다(시 열을 넘겨 오전·오후가 바뀔 때 보이게). 시·분 열은 즉시 옮긴다.
