@@ -9,6 +9,7 @@ import kotlin.math.roundToInt
 private const val MOTION_BASE_MILLIS = 220
 private const val MOTION_PER_CELL_MILLIS = 40
 private const val MOTION_MAX_MILLIS = 360
+private const val DRAG_OVERSHOOT_CELLS = 0.5f
 
 // 오프셋 단위는 "칸"이다. 오프셋 k는 k번째 물리 칸이 중앙에 온 상태다.
 // 순환 열은 음수와 n 이상의 칸도 허용한다.
@@ -85,3 +86,19 @@ internal fun wheelKeyTarget(
         WheelKey.HOME -> wheelNearestCell(currentCell.toFloat(), 0, n, loop)
         WheelKey.END -> wheelNearestCell(currentCell.toFloat(), n - 1, n, loop)
     }
+
+/** 끝 있는 열을 끌 때 첫·마지막 칸에서 반 칸까지만 넘어간다(되튕김 없음). 순환 열은 그대로다. */
+internal fun wheelClampDrag(
+    offset: Float,
+    n: Int,
+    loop: Boolean,
+): Float = if (loop) offset else offset.coerceIn(-DRAG_OVERSHOOT_CELLS, n - 1 + DRAG_OVERSHOOT_CELLS)
+
+/** 정착 칸 [restCell]이 논리 [index] 자리이고 오프셋도 그 칸에 멈춰 있는가. */
+internal fun wheelInSync(
+    restCell: Int,
+    offset: Float,
+    index: Int,
+    n: Int,
+    loop: Boolean,
+): Boolean = wheelNearestCell(restCell.toFloat(), index, n, loop) == restCell && offset == restCell.toFloat()
