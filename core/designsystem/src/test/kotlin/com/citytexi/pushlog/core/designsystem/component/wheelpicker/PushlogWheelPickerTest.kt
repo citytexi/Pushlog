@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -160,6 +162,80 @@ class PushlogWheelPickerTest {
     }
 
     @Test
+    fun itemsAndValueShrinkTogether() {
+        shrinkTogether(loop = false)
+    }
+
+    @Test
+    fun itemsAndValueShrinkTogetherLoop() {
+        shrinkTogether(loop = true)
+    }
+
+    // #38 계약: 31일 → 28일로 items와 value가 한 번에 줄면 알리지 않고 마지막 칸에 선다.
+    private fun shrinkTogether(loop: Boolean) {
+        items = (1..31).toList()
+        value = 31
+        setWheel(loop = loop)
+        composeRule.waitForIdle()
+        Snapshot.withMutableSnapshot {
+            items = (1..28).toList()
+            value = 28
+        }
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Pair<Int, Int>>(), changes)
+        column().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "v28"))
+        column().requestFocus()
+        column().performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        assertEquals(listOf(27 to -1), changes)
+    }
+
+    @Test
+    fun itemLabelChangeRedraws() {
+        var prefix by mutableStateOf("a")
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                Column(Modifier.width(WheelTestWidth)) {
+                    PushlogWheelPicker("group") {
+                        PushlogWheelPickerColumn(items, value, { _, _ -> }, WHEEL_COLUMN, itemLabel = { "$prefix$it" })
+                    }
+                    PushlogWheelPicker("reference group") {
+                        PushlogWheelPickerColumn(items, value, { _, _ -> }, WHEEL_REFERENCE, itemLabel = { "b$it" })
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val before = column().captureToImage().toPixelMap().buffer
+        assertFalse("labels differ before", before.contentEquals(reference().captureToImage().toPixelMap().buffer))
+        prefix = "b"
+        composeRule.waitForIdle()
+        assertDrawnAlike(column(), reference(), "same items, new labels")
+    }
+
+    @Test
+    fun keysNotConsumedWhenNothingMoves() {
+        value = 9
+        setWheel()
+        column().requestFocus()
+        assertFalse("bounded end", column().performKeyPress(keyDown(NativeKeyEvent.KEYCODE_DPAD_DOWN)))
+        assertFalse("bounded end", column().performKeyPress(keyDown(NativeKeyEvent.KEYCODE_MOVE_END)))
+        assertTrue("moves", column().performKeyPress(keyDown(NativeKeyEvent.KEYCODE_DPAD_UP)))
+        composeRule.waitForIdle()
+        assertEquals(listOf(8 to -1), changes)
+    }
+
+    @Test
+    fun loopEndKeyConsumed() {
+        value = 9
+        setWheel(loop = true)
+        column().requestFocus()
+        assertTrue("loop wraps", column().performKeyPress(keyDown(NativeKeyEvent.KEYCODE_DPAD_DOWN)))
+        composeRule.waitForIdle()
+        assertEquals(listOf(0 to 1), changes)
+    }
+
+    @Test
     fun boundedColumnStopsAtEnds() {
         setWheel()
         column().dragCells(composeRule, -20f)
@@ -253,6 +329,7 @@ class PushlogWheelPickerTest {
         readOnly.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetProgress))
         readOnly.requestFocus()
         readOnly.assertIsFocused()
+        assertFalse("read only key not consumed", readOnly.performKeyPress(keyDown(NativeKeyEvent.KEYCODE_DPAD_DOWN)))
         readOnly.performKeyInput { pressKey(Key.DirectionDown) }
         readOnly.dragCells(composeRule, 2f)
         readOnly.performTouchInput { click(center + Offset(0f, composeRule.wheelItemPx())) }
@@ -336,6 +413,8 @@ class PushlogWheelPickerTest {
         }
         assertDrawnAlike(reference(), column(), "font scale 2 draws like 1")
     }
+
+    private fun keyDown(code: Int) = KeyEvent(NativeKeyEvent(NativeKeyEvent.ACTION_DOWN, code))
 
     private fun pressAndSettle(key: Key) {
         column().performKeyInput { pressKey(key) }

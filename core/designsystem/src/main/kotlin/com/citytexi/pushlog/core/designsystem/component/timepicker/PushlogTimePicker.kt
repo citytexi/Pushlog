@@ -1,7 +1,5 @@
 package com.citytexi.pushlog.core.designsystem.component.timepicker
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,7 +15,6 @@ import com.citytexi.pushlog.core.designsystem.component.wheelpicker.PushlogWheel
 import com.citytexi.pushlog.core.designsystem.component.wheelpicker.WheelColumn
 import com.citytexi.pushlog.core.designsystem.component.wheelpicker.WheelValueChangeBehavior
 import com.citytexi.pushlog.core.designsystem.theme.PushlogPreviewTheme
-import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.ui.preview.PushlogPreview
 import java.time.LocalTime
 
@@ -130,8 +127,6 @@ private fun PushlogTimePickerStepPreview() {
 @Composable
 private fun PushlogTimePickerDisabledPreview() {
     PushlogPreviewTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(PushlogTheme.dimension.x2)) {
-            PushlogTimePicker(value = LocalTime.of(PREVIEW_HOUR, PREVIEW_MINUTE), onValueChange = {}, enabled = false)
-        }
+        PushlogTimePicker(value = LocalTime.of(PREVIEW_HOUR, PREVIEW_MINUTE), onValueChange = {}, enabled = false)
     }
 }

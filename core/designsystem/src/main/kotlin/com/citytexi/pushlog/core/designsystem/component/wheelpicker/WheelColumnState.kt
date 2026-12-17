@@ -170,8 +170,16 @@ internal class WheelColumnState(
         resync()
     }
 
-    /** 화면을 최신 `value` 자리로 맞춘다. 알리지 않는다. 움직이는 동안 값이 또 바뀌면 다시 맞춘다. */
+    /**
+     * 화면을 최신 `value` 자리로 맞춘다. 알리지 않는다. 움직이는 동안 값이 또 바뀌면 다시 맞춘다.
+     *
+     * 사용자 이동이 아니므로 시작할 때 조작 표시를 내린다. 정착하지 못하고 취소된 이동(예: 앞 이동이 끝나길
+     * 기다리던 끌기 놓기를 items 변경이 대신한 경우)이 표시를 켜 둔 채 남으면, 그 뒤 바깥 값을 모두 무시하고
+     * 바깥 이동을 사용자 이동으로 알리게 된다.
+     */
     private suspend fun resync() {
+        userMove = false
+        interacting = false
         while (true) {
             val input = inputs
             if (wheelInSync(restCell, offset.value, input.valueIndex, input.n, input.loop)) return

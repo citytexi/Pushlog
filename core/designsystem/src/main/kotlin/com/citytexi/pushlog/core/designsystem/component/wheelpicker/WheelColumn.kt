@@ -91,8 +91,12 @@ internal fun <T> RowScope.WheelColumn(
         )
     val measurer = rememberTextMeasurer()
     val style = metrics.textStyle
-    val cache = remember(items, style) { HashMap<Int, TextLayoutResult>() }
-    val layout: (Int) -> TextLayoutResult = { i -> cache.getOrPut(i) { measurer.measure(itemLabel(items[i]), style) } }
+    // 라벨 글자를 키로 캐시한다. items·itemLabel이 바뀌면 새 람다가 그리기를 다시 하고, 바뀐 글자만 새로 잰다.
+    val cache = remember(measurer, style) { HashMap<String, TextLayoutResult>() }
+    val layout: (Int) -> TextLayoutResult = { i ->
+        val label = itemLabel(items[i])
+        cache.getOrPut(label) { measurer.measure(label, style) }
+    }
     val colors = PushlogTheme.color
     val inside = if (enabled) colors.fg.neutral else colors.fg.disabled
     val outside = colors.fg.disabled
@@ -141,6 +145,7 @@ private fun rememberWheelColumnState(inputs: WheelColumnInputs): WheelColumnStat
 
 // 탭 영역이 바깥이어야 안쪽 draggable이 먼저 이동을 소비하고, 그러면 탭 영역의 누름이 취소된다.
 // onKeyEvent는 focusable보다 바깥이어야 포커스된 이 노드의 키를 받는다.
+// 실제로 옮긴 키만 소비한다. 읽기 전용 열이나 끝 있는 열의 끝에서는 키를 넘겨 D-pad 포커스 이동이 막히지 않는다.
 @Composable
 private fun Modifier.wheelInput(
     state: WheelColumnState,
@@ -160,8 +165,7 @@ private fun Modifier.wheelInput(
             onDragStopped = { velocity -> state.endDrag { offset -> flingCell(offset, velocity, state.inputs) } },
         ).onKeyEvent { event ->
             val key = wheelKeyOf(event) ?: return@onKeyEvent false
-            if (interactive) pressWheelKey(state, key, repeat = event.nativeKeyEvent.repeatCount > 0)
-            true
+            interactive && pressWheelKey(state, key, repeat = event.nativeKeyEvent.repeatCount > 0)
         }.focusable(enabled)
 }
 
@@ -189,16 +193,18 @@ private fun tapWheel(
     state.moveTo(target, instant = false)
 }
 
-// 정착 전 연속 입력은 마지막 목표에서 누적한다. 누르고 있어 반복되면 즉시 옮긴다.
+// 정착 전 연속 입력은 마지막 목표에서 누적한다. 누르고 있어 반복되면 즉시 옮긴다. 옮겼는지 돌려준다.
 private fun pressWheelKey(
     state: WheelColumnState,
     key: WheelKey,
     repeat: Boolean,
-) {
+): Boolean {
     val input = state.inputs
     val base = state.currentTarget
     val target = wheelKeyTarget(base, key, input.n, input.loop)
-    if (target != base) state.moveTo(target, instant = repeat)
+    if (target == base) return false
+    state.moveTo(target, instant = repeat)
+    return true
 }
 
 private fun setWheelProgress(

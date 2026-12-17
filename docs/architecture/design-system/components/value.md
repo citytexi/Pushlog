@@ -71,7 +71,7 @@ tags: [architecture, design-system]
 
 - `LazyColumn` + `rememberSnapFlingBehavior` 대신 `draggable` + 오프셋 하나(`Animatable<Float>`, 단위는 칸)로 직접 만들었다. `draggable`은 nested scroll에 참여하지 않아 끝 있는 열을 끝까지 끌어도 바깥 세로 스크롤·바텀시트가 움직이지 않는다. 순환은 나머지 연산이라 큰 가상 인덱스의 경계·재중심화 문제가 없고, 끝 있는 열과 순환 열을 한 엔진이 처리해 date-picker(#38)가 그대로 쓴다([스펙 §4.2](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md)).
 - 항목은 composable이 아니라 그리기 단계에서 `TextMeasurer`로 그린다. 오프셋은 그리기 람다와 엔진 코루틴에서만 읽으므로 스크롤 중 recomposition이 0이고, 연도 열처럼 항목이 수백 개여도 조합 비용이 없다. 띠 안쪽·바깥 두 색은 같은 글자를 clip만 바꿔 두 번 그린다. 항목 글자는 SEED에서도 접근성 트리에 없어(`aria-hidden`) 잃는 것이 없다.
-- 측정 결과는 `items`·글자 스타일을 키로 인덱스별로 캐시한다. `itemLabel`은 키에 없으므로 같은 `items`에는 같은 글자를 돌려줘야 한다. 글자가 바뀌어야 하면 `items`를 새 목록으로 넘긴다.
+- 측정 결과는 글자 스타일별로 라벨 글자를 키로 캐시한다([스펙 §6.4](../../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md)). 같은 `items`에서 `itemLabel`만 바뀌어도(예: 언어 변경으로 오전·오후 글자가 바뀜) 바뀐 글자를 새로 재서 그린다.
 - fling 감속 목표는 px로 구한 뒤 칸으로 바꾼다. 칸 단위 속도를 감속 함수에 넣으면 감속 거리가 화면 밀도·항목 높이와 어긋난다.
 - `onCenterItemChange`(햅틱용)는 오프셋을 바꾸는 자리에서 바로 부르고, 한 프레임에 여러 칸을 건너뛰어도 지난 칸마다 순서대로 부른다. `snapshotFlow`로 모으면 정착 직후 사용자 이동 표시가 꺼진 뒤에 수집돼 마지막 칸을 놓칠 수 있다.
 - "애니메이션 삭제"가 켜져 있으면 fling은 감속 애니메이션 없이 감속 목표 칸으로 바로 옮긴다. 손 조작의 결과(얼마나 멀리 가는지)는 유지하고 움직임만 없앤다. 칸 맞춤·항목 탭·키·부드러운 바깥 값 이동도 즉시 끝난다.
@@ -87,7 +87,7 @@ tags: [architecture, design-system]
 ### 글자 크기와 읽기 전용
 
 - 정의 글자는 `t7-static`·`t10-static`(글자 크기 설정을 무시하는 크기)다. `TextStyle.fontSize`는 sp라 토큰 필드를 더해도 고정되지 않으므로, 새 토큰 없이 묶음 안에서 `LocalDensity`를 `fontScale = 1f`로 다시 내려준 채 `t7Medium`·`t10Medium`을 쓴다. 항목 높이가 고정이라 글자가 커지면 잘리기 때문이다. 큰 글자 사용자에게는 TalkBack 값 문구(`valueText`)로 보완한다.
-- readOnly 열은 끌기·탭을 받지 않는다. SEED 터치 경로는 readOnly 검사가 빠져 끌린 뒤 정착 때 되돌아가는데, 이 동작은 옮기지 않았다. 포커스는 되고 키는 값을 바꾸지 않으며, slider처럼 `disabled()` 대신 `setProgress`를 빼서 조작할 수 없음을 알린다.
+- readOnly 열은 끌기·탭을 받지 않는다. SEED 터치 경로는 readOnly 검사가 빠져 끌린 뒤 정착 때 되돌아가는데, 이 동작은 옮기지 않았다. 포커스는 되고 키는 값을 바꾸지 않으며 소비하지도 않아 D-pad 포커스 이동을 막지 않는다. 끝 있는 열의 끝에서 더 갈 수 없는 ↑↓·Home·End도 소비하지 않는다. slider처럼 `disabled()` 대신 `setProgress`를 빼서 조작할 수 없음을 알린다.
 
 ## PushlogTimePicker
 
