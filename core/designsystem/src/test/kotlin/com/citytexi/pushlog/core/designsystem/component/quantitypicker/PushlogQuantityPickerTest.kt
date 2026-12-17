@@ -426,9 +426,35 @@ class PushlogQuantityPickerTest {
         assertDpNear(300.dp - 40.dp * 2 - 2.dp, value.right - value.left)
     }
 
+    // MEDIUM 버튼 둘(40dp)과 구분선 둘(1dp)의 합 82dp보다 좁게 준다.
+    @Test
+    fun narrowWidthKeepsBothButtonsInsideRoot() {
+        show { PushlogQuantityPicker(2, {}, min = 0, max = 5, contentDescription = NAME, modifier = Modifier.width(60.dp)) }
+        assertButtonsInsideRoot()
+    }
+
+    @Test
+    fun narrowWidthKeepsBothButtonsInsideRootInRtl() {
+        show {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                PushlogQuantityPicker(2, {}, min = 0, max = 5, contentDescription = NAME, modifier = Modifier.width(60.dp))
+            }
+        }
+        assertButtonsInsideRoot()
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun invalidArgsThrow() {
         show { PushlogQuantityPicker(9, {}, min = 0, max = 5, contentDescription = NAME) }
+    }
+
+    private fun assertButtonsInsideRoot() {
+        val rootBounds = root.getBoundsInRoot()
+        assertDpNear(60.dp, rootBounds.right - rootBounds.left)
+        listOf(decrement, increment).forEach {
+            val bounds = it.getBoundsInRoot()
+            assertTrue("$bounds inside $rootBounds", bounds.left >= rootBounds.left && bounds.right <= rootBounds.right)
+        }
     }
 
     // 왼쪽 가장자리에서 1dp 안쪽, 세로 가운데 픽셀. 2dp 테두리 안이고 1dp 테두리 밖이다.

@@ -216,6 +216,8 @@ private fun Divider(metrics: QuantityPickerMetrics) {
 /**
  * 자식 순서: 빼기 버튼, 구분선, 값 칸, 구분선, 더하기 버튼. RTL이면 `placeRelative`가 순서를 뒤집는다.
  * 값 칸은 내용 너비이되 최소 너비 제약이 있으면 남는 너비를 모두 받는다. 높이는 자식 중 최대이고 모두 세로 가운데다.
+ * 최대 너비가 버튼 둘과 구분선 둘의 합보다 좁으면 값 칸은 0이 되고, 더하기 버튼은 끝에 붙여 앞 자식 위에 겹친다.
+ * 차례대로 놓으면 더하기 버튼이 보고한 너비 밖으로 나가 잘리거나 눌리지 않는다.
  */
 private val QuantityPickerMeasurePolicy =
     MeasurePolicy { measurables, constraints ->
@@ -230,10 +232,11 @@ private val QuantityPickerMeasurePolicy =
         val height = constraints.constrainHeight(children.maxOf { it.height })
         layout(width, height) {
             var x = 0
-            children.forEach {
+            children.dropLast(1).forEach {
                 it.placeRelative(x, (height - it.height) / 2)
                 x += it.width
             }
+            increment.placeRelative(width - increment.width, (height - increment.height) / 2)
         }
     }
 
