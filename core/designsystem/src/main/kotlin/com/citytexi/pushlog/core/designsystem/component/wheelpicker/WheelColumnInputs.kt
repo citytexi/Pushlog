@@ -14,6 +14,8 @@ internal class WheelColumnInputs(
     val valueIndex: Int,
     val itemHeightPx: Float,
     val behavior: WheelValueChangeBehavior,
+    /** enabled이고 readOnly가 아니다. 거짓이면 이동이 끝나도 값을 알리지 않는다. */
+    val interactive: Boolean,
     /** 컴포지션에서 읽지 않도록 State로 받는다. 코루틴에서만 `.value`를 읽는다. */
     val reduceMotion: State<Boolean>,
     /** px 단위 감속. 칸 단위로 쓰면 감속 거리가 밀도·항목 높이와 어긋난다. */

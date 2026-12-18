@@ -45,6 +45,23 @@ class WheelColumnStateTest {
             assertEquals(emptyList<Pair<Int, Int>>(), changes)
         }
 
+    // 끌기 delta가 프레임 없이 여러 번 와도 제스처 코루틴 하나가 마지막 위치를 따라간다.
+    @Test
+    fun dragDeltasFollowLatestPosition() =
+        runTest {
+            val scope = CoroutineScope(backgroundScope.coroutineContext + BroadcastFrameClock())
+            val state = WheelColumnState(initialCell = 10)
+            state.inputs = inputs(scope, n = 31, valueIndex = 10)
+            state.itemsCountChanged(31)
+
+            state.startDrag()
+            repeat(4) { state.dragBy(0.25f) }
+            runCurrent()
+
+            assertEquals(11f, state.offset.value, 0.0001f)
+            assertEquals(emptyList<Pair<Int, Int>>(), changes)
+        }
+
     private fun inputs(
         scope: CoroutineScope,
         n: Int,
@@ -55,6 +72,7 @@ class WheelColumnStateTest {
         valueIndex = valueIndex,
         itemHeightPx = 100f,
         behavior = WheelValueChangeBehavior.INSTANT,
+        interactive = true,
         reduceMotion = mutableStateOf(false),
         decay = exponentialDecay(),
         scope = scope,

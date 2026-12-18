@@ -64,6 +64,7 @@ class PushlogWheelPickerTest {
     private var value by mutableIntStateOf(3)
     private var reference by mutableIntStateOf(3)
     private var accept = true
+    private var enabled by mutableStateOf(true)
     private val changes = mutableListOf<Pair<Int, Int>>()
     private val centers = mutableListOf<Int>()
     private var textCalls = 0
@@ -270,6 +271,51 @@ class PushlogWheelPickerTest {
     }
 
     @Test
+    fun emptyCellTapIgnored() {
+        value = 0
+        setWheel()
+        val itemPx = composeRule.wheelItemPx()
+        column().performTouchInput { click(center - Offset(0f, itemPx)) }
+        column().performTouchInput { click(center - Offset(0f, itemPx * 2)) }
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Pair<Int, Int>>(), changes)
+        column().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "v0"))
+    }
+
+    // 정착 전에 열이 꺼지면 이동이 끝나도 알리지 않고 value 자리로 돌아간다.
+    @Test
+    fun disabledMidMotionDoesNotNotify() {
+        setWheel(withReference = true)
+        column().requestFocus()
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        column().performKeyInput { pressKey(Key.DirectionDown) }
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        enabled = false
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Pair<Int, Int>>(), changes)
+        column().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "v3"))
+        assertDrawnAlike(column(), reference(), "back at 3")
+    }
+
+    // 움직이는 중 TalkBack 조절은 진행 중 이동의 목표를 기준으로 가까운 바퀴를 고른다.
+    @Test
+    fun setProgressMidMotionFromTarget() {
+        items = (1..12).toList()
+        value = 1
+        setWheel(loop = true)
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        column().performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        column().performSemanticsAction(SemanticsActions.SetProgress) { it(10f) }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(listOf(11 to 10), changes)
+    }
+
+    @Test
     fun keysUpDownHomeEnd() {
         setWheel()
         column().requestFocus()
@@ -323,6 +369,7 @@ class PushlogWheelPickerTest {
         disabled.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
         disabled.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
         disabled.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetProgress))
+        disabled.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.RequestFocus))
         disabled.dragCells(composeRule, 2f)
         val readOnly = composeRule.onNodeWithContentDescription("read only")
         readOnly.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Disabled))
@@ -431,7 +478,7 @@ class PushlogWheelPickerTest {
                 Column(Modifier.width(WheelTestWidth)) {
                     Wheel(loop)
                     if (withReference) {
-                        PushlogWheelPicker("reference group") {
+                        PushlogWheelPicker("reference group", enabled = enabled) {
                             PushlogWheelPickerColumn(items, reference, { _, _ -> }, WHEEL_REFERENCE, loop = loop)
                         }
                     }
@@ -442,7 +489,7 @@ class PushlogWheelPickerTest {
 
     @Composable
     private fun Wheel(loop: Boolean) {
-        PushlogWheelPicker("group") {
+        PushlogWheelPicker("group", enabled = enabled) {
             PushlogWheelPickerColumn(
                 items = items,
                 value = value,
