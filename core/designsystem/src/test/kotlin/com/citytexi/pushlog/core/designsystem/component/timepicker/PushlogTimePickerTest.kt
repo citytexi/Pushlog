@@ -113,6 +113,19 @@ class PushlogTimePickerTest {
     }
 
     @Test
+    fun minuteStepOneKeepsValueAndMovesByOne() {
+        value = LocalTime.of(9, 13)
+        setPicker(step = PushlogMinuteStep.ONE)
+        composeRule.waitForIdle()
+        assertEquals("on grid", emptyList<LocalTime>(), changes)
+        minute().assert(stateIs("13"))
+        minute().requestFocus()
+        minute().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        assertEquals(listOf(LocalTime.of(9, 14)), changes)
+    }
+
+    @Test
     fun periodColumnTogglesTwelve() {
         value = LocalTime.of(9, 30)
         setPicker()

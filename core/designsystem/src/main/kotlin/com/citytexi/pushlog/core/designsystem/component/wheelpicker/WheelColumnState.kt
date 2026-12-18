@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +11,7 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -24,9 +24,11 @@ private val EaseOutCubic = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
  * [offset]을 바꾸는 일(끌기 snapTo, fling·칸 맞춤·탭·키·접근성 이동, 바깥 값 이동)은 모두 [launchMotion]으로
  * 직렬화한다. 새 이동은 앞 이동 코루틴을 취소하고 끝날 때까지 기다린 뒤 시작한다(cancel-and-replace).
  * 그래서 취소된 이동의 정착 처리(알림·되돌림)는 실행되지 않고, 이동끼리 경합하지 않는다.
- * 끌기 delta는 바로 이어지는 짧은 snapTo라 대개 기다림 없이 그 자리에서 끝난다.
+ * 끌기는 제스처 하나에 코루틴 하나다. delta마다 코루틴을 띄우지 않고, 최신 끌기 위치만 남기는 채널로 넘긴다.
+ *
+ * `@Stable`을 붙이지 않는다. [inputs]·[userMove] 같은 일반 필드가 바뀌어도 컴포지션에 알리지 않아 계약을 어긴다.
+ * 인스턴스는 `remember`로 하나만 만들고 바뀌지 않으므로 안정성 지정 없이도 불필요한 recomposition이 없다.
  */
-@Stable
 internal class WheelColumnState(
     initialCell: Int,
 ) {
@@ -56,31 +58,39 @@ internal class WheelColumnState(
     private var targetCell: Int? = null
     private var dragging = false
     private var dragCell = 0f
+    private var dragCells: Channel<Float>? = null
     private val center = WheelCenterTracker(initialCell)
     private var knownCount = -1
     private var motion: Job? = null
 
+    /** 끌기를 시작한다. 진행 중 이동을 멈추고, 제스처 동안 끌기 위치를 따라가는 코루틴 하나를 띄운다. */
     fun startDrag() {
-        motion?.cancel()
         dragging = true
         interacting = true
         userMove = true
         targetCell = null
         dragCell = offset.value
+        val cells = Channel<Float>(Channel.CONFLATED)
+        dragCells = cells
+        launchMotion { for (cell in cells) runTo(cell, animate = false) }
     }
 
     /** 오프셋을 [cells]칸 옮긴다. 손가락이 위로 가면 +다. */
     fun dragBy(cells: Float) {
         if (!dragging) return
         dragCell = wheelClampDrag(dragCell + cells, inputs.n, inputs.loop)
-        launchMotion { runTo(dragCell, animate = false) }
+        dragCells?.trySend(dragCell)
     }
 
-    /** 끌기를 놓았다. [flingTarget]은 그때 오프셋에서 감속 목표 칸을 구한다. */
+    /** 끌기를 놓았다. [flingTarget]은 마지막 끌기 위치에서 감속 목표 칸을 구한다. */
     fun endDrag(flingTarget: (offset: Float) -> Int) {
         if (!dragging) return
         dragging = false
+        dragCells?.close()
+        dragCells = null
         launchMotion {
+            // 끌기 코루틴이 아직 따라가지 못한 마지막 위치부터 감속한다.
+            runTo(dragCell, animate = false)
             val cell = flingTarget(offset.value)
             runTo(cell.toFloat(), animate = true)
             settle(cell)
@@ -125,7 +135,7 @@ internal class WheelColumnState(
         when {
             dragging -> {
                 dragCell = wheelClampDrag(dragCell, n, loop)
-                launchMotion { runTo(dragCell, animate = false) }
+                dragCells?.trySend(dragCell)
             }
             target == null -> launchMotion { resync() }
             wheelClampCell(target, n, loop) != target -> moveTo(wheelClampCell(target, n, loop), instant = false, user = userMove)
@@ -152,6 +162,7 @@ internal class WheelColumnState(
     /**
      * 칸 맞춤이 끝났다. 사용자 이동이고 중앙 값이 마지막으로 받은 값과 다르면 한 번 알린다.
      * 부모가 다음 프레임까지 값을 바꾸지 않으면(거부) [resync]가 `value` 자리로 되돌린다.
+     * 이동 도중 열이 조작할 수 없게 됐으면(disabled·readOnly) 알리지 않고 `value` 자리로 돌아간다.
      */
     private suspend fun settle(cell: Int) {
         val input = inputs
@@ -164,7 +175,7 @@ internal class WheelColumnState(
         if (userMove) {
             userMove = false
             val index = wheelIndex(settled, input.n)
-            if (index != lastReceivedIndex) input.onValueChange(index, wheelStepDelta(start, settled))
+            if (input.interactive && index != lastReceivedIndex) input.onValueChange(index, wheelStepDelta(start, settled))
             withFrameNanos {}
         }
         resync()

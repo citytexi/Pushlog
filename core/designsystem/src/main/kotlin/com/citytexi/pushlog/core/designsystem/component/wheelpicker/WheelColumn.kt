@@ -82,6 +82,7 @@ internal fun <T> RowScope.WheelColumn(
                 valueIndex = index,
                 itemHeightPx = itemHeightPx,
                 behavior = valueChangeBehavior,
+                interactive = enabled && !readOnly,
                 reduceMotion = ReduceMotion.flow(LocalContext.current).collectAsState(),
                 decay = rememberSplineBasedDecay(),
                 scope = rememberCoroutineScope(),
@@ -207,13 +208,14 @@ private fun pressWheelKey(
     return true
 }
 
+// 키·탭처럼 진행 중 이동의 목표에서 가까운 칸을 고른다. 움직이는 오프셋을 기준으로 하면 순환 열에서 다른 바퀴를 고를 수 있다.
 private fun setWheelProgress(
     state: WheelColumnState,
     progress: Float,
 ) {
     val input = state.inputs
     val index = progress.roundToInt().coerceIn(0, input.n - 1)
-    state.moveTo(wheelNearestCell(state.offset.value, index, input.n, input.loop), instant = false)
+    state.moveTo(wheelNearestCell(state.currentTarget.toFloat(), index, input.n, input.loop), instant = false)
 }
 
 // ↑↓ Home End만 받는다.
