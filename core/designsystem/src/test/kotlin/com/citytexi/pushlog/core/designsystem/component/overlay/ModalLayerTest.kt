@@ -516,6 +516,22 @@ class ModalLayerTest {
     }
 
     @Test
+    fun openingNeverComposesContentAsExiting() {
+        val accepts = mutableListOf<Boolean>()
+        setLayer { accepts += it.acceptsInput }
+        repeat(2) {
+            // 창은 연 프레임이 끝난 뒤에 붙고 그때 내용이 처음 조합된다. 시계를 멈춰 그 조합을 본다.
+            commitWithPausedClock(true)
+            assertEquals("open $it", listOf(true), accepts)
+            composeRule.mainClock.autoAdvance = true
+            composeRule.waitForIdle()
+            assertEquals("open $it", listOf(true), accepts)
+            close()
+            accepts.clear()
+        }
+    }
+
+    @Test
     fun leavingCompositionSkipsOnExited() {
         var present by mutableStateOf(true)
         visible = true
