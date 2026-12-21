@@ -2,8 +2,10 @@ package com.citytexi.pushlog.core.designsystem.component.bottomsheet
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -194,13 +196,51 @@ class PushlogBottomSheetLayoutTest {
         assertFooterFollowsBody()
     }
 
+    // 헤더 70dp, 푸터 여백 28dp. 키보드가 있을 때 시트 336dp에서 내비게이션 바 48dp를 뺀 288dp를 나눈다. 키보드 위에 남는 높이는 136dp다.
     @Test
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun footerTallerThanSpaceAboveKeyboardKeepsItsHeight() {
-        setSheet(bodyHeight = 2000, footerHeight = 180)
+        setSheet(bodyHeight = 2000, footerHeight = 140)
         dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertBodyAboveKeyboard(bodyHeight = 48)
+        assertFooterFollowsBody(height = 140)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun footerSlidesNoFurtherThanKeyboardAdds() {
+        setSheet(bodyHeight = 2000, footerHeight = 180)
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        assertBodyAboveKeyboard(bodyHeight = 10)
         assertFooterFollowsBody(height = 180)
+        assertEquals(FOOTER_BOTTOM_WITHOUT_KEYBOARD, bounds(FOOTER).bottom)
+    }
+
+    // 키보드가 없으면 시트 324dp에서 내비게이션 바 48dp를 뺀 276dp를 나눈다.
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun bodyShrinksUnderMinimumWithoutKeyboard() {
+        setSheet(bodyHeight = 2000, footerHeight = 150)
+        dispatchInsets(statusBar = 24, navigationBar = 48)
+        assertFooterAboveNavigationBar(height = 150, bodyHeight = 28)
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        dispatchInsets(statusBar = 24, navigationBar = 48)
+        assertFooterAboveNavigationBar(height = 150, bodyHeight = 28)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun footerFillingHeightStaysAboveNavigationBar() {
+        setSheet(bodyHeight = 2000, footerModifier = Modifier.fillMaxHeight())
+        dispatchInsets(statusBar = 24, navigationBar = 48)
+        assertFooterAboveNavigationBar(height = 178, bodyHeight = 0)
+    }
+
+    @Test
+    fun callerImePaddingIsNotAddedTwice() {
+        setSheet(sheetModifier = Modifier.imePadding())
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        assertEquals((800 - 200 - 16).dp, bounds(FOOTER).bottom)
     }
 
     @Test
@@ -374,9 +414,11 @@ class PushlogBottomSheetLayoutTest {
         visible: Boolean = true,
         bodyModifier: Modifier = Modifier,
         footerHeight: Int = FOOTER_HEIGHT,
+        footerModifier: Modifier = Modifier.height(footerHeight.dp),
+        sheetModifier: Modifier = Modifier,
     ) {
         this.visible = visible
-        composeRule.setContent { Sheet(title, bodyHeight, align, showCloseButton, showHandle, bodyModifier, footerHeight) }
+        composeRule.setContent { Sheet(title, bodyHeight, align, showCloseButton, showHandle, bodyModifier, footerModifier, sheetModifier) }
     }
 
     @Composable
@@ -387,18 +429,19 @@ class PushlogBottomSheetLayoutTest {
         showCloseButton: Boolean,
         showHandle: Boolean,
         bodyModifier: Modifier,
-        footerHeight: Int,
+        footerModifier: Modifier,
+        sheetModifier: Modifier,
     ) {
         PushlogTheme(darkTheme = false) {
             PushlogBottomSheet(
                 visible = visible,
                 onDismissRequest = { reasons += it },
-                modifier = Modifier.testTag(SHEET),
+                modifier = sheetModifier.testTag(SHEET),
                 title = title,
                 headerAlign = align,
                 showHandle = showHandle,
                 showCloseButton = showCloseButton,
-                footer = { Block(FOOTER, footerHeight) },
+                footer = { Box(footerModifier.fillMaxWidth().testTag(FOOTER)) },
             ) { Block(BODY, bodyHeight, bodyModifier) }
         }
     }
@@ -448,6 +491,16 @@ class PushlogBottomSheetLayoutTest {
         assertTrue("behind the keyboard: $footer", footer.bottom > 160.dp)
     }
 
+    private fun assertFooterAboveNavigationBar(
+        height: Int,
+        bodyHeight: Int,
+    ) {
+        val footer = bounds(FOOTER)
+        assertEquals(FOOTER_BOTTOM_WITHOUT_KEYBOARD, footer.bottom)
+        assertEquals(height.dp, footer.height)
+        assertEquals(bodyHeight.dp, visibleBounds(BODY).height)
+    }
+
     private fun textBounds(text: String): DpRect = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot()
 
     private fun window(): DpRect = composeRule.onNode(isDialog()).getUnclippedBoundsInRoot()
@@ -460,6 +513,9 @@ class PushlogBottomSheetLayoutTest {
         const val FOOTER = "footer"
         const val FIELD = "field"
         const val FOOTER_HEIGHT = 36
+
+        // 창 360dp에서 내비게이션 바 48dp와 푸터 아래 여백 16dp를 뺀 자리.
+        val FOOTER_BOTTOM_WITHOUT_KEYBOARD = 296.dp
         const val ENTER_FRAMES = 30
         const val TITLE = "제목"
         val LONG_TITLE = "긴 제목 ".repeat(12).trim()

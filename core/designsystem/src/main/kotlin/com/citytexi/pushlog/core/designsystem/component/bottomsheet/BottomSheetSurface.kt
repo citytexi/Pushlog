@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -69,7 +68,8 @@ internal fun BottomSheetSurface(
             .background(PushlogTheme.color.bg.layerFloating, shape),
     ) {
         BottomSheetColumn(
-            bottomInsets = WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom),
+            ime = WindowInsets.ime.only(WindowInsetsSides.Bottom),
+            navigationBar = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
             header = header,
             body = body,
             footer = footer,
