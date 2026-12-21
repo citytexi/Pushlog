@@ -101,6 +101,17 @@ class PushlogBottomSheetTest {
     }
 
     @Test
+    fun outsideTapDisabledSendsNothing() {
+        composeRule.setContent {
+            PushlogBottomSheet(visible, { reasons += it }, title = TITLE, dismissOnOutsideTap = false) { Text(BODY) }
+        }
+        composeRule.tapOutside()
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        composeRule.pressBack()
+        assertEquals(listOf(PushlogDismissReason.BACK), reasons)
+    }
+
+    @Test
     fun handleDismissActionSendsCloseButton() {
         setSheet()
         composeRule.onNodeWithContentDescription(HANDLE).performSemanticsAction(SemanticsActions.Dismiss)

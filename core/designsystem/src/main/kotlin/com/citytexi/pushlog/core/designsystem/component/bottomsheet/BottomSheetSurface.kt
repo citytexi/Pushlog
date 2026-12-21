@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
@@ -53,6 +56,8 @@ internal fun BottomSheetSurface(
     Box(
         Modifier
             .sheetPlacement(safeArea = WindowInsets.safeDrawing, ime = WindowInsets.ime)
+            // 좌우는 이미 피했다. 내용이 안전 영역 여백을 스스로 줘도 두 번 들어가지 않게 한다.
+            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .graphicsLayer { translationY = (1f - state.progress) * size.height }
             .then(modifier)
             .overlayPane(state, paneTitle, onClose)
@@ -65,7 +70,7 @@ internal fun BottomSheetSurface(
             Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
                 // 묶지 않으면 스크린 리더가 제목과 같은 높이에 있는 닫기 버튼을 본문보다 먼저 읽는다.
                 .semantics { isTraversalGroup = true },
             content = content,

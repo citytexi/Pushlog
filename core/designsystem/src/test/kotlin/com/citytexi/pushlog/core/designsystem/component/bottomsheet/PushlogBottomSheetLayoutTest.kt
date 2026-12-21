@@ -4,7 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composer
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -179,6 +184,63 @@ class PushlogBottomSheetLayoutTest {
     }
 
     @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun sideNavigationBarDoesNotPadContentAgain() {
+        setSheet()
+        dispatchInsets(statusBar = 24, navigationBar = 0, navigationBarLeft = 48)
+        val sheet = bounds(SHEET)
+        assertEquals(48.dp + (640 - 48 - 480).dp / 2, sheet.left)
+        assertEquals(16.dp, bounds(FOOTER).left - sheet.left)
+        assertEquals(16.dp, sheet.right - bounds(FOOTER).right)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun bodyWithSafeDrawingPaddingIsNotPaddedAgain() {
+        setSheet(bodyModifier = Modifier.safeDrawingPadding())
+        dispatchInsets(statusBar = 24, navigationBar = 0, navigationBarLeft = 48, cutoutLeft = 40)
+        val sheet = bounds(SHEET)
+        assertEquals(16.dp, bounds(BODY).left - sheet.left)
+        assertEquals(16.dp, sheet.right - bounds(BODY).right)
+    }
+
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    fun keyboardMovesSheetWithoutRecomposition() {
+        var title by mutableStateOf(TITLE)
+        var contentCompositions = 0
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                PushlogBottomSheet(true, {}, title = title, footer = { Block(FOOTER, FOOTER_HEIGHT) }) {
+                    SideEffect { contentCompositions++ }
+                    Block(title, 100)
+                }
+            }
+        }
+        dispatchInsets(statusBar = 24, navigationBar = 48)
+        val tracer = CountingTracer()
+        Composer.setTracer(tracer)
+        try {
+            // 대조군: 제목을 바꾸면 둘 다 센다. 0이면 아래 단언이 의미 없이 통과한다.
+            contentCompositions = 0
+            title = LONG_TITLE
+            composeRule.waitForIdle()
+            assertTrue("tracer counted ${tracer.compositions}", tracer.compositions > 0)
+            assertTrue("content counted $contentCompositions", contentCompositions > 0)
+            tracer.compositions = 0
+            contentCompositions = 0
+            listOf(80, 160, 240, 120).forEach { ime ->
+                dispatchInsets(statusBar = 24, navigationBar = 48, ime = ime)
+                assertEquals("ime $ime reached the sheet", (800 - ime - 16).dp, bounds(FOOTER).bottom)
+            }
+        } finally {
+            Composer.setTracer(null)
+        }
+        assertEquals("designsystem compositions", 0, tracer.compositions)
+        assertEquals("content compositions", 0, contentCompositions)
+    }
+
+    @Test
     fun sheetRisesFromBelowWindow() {
         composeRule.mainClock.autoAdvance = false
         setSheet(visible = false)
@@ -230,9 +292,10 @@ class PushlogBottomSheetLayoutTest {
         showCloseButton: Boolean = true,
         showHandle: Boolean = false,
         visible: Boolean = true,
+        bodyModifier: Modifier = Modifier,
     ) {
         this.visible = visible
-        composeRule.setContent { Sheet(title, bodyHeight, align, showCloseButton, showHandle) }
+        composeRule.setContent { Sheet(title, bodyHeight, align, showCloseButton, showHandle, bodyModifier) }
     }
 
     @Composable
@@ -242,6 +305,7 @@ class PushlogBottomSheetLayoutTest {
         align: PushlogBottomSheetHeaderAlign,
         showCloseButton: Boolean,
         showHandle: Boolean,
+        bodyModifier: Modifier,
     ) {
         PushlogTheme(darkTheme = false) {
             PushlogBottomSheet(
@@ -253,7 +317,7 @@ class PushlogBottomSheetLayoutTest {
                 showHandle = showHandle,
                 showCloseButton = showCloseButton,
                 footer = { Block(FOOTER, FOOTER_HEIGHT) },
-            ) { Block(BODY, bodyHeight) }
+            ) { Block(BODY, bodyHeight, bodyModifier) }
         }
     }
 
@@ -261,19 +325,21 @@ class PushlogBottomSheetLayoutTest {
     private fun Block(
         tag: String,
         height: Int,
-    ) = Box(Modifier.fillMaxWidth().height(height.dp).testTag(tag))
+        modifier: Modifier = Modifier,
+    ) = Box(modifier.fillMaxWidth().height(height.dp).testTag(tag))
 
     private fun dispatchInsets(
         statusBar: Int,
         navigationBar: Int,
         ime: Int = 0,
         cutoutLeft: Int = 0,
+        navigationBarLeft: Int = 0,
     ) {
         val insets =
             WindowInsetsCompat
                 .Builder()
                 .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBar, 0, 0))
-                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationBar))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(navigationBarLeft, 0, 0, navigationBar))
                 .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(cutoutLeft, 0, 0, 0))
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, ime))
                 .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
@@ -289,6 +355,24 @@ class PushlogBottomSheetLayoutTest {
     private fun window(): DpRect = composeRule.onNode(isDialog()).getUnclippedBoundsInRoot()
 
     private fun windowPixels(): PixelMap = composeRule.onNode(isDialog()).captureToImage().toPixelMap()
+
+    @OptIn(InternalComposeTracingApi::class)
+    private class CountingTracer : CompositionTracer {
+        var compositions = 0
+
+        override fun isTraceInProgress(): Boolean = true
+
+        override fun traceEventStart(
+            key: Int,
+            dirty1: Int,
+            dirty2: Int,
+            info: String,
+        ) {
+            if (info.contains("core.designsystem")) compositions++
+        }
+
+        override fun traceEventEnd() = Unit
+    }
 
     private companion object {
         const val SHEET = "sheet"
