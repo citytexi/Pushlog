@@ -24,13 +24,17 @@ internal class ModalLayerState(
     private var childCount by mutableIntStateOf(0)
     private var isExiting by mutableStateOf(false)
 
+    /** 닫기 요청을 보냈고 그 답이 아직 조합되지 않았으면 true. */
+    var isRequestSent by mutableStateOf(false)
+        private set
+
     /** 0이면 닫힘, 1이면 열림. 매 프레임 바뀌므로 배치·그리기에서만 읽는다. */
     val progress: Float get() = content.value
 
     /** scrim의 진행값. [progress]와 시간·곡선이 다르다. 배치·그리기에서만 읽는다. */
     val scrimProgress: Float get() = scrim.value
 
-    /** 퇴장 중이면 false. 이때는 입력도 닫기 요청도 받지 않는다. */
+    /** 퇴장이 시작되면 다시 열릴 때까지 false. 이때는 입력도 닫기 요청도 받지 않는다. */
     val acceptsInput: Boolean get() = !isExiting
 
     /** 창이 있으면 true. 퇴장이 끝날 때까지 유지된다. */
@@ -42,21 +46,25 @@ internal class ModalLayerState(
         isExiting = false
     }
 
-    /** 열려 있던 레이어가 닫히기 시작했으면 true. 이미 퇴장 중이거나 열린 적이 없으면 false. */
-    fun beginExit(): Boolean {
-        if (!isShown || isExiting) return false
+    /** 창이 사라진 뒤에도 [open]까지 되돌리지 않는다. 퇴장이 끝나고 창이 사라지기 전 한 프레임에도 입력을 받으면 안 된다. */
+    fun beginExit() {
         isExiting = true
-        return true
     }
 
     /**
-     * 창이 사라진 뒤 부른다. 퇴장이 끝났으면 true.
-     * [isExiting]은 여기서 되돌린다. [exit]에서 되돌리면 창이 사라지기 전 한 프레임 동안 입력을 다시 받는다.
+     * 사용자의 닫기 요청은 모두 여기를 거친다. 보냈으면 true.
+     * 요청의 답([open]·[beginExit])은 다음 조합에서야 보인다. 그 전에 온 요청은 버려서 [send]가 두 번 불리지 않게 한다.
      */
-    fun onWindowRemoved(): Boolean {
-        if (isShown) return false
-        isExiting = false
+    fun request(send: () -> Unit): Boolean {
+        if (isExiting || isRequestSent) return false
+        isRequestSent = true
+        send()
         return true
+    }
+
+    /** 요청을 보낸 뒤의 조합이 끝나면 부른다. 거부된 요청이 다음 요청을 막지 않게 한다. */
+    fun onRequestHandled() {
+        isRequestSent = false
     }
 
     fun addChild() {

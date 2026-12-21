@@ -64,9 +64,12 @@ internal fun TestModalLayer(
 internal fun latestDialog(): Dialog = checkNotNull(ShadowDialog.getLatestDialog())
 
 internal fun ComposeTestRule.pressBack() {
-    runOnUiThread { (latestDialog() as OnBackPressedDispatcherOwner).onBackPressedDispatcher.onBackPressed() }
+    runOnUiThread { sendBack() }
     waitForIdle()
 }
+
+/** 메인 스레드에서 부른다. */
+internal fun sendBack() = (latestDialog() as OnBackPressedDispatcherOwner).onBackPressedDispatcher.onBackPressed()
 
 internal fun ComposeTestRule.pressEscape() {
     runOnUiThread {

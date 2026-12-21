@@ -1,15 +1,21 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.app.Dialog
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -259,6 +265,91 @@ class ModalLayerTest {
     }
 
     @Test
+    fun softKeyboardTextDuringExitIsIgnored() {
+        val text = TextFieldState("a")
+        setLayer { BasicTextField(text, Modifier.size(80.dp).testTag(BUTTON)) }
+        open()
+        composeRule.onNodeWithTag(BUTTON).requestFocus()
+        val connection = checkNotNull(createInputConnection())
+        commitText(connection, "b")
+        assertEquals("keyboard types while open", "ab", text.text.toString())
+        commitWithPausedClock(false)
+        advance(80)
+        assertTrue(state.isShown)
+        commitText(connection, "c")
+        createInputConnection()?.let { commitText(it, "d") }
+        assertEquals("ab", text.text.toString())
+        setVisibleNow(true)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(BUTTON).requestFocus()
+        commitText(checkNotNull(createInputConnection()), "e")
+        assertEquals("keyboard types after reopening", "abe", text.text.toString())
+    }
+
+    @Test
+    fun requestsBeforeNextFrameAreSentOnce() {
+        openLayer()
+        val paneId = composeRule.onNodeWithTag(PANE).fetchSemanticsNode().id
+        composeRule.runOnUiThread {
+            sendBack()
+            sendBack()
+            assertFalse(accessibilityNodeProvider().performAction(paneId, AccessibilityNodeInfo.ACTION_DISMISS, null))
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf(PushlogDismissReason.BACK), reasons)
+        // 거부된 요청이 다음 요청을 막으면 안 된다.
+        composeRule.pressBack()
+        assertEquals(listOf(PushlogDismissReason.BACK, PushlogDismissReason.BACK), reasons)
+    }
+
+    @Test
+    fun closeRightAfterOpenLeavesNoWindow() {
+        setLayer()
+        composeRule.mainClock.autoAdvance = false
+        // 창의 내용이 조합되기 전에 닫는다. 내용이 붙자마자 창이 사라진다.
+        setVisibleNow(true)
+        composeRule.mainClock.advanceTimeByFrame()
+        setVisibleNow(false)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertFalse(latestDialog().isShowing)
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun rapidTogglesLeaveNoWindow() {
+        setLayer()
+        repeat(RAPID_TOGGLES) { i ->
+            composeRule.mainClock.autoAdvance = false
+            setVisibleNow(i % 2 == 0)
+            // 간격과 창이 붙는 시점을 바꿔 뜨는 도중, 사라지는 도중, 내용이 조합되기 전에 모두 뒤집히게 한다.
+            repeat(1 + i % 4) { composeRule.mainClock.advanceTimeByFrame() }
+            if (i % 3 == 0) composeRule.waitForIdle()
+            assertTrue("toggle $i", ShadowDialog.getShownDialogs().count { it.isShowing } <= 1)
+        }
+        setVisibleNow(false)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        val windows = ShadowDialog.getShownDialogs()
+        assertTrue(windows.none { it.isShowing })
+        assertEquals("one onExited per window", windows.size, exits)
+    }
+
+    @Test
+    fun newestOnExitedRunsWhenItChangesWithRemoval() {
+        val calls = mutableListOf<String>()
+        composeRule.setContent {
+            val removed = visible.not() && ::state.isInitialized && !state.isShown
+            TestModalLayer(visible, PANE, {}, onExited = { calls += if (removed) "new" else "old" }) { state = it }
+        }
+        open()
+        close()
+        assertEquals(listOf("new"), calls)
+    }
+
+    @Test
     fun openOnFirstCompositionHasNoMotion() {
         composeRule.mainClock.autoAdvance = false
         visible = true
@@ -467,13 +558,22 @@ class ModalLayerTest {
     private fun performAccessibilityAction(
         nodeId: Int,
         action: Int,
-    ): Boolean =
-        composeRule.runOnIdle {
-            val decor = checkNotNull(latestDialog().window).decorView as ViewGroup
-            decor.descendants
-                .firstNotNullOf { it.accessibilityNodeProvider }
-                .performAction(nodeId, action, null)
-        }
+    ): Boolean = composeRule.runOnIdle { accessibilityNodeProvider().performAction(nodeId, action, null) }
+
+    private fun accessibilityNodeProvider(): AccessibilityNodeProvider = windowViews().firstNotNullOf { it.accessibilityNodeProvider }
+
+    private fun createInputConnection(): InputConnection? =
+        composeRule.runOnIdle { windowViews().firstNotNullOfOrNull { it.onCreateInputConnection(EditorInfo()) } }
+
+    private fun commitText(
+        connection: InputConnection,
+        text: String,
+    ) {
+        composeRule.runOnIdle { connection.commitText(text, 1) }
+        composeRule.waitForIdle()
+    }
+
+    private fun windowViews(): Sequence<View> = (checkNotNull(latestDialog().window).decorView as ViewGroup).descendants
 
     private fun advance(millis: Long) = composeRule.mainClock.advanceTimeBy(millis, ignoreFrameDuration = true)
 
@@ -482,5 +582,6 @@ class ModalLayerTest {
         const val BUTTON = "button"
         const val OPENER = "opener"
         const val MAX_EXIT_FRAMES = 60
+        const val RAPID_TOGGLES = 60
     }
 }

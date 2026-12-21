@@ -3,10 +3,12 @@ package com.citytexi.pushlog.core.designsystem.component.overlay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +28,8 @@ class ModalLayerNestingTest {
     private val parentReasons = mutableListOf<PushlogDismissReason>()
     private val childReasons = mutableListOf<PushlogDismissReason>()
     private val exits = mutableListOf<String>()
+    private lateinit var parentState: ModalLayerState
+    private lateinit var childState: ModalLayerState
 
     @Test
     fun backClosesOnlyTopLayer() {
@@ -65,10 +69,10 @@ class ModalLayerNestingTest {
     fun childAlreadyExitingGetsNoParentClosed() {
         openBoth()
         composeRule.mainClock.autoAdvance = false
-        composeRule.runOnUiThread { childVisible = false }
+        changeNow { childVisible = false }
         composeRule.mainClock.advanceTimeBy(100)
-        assertTrue("child is still exiting", latestDialog().isShowing)
-        composeRule.runOnUiThread { parentVisible = false }
+        assertTrue("child is still exiting", latestDialog().isShowing && !childState.acceptsInput)
+        changeNow { parentVisible = false }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertEquals(emptyList<PushlogDismissReason>(), childReasons)
@@ -92,31 +96,88 @@ class ModalLayerNestingTest {
     fun parentClosesWhenExitingChildLeavesComposition() {
         openBoth()
         composeRule.mainClock.autoAdvance = false
-        composeRule.runOnUiThread { parentVisible = false }
+        changeNow { parentVisible = false }
         composeRule.mainClock.advanceTimeBy(100)
-        composeRule.runOnUiThread { childPresent = false }
+        assertFalse(childState.acceptsInput)
+        changeNow { childPresent = false }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
         assertEquals(listOf(PARENT), exits)
     }
 
+    @Test
+    fun childOpeningAsParentClosesIsClosedToo() {
+        openParent()
+        composeRule.runOnUiThread {
+            parentVisible = false
+            childVisible = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.waitForIdle()
+        assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
+        assertEquals(listOf(PushlogDismissReason.PARENT_CLOSED), childReasons)
+        assertEquals(PARENT, exits.last())
+    }
+
+    @Test
+    fun childOpenedWhileParentExitsIsToldOnceAndNeverOpens() {
+        childFollowsParent = false
+        openParent()
+        composeRule.mainClock.autoAdvance = false
+        changeNow { parentVisible = false }
+        composeRule.mainClock.advanceTimeBy(100)
+        assertFalse(parentState.acceptsInput)
+        changeNow { childVisible = true }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(listOf(PushlogDismissReason.PARENT_CLOSED), childReasons)
+        assertEquals("only the parent ever had a window", 1, ShadowDialog.getShownDialogs().size)
+        assertEquals(listOf(PARENT), exits)
+    }
+
+    @Test
+    fun reopeningParentSendsNoParentClosed() {
+        openBoth()
+        closeParent()
+        childReasons.clear()
+        composeRule.runOnUiThread {
+            parentVisible = true
+            childVisible = true
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(CHILD).assertExists()
+        assertEquals(emptyList<PushlogDismissReason>(), childReasons)
+    }
+
     private fun openBoth() {
+        openParent()
+        childVisible = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(CHILD).assertExists()
+    }
+
+    private fun openParent() {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
                 TestModalLayer(parentVisible, PARENT, { parentReasons += it }, onExited = { exits += PARENT }) {
+                    parentState = it
                     if (childPresent) {
-                        TestModalLayer(childVisible, CHILD, ::onChildRequest, onExited = { exits += CHILD })
+                        TestModalLayer(childVisible, CHILD, ::onChildRequest, onExited = { exits += CHILD }) { childState = it }
                     }
                 }
             }
         }
         parentVisible = true
         composeRule.waitForIdle()
-        childVisible = true
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(CHILD).assertExists()
     }
+
+    // 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있어 바로 보낸다.
+    private fun changeNow(change: () -> Unit) =
+        composeRule.runOnUiThread {
+            change()
+            Snapshot.sendApplyNotifications()
+        }
 
     private fun onChildRequest(reason: PushlogDismissReason) {
         childReasons += reason
