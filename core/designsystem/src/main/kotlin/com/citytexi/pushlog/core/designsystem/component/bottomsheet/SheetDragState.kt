@@ -1,7 +1,8 @@
 package com.citytexi.pushlog.core.designsystem.component.bottomsheet
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.runtime.Stable
@@ -89,20 +90,23 @@ internal class SheetDragState(
         if (!isMeasured || !isVisible()) return
         val target = sheetReleaseTarget(offset, velocity, measuredOpenOffsets, visibleHeight, velocityThreshold)
         if (target != SHEET_CLOSED) {
-            settleWith { animateTo(target, spec) }
+            settleWith { animateTo(target, spec, isVisible) }
             return
         }
         requestDismiss()
         settleWith {
             // 프레임 콜백은 그 프레임의 recomposition보다 먼저 깨어난다. 한 번만 기다리면 요청 전의 visible을 읽는다.
             repeat(2) { withFrameNanos {} }
-            if (isVisible()) animateTo(anchored.settledValue, spec)
+            if (isVisible()) animateTo(anchored.settledValue, spec, isVisible)
         }
     }
 
-    /** 첫 번째 열림 자리로 돌린다. 부른 쪽이 취소돼도 마저 움직인다. */
-    suspend fun reset(spec: AnimationSpec<Float>) {
-        if (isMeasured) settleWith { animateTo(0, spec) }
+    /** 첫 번째 열림 자리로 돌린다. 부른 쪽이 취소돼도 마저 움직이고, [isVisible]이 false가 되면 그 자리에 멈춘다. */
+    suspend fun reset(
+        spec: AnimationSpec<Float>,
+        isVisible: () -> Boolean,
+    ) {
+        if (isMeasured) settleWith { animateTo(0, spec, isVisible) }
     }
 
     /** [dragBy]가 [block]을 멈추면 부른 쪽은 취소되지 않고 정상으로 끝난다. */
@@ -122,12 +126,18 @@ internal class SheetDragState(
     private suspend fun animateTo(
         target: Int,
         spec: AnimationSpec<Float>,
+        isVisible: () -> Boolean,
     ) = anchored.anchoredDrag { anchors ->
         val end = anchors.positionOf(target)
         if (anchored.offset != end) {
-            animate(anchored.offset, end, animationSpec = spec) { value, velocity ->
-                // 목표를 지나치는 곡선이어도 시트 아래에 빈틈이 보이지 않게 한다.
-                dragTo(value.coerceIn(anchors.minPosition(), anchors.maxPosition()), velocity)
+            AnimationState(anchored.offset).animateTo(end, spec) {
+                if (isVisible()) {
+                    // 목표를 지나치는 곡선이어도 시트 아래에 빈틈이 보이지 않게 한다.
+                    dragTo(value.coerceIn(anchors.minPosition(), anchors.maxPosition()), velocity)
+                } else {
+                    // 퇴장 모션과 겹치면 닫히는 시트가 올라갔다 내려간다.
+                    cancelAnimation()
+                }
             }
         }
     }

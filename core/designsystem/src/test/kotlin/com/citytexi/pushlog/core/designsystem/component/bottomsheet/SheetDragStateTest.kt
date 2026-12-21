@@ -163,6 +163,23 @@ class SheetDragStateTest {
         }
 
     // 끌기를 받던 modifier가 사라지면 settle을 부른 코루틴도 함께 취소된다.
+    // 닫힘 모션은 시트를 내리기만 한다. 되돌아가는 모션이 남으면 시트가 올라갔다 내려간다.
+    @Test
+    fun closingDuringReturnStopsReturn() =
+        testScope.runTest {
+            val state = openState()
+            state.dragBy(200f)
+            settle(state)
+            frames(4)
+            visible = false
+            val closingAt = state.offset
+            assertTrue("returning at $closingAt", closingAt > 0f && closingAt < 200f)
+            frames(ENOUGH_FRAMES)
+
+            assertEquals(closingAt, state.offset)
+            assertEquals(false, state.isSettling)
+        }
+
     @Test
     fun callerCancelledWhileWaitingForAnswerStillReturns() =
         testScope.runTest {
@@ -194,7 +211,7 @@ class SheetDragStateTest {
 
             settle(state)
             frames(4)
-            backgroundScope.launch { state.reset(tween(RETURN_MILLIS)) }.also { runCurrent() }.cancel()
+            backgroundScope.launch { state.reset(tween(RETURN_MILLIS)) { visible } }.also { runCurrent() }.cancel()
             frames(ENOUGH_FRAMES)
             assertEquals(0f, state.offset)
         }
@@ -328,7 +345,7 @@ class SheetDragStateTest {
     private fun TestScope.reset(
         state: SheetDragState,
         spec: AnimationSpec<Float> = tween(RETURN_MILLIS, easing = LinearEasing),
-    ): Job = backgroundScope.launch { state.reset(spec) }
+    ): Job = backgroundScope.launch { state.reset(spec) { visible } }
 
     private fun TestScope.frames(count: Int) {
         runCurrent()

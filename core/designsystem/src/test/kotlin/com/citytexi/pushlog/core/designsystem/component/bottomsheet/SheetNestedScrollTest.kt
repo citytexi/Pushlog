@@ -274,7 +274,7 @@ class SheetNestedScrollTest {
 
     private fun TestScope.startReturning(from: Float) {
         drag.dragBy(from)
-        backgroundScope.launch { drag.reset(tween(durationMillis = 1000)) }
+        backgroundScope.launch { drag.reset(tween(durationMillis = 1000)) { true } }
         frames(3)
         assertTrue("returning", drag.isSettling && drag.offset > 0f)
     }

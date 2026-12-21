@@ -164,7 +164,7 @@ class SheetNestedScrollGestureTest {
                 settled += velocity
                 drag.settle(velocity, 400f, tween(100), isVisible = { true }, requestDismiss = { onDismissRequest() })
             },
-            returnToOpen = { drag.reset(tween(100)) },
+            returnToOpen = { drag.reset(tween(100)) { true } },
         )
     }
 
