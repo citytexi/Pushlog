@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +51,7 @@ class PushlogSliderGestureTest {
     private var changes = 0
     private var finished = 0
     private var scroll: ScrollState? = null
+    private var shown by mutableStateOf(true)
 
     @After
     fun resetAnimatorScale() = composeRule.setAnimatorScale(1f)
@@ -168,6 +170,51 @@ class PushlogSliderGestureTest {
         composeRule.mainClock.advanceTimeBy(1_000)
         assertEquals(75f, value)
         assertEquals(1, finished)
+    }
+
+    // 점프 뒤 누르는 중 slider가 사라지면 누름 코루틴이 취소된다. 점프한 값은 알렸으므로 확정도 한 번 보낸다.
+    @Test
+    fun removedAfterLongPressJumpCommitsOnce() {
+        setSlider()
+        composeRule.mainClock.autoAdvance = false
+        slider().performTouchInput { down(composeRule.sliderPoint(75f)) }
+        composeRule.mainClock.advanceTimeBy(150, ignoreFrameDuration = true)
+        composeRule.mainClock.advanceTimeByFrame()
+        assertEquals(75f, value)
+        shown = false
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertEquals(1, changes)
+        assertEquals(1, finished)
+    }
+
+    // 끌기 중 slider가 사라지면 draggable은 끌기 끝을 알리지 않는다. 바뀐 값의 확정을 한 번 보낸다.
+    @Test
+    fun removedWhileDraggingCommitsOnce() {
+        setSlider()
+        composeRule.mainClock.autoAdvance = false
+        slider().performTouchInput { down(composeRule.sliderPoint(0f)) }
+        repeat(5) {
+            slider().performTouchInput { moveBy(Offset(composeRule.dpToPx(20f), 0f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("value $value", value > 0f)
+        shown = false
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertEquals(1, finished)
+    }
+
+    // 점프 전에 slider가 사라지면 값도 확정도 없다.
+    @Test
+    fun removedBeforeLongPressJumpChangesNothing() {
+        setSlider()
+        composeRule.mainClock.autoAdvance = false
+        slider().performTouchInput { down(composeRule.sliderPoint(75f)) }
+        composeRule.mainClock.advanceTimeBy(100, ignoreFrameDuration = true)
+        shown = false
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertEquals(0f, value)
+        assertEquals(0, changes)
+        assertEquals(0, finished)
     }
 
     @Test
@@ -310,20 +357,23 @@ class PushlogSliderGestureTest {
             PushlogTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     val slider: @Composable () -> Unit = {
-                        PushlogSlider(
-                            value = value,
-                            onValueChange = {
-                                changes++
-                                if (!rejectChanges) value = it
-                            },
-                            valueRange = 0f..100f,
-                            step = step,
-                            onValueChangeFinished = { finished++ },
-                            contentDescription = "음량",
-                            enabled = enabled,
-                            readOnly = readOnly,
-                            modifier = Modifier.width(SliderTestWidth).testTag(SLIDER_TAG),
-                        )
+                        // 누르는 중 노드를 떼는 테스트가 끈다.
+                        if (shown) {
+                            PushlogSlider(
+                                value = value,
+                                onValueChange = {
+                                    changes++
+                                    if (!rejectChanges) value = it
+                                },
+                                valueRange = 0f..100f,
+                                step = step,
+                                onValueChangeFinished = { finished++ },
+                                contentDescription = "음량",
+                                enabled = enabled,
+                                readOnly = readOnly,
+                                modifier = Modifier.width(SliderTestWidth).testTag(SLIDER_TAG),
+                            )
+                        }
                     }
                     if (inScroll) {
                         val state = rememberScrollState()
