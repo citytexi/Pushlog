@@ -83,12 +83,15 @@ internal class SliderGestureState(
                     timer.cancel()
                 }
             }
-            // 뗐거나, 점프 뒤 세로 스크롤 등으로 취소됐다. 끌기로 이어졌으면 끌기가 끝날 때 확정한다.
+        } finally {
+            // 뗐거나, 점프 뒤 세로 스크롤로 취소됐거나, 코루틴이 취소됐다(enabled 변경 등). 점프한 값은 이미 알렸으므로
+            // 어느 쪽이든 확정을 한 번 보낸다. 끌기로 이어졌으면 끌기가 끝날 때 확정한다.
             // 끌기 때문에 취소됐을 때 dragging이 이미 true여야 확정·초기화가 끌기 쪽에 넘어간다. 이는 draggable의 onDragStarted가
             // 이 코루틴의 재개보다 먼저 실행되는 Foundation 디스패치 순서에 기댄다. 순서가 바뀌면 `longPressJumpsAt150ms`(확정 1회)가 깨진다.
-            if (longPressJumped && !dragging) commitIfChanged()
-        } finally {
-            if (!dragging) endGesture()
+            if (!dragging) {
+                if (longPressJumped) commitIfChanged()
+                endGesture()
+            }
         }
     }
 
@@ -127,6 +130,15 @@ internal class SliderGestureState(
     }
 
     fun dragStopped() {
+        commitIfChanged()
+        endGesture()
+    }
+
+    /**
+     * 조작 도중 slider가 컴포지션을 떠났다. 누름 코루틴은 취소되고 draggable은 끌기 끝을 알리지 않으므로 여기서 마무리한다.
+     * 값을 이미 알렸으면 확정을 한 번 보내, 확정 때 저장하는 부모가 마지막 값을 잃지 않게 한다.
+     */
+    fun abandon() {
         commitIfChanged()
         endGesture()
     }

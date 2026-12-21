@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -80,6 +81,7 @@ internal fun SliderLayout(
     val halfHitPx = with(LocalDensity.current) { max(thumbSize, LocalViewConfiguration.current.minimumTouchTargetSize.width).toPx() / 2 }
     val inputs = SliderInputs(values, config, onValuesChange, onValueChangeFinished, thumbPx, halfHitPx, rtl)
     SideEffect { gesture.inputs = inputs }
+    DisposableEffect(gesture) { onDispose { gesture.abandon() } }
     SyncPositions(gesture, rememberUpdatedState(values), config.valueRange, reduceMotion)
     val colors = sliderColors(enabled)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PushlogTheme.dimension.x0Half)) {
