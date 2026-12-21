@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.citytexi.pushlog.core.designsystem.component.pressable.ReduceMotion
@@ -30,7 +31,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * 바꾸지 않으면 거부한 것으로 보고 열린 채 남는다. 단, [PushlogDismissReason.PARENT_CLOSED]는 거부할 수 없다.
  * 이때도 [visible]을 `false`로 바꾼다. 바꾸지 않으면 감싼 오버레이를 다시 열 때 함께 열린다.
  *
- * 퇴장 중에도 [content]는 조합된다. 보여 주던 내용은 [visible]과 함께 비우지 말고 [onExited]에서 비운다.
+ * 퇴장 중에도 [content]는 조합되지만 입력을 받지 않고 의미 정보 트리에서 빠진다. 보여 주던 내용은 [visible]과 함께 비우지 말고 [onExited]에서 비운다.
  * [onExited]는 창이 사라진 뒤 한 번 불린다. 호출하는 화면이 조합에서 빠져 창이 사라지면 불리지 않는다.
  *
  * [content]는 [overlayPane]을 단 묶음 하나를 둔다. [scrimFade]는 scrim 투명도에 곱하는 값이고 그리기에서만 읽는다.
@@ -109,7 +110,7 @@ private fun ModalWindow(
         OverlayWindowEffect(hostWindow)
         MotionEffect(state, visible, motion)
         CompositionLocalProvider(LocalModalLayer provides state, LocalDensity provides density) {
-            Box(Modifier.fillMaxSize().pushlogInputBlocker(blocked = !state.acceptsInput)) {
+            Box(Modifier.fillMaxSize().ignoreInputUnless(state.acceptsInput)) {
                 val scrimColor = PushlogTheme.color.bg.overlay
                 Box(
                     Modifier
@@ -125,6 +126,15 @@ private fun ModalWindow(
         }
     }
 }
+
+/**
+ * 포인터와 접근성 서비스의 입력을 막는다. 키는 [overlayPane]이 막는다.
+ * 접근성은 의미 정보를 지워서 막는다. hideFromAccessibility나 뷰의 importantForAccessibility로 숨기면
+ * 서비스가 받아 둔 노드에 보내는 동작은 그대로 실행된다.
+ */
+private fun Modifier.ignoreInputUnless(acceptsInput: Boolean): Modifier =
+    pushlogInputBlocker(blocked = !acceptsInput)
+        .then(if (acceptsInput) Modifier else Modifier.clearAndSetSemantics {})
 
 /** 창 안에서 부른다. 밖에서 시작하면 창과 내용을 처음 만드는 긴 프레임만큼 입장 모션의 앞부분이 건너뛰어진다. */
 @Composable

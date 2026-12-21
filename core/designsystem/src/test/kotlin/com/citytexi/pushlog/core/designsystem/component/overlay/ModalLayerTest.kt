@@ -1,7 +1,9 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.app.Dialog
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +42,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.core.view.descendants
 import androidx.test.platform.app.InstrumentationRegistry
 import com.citytexi.pushlog.core.designsystem.component.wheelpicker.setAnimatorScale
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
@@ -126,16 +130,23 @@ class ModalLayerTest {
     fun exitRemovesWindowThenCallsOnExitedOnce() {
         var dialog: Dialog? = null
         var showingInCallback: Boolean? = null
-        setLayer(onExited = { showingInCallback = dialog?.isShowing })
+        var contentComposed = false
+        setLayer(onExited = { showingInCallback = dialog?.isShowing }) {
+            DisposableEffect(Unit) {
+                contentComposed = true
+                onDispose { contentComposed = false }
+            }
+        }
         open()
         val opened = latestDialog()
         dialog = opened
         commitWithPausedClock(false)
         advance(EXIT_MILLIS - 1)
-        composeRule.onNodeWithTag(PANE).assertExists()
+        assertTrue(opened.isShowing)
+        assertTrue(contentComposed)
         assertEquals(0, exits)
         advance(FRAME_SLACK_MILLIS)
-        composeRule.onNodeWithTag(PANE).assertDoesNotExist()
+        assertFalse(contentComposed)
         assertFalse(opened.isShowing)
         assertEquals(1, exits)
         assertEquals(false, showingInCallback)
@@ -184,25 +195,67 @@ class ModalLayerTest {
         open()
         val button = composeRule.onNodeWithTag(BUTTON)
         button.requestFocus()
-        button.performTouchInput { click() }
-        button.performKeyInput { pressKey(Key.Enter) }
+        // 퇴장 중에는 버튼이 의미 정보 트리에 없어 창 좌표로 누른다. 열려 있을 때도 같은 방법으로 눌러 눌리는 자리인지 먼저 본다.
+        val buttonCenter = button.fetchSemanticsNode().boundsInRoot.center
+        val window = composeRule.onNode(isDialog())
+        window.performTouchInput { click(buttonCenter) }
+        window.performKeyInput { pressKey(Key.Enter) }
         composeRule.waitForIdle()
         assertEquals("button works while open", 2, clicks)
         commitWithPausedClock(false)
         advance(50)
         assertFalse(state.acceptsInput)
-        button.performTouchInput { click() }
-        button.performKeyInput { pressKey(Key.Enter) }
+        window.performTouchInput { click(buttonCenter) }
+        window.performKeyInput { pressKey(Key.Enter) }
         composeRule.tapOutside()
         composeRule.pressBack()
         composeRule.pressEscape()
-        composeRule.onNodeWithTag(PANE).performSemanticsAction(SemanticsActions.Dismiss)
-        composeRule.onNodeWithTag(PANE).assertExists()
+        assertTrue(state.isShown)
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertEquals(2, clicks)
         assertEquals(emptyList<PushlogDismissReason>(), reasons)
         assertEquals(1, exits)
+    }
+
+    @Test
+    fun accessibilityServiceCannotActDuringExit() {
+        var clicks = 0
+        setLayer { Box(Modifier.size(80.dp).testTag(BUTTON).clickable { clicks++ }) }
+        open()
+        val buttonId = composeRule.onNodeWithTag(BUTTON).fetchSemanticsNode().id
+        val paneId = composeRule.onNodeWithTag(PANE).fetchSemanticsNode().id
+        assertTrue(performAccessibilityAction(buttonId, AccessibilityNodeInfo.ACTION_CLICK))
+        assertEquals("service can click while open", 1, clicks)
+        commitWithPausedClock(false)
+        advance(50)
+        // 서비스는 열려 있을 때 받아 둔 노드 id로 동작을 보낼 수 있다. 트리에서 숨는 것만으로는 부족하다.
+        assertFalse(performAccessibilityAction(buttonId, AccessibilityNodeInfo.ACTION_CLICK))
+        assertFalse(performAccessibilityAction(paneId, AccessibilityNodeInfo.ACTION_DISMISS))
+        assertEquals(1, clicks)
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        setVisibleNow(true)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertTrue(performAccessibilityAction(buttonId, AccessibilityNodeInfo.ACTION_CLICK))
+        assertEquals("service can click after reopening", 2, clicks)
+    }
+
+    @Test
+    fun requestsAreIgnoredUntilWindowIsGone() {
+        setLayer()
+        open()
+        val dialog = latestDialog()
+        commitWithPausedClock(false)
+        var frames = 0
+        while (dialog.isShowing && frames < MAX_EXIT_FRAMES) {
+            composeRule.pressBack()
+            composeRule.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        assertFalse(dialog.isShowing)
+        assertEquals(1, exits)
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
     }
 
     @Test
@@ -233,7 +286,7 @@ class ModalLayerTest {
         assertTrue("scrim ${state.scrimProgress}", state.scrimProgress > 0f)
         advance(FRAME_SLACK_MILLIS)
         assertEquals(0f to 0f, state.progress to state.scrimProgress)
-        composeRule.onNodeWithTag(PANE).assertDoesNotExist()
+        assertFalse(latestDialog().isShowing)
     }
 
     @Test
@@ -245,7 +298,7 @@ class ModalLayerTest {
         assertEquals(1f to 1f, state.progress to state.scrimProgress)
         commitWithPausedClock(false)
         advance(FRAME_SLACK_MILLIS)
-        composeRule.onNodeWithTag(PANE).assertDoesNotExist()
+        assertFalse(latestDialog().isShowing)
         assertEquals(1, exits)
     }
 
@@ -411,11 +464,23 @@ class ModalLayerTest {
             Snapshot.sendApplyNotifications()
         }
 
+    private fun performAccessibilityAction(
+        nodeId: Int,
+        action: Int,
+    ): Boolean =
+        composeRule.runOnIdle {
+            val decor = checkNotNull(latestDialog().window).decorView as ViewGroup
+            decor.descendants
+                .firstNotNullOf { it.accessibilityNodeProvider }
+                .performAction(nodeId, action, null)
+        }
+
     private fun advance(millis: Long) = composeRule.mainClock.advanceTimeBy(millis, ignoreFrameDuration = true)
 
     private companion object {
         const val PANE = "pane"
         const val BUTTON = "button"
         const val OPENER = "opener"
+        const val MAX_EXIT_FRAMES = 60
     }
 }

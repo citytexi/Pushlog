@@ -7,10 +7,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 class ModalLayerNestingTest {
@@ -55,8 +57,8 @@ class ModalLayerNestingTest {
         closeParent()
         assertEquals(listOf(PushlogDismissReason.PARENT_CLOSED), childReasons)
         assertEquals(listOf(CHILD, PARENT), exits)
-        composeRule.onNodeWithTag(CHILD).assertDoesNotExist()
-        composeRule.onNodeWithTag(PARENT).assertDoesNotExist()
+        // 퇴장 중에도 태그는 트리에서 빠지므로 창으로 확인한다.
+        assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
     }
 
     @Test
@@ -65,7 +67,7 @@ class ModalLayerNestingTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.runOnUiThread { childVisible = false }
         composeRule.mainClock.advanceTimeBy(100)
-        composeRule.onNodeWithTag(CHILD).assertExists()
+        assertTrue("child is still exiting", latestDialog().isShowing)
         composeRule.runOnUiThread { parentVisible = false }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
@@ -82,7 +84,7 @@ class ModalLayerNestingTest {
             childPresent = false
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PARENT).assertDoesNotExist()
+        assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
         assertEquals(listOf(PARENT), exits)
     }
 
@@ -95,7 +97,7 @@ class ModalLayerNestingTest {
         composeRule.runOnUiThread { childPresent = false }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PARENT).assertDoesNotExist()
+        assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
         assertEquals(listOf(PARENT), exits)
     }
 

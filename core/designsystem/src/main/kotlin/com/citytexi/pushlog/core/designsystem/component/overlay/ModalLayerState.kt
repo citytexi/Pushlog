@@ -51,7 +51,7 @@ internal class ModalLayerState(
 
     /**
      * 창이 사라진 뒤 부른다. 퇴장이 끝났으면 true.
-     * [isExiting]은 여기서 되돌린다. [exit]에서 되돌리면 창이 사라지기 전에 잠깐 입력을 다시 받는다.
+     * [isExiting]은 여기서 되돌린다. [exit]에서 되돌리면 창이 사라지기 전 한 프레임 동안 입력을 다시 받는다.
      */
     fun onWindowRemoved(): Boolean {
         if (isShown) return false
