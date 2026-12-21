@@ -56,8 +56,8 @@ internal fun BottomSheetSurface(
     Box(
         Modifier
             .sheetPlacement(safeArea = WindowInsets.safeDrawing, ime = WindowInsets.ime)
-            // 좌우는 이미 피했다. 내용이 안전 영역 여백을 스스로 줘도 두 번 들어가지 않게 한다.
-            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            // 좌우와 위쪽은 이미 피했다. 내용이 안전 영역 여백을 스스로 줘도 두 번 들어가지 않게 한다.
+            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             .graphicsLayer { translationY = (1f - state.progress) * size.height }
             .then(modifier)
             .overlayPane(state, paneTitle, onClose)

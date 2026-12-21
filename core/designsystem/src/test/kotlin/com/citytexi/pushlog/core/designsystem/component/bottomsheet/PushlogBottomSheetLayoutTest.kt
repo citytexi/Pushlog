@@ -202,6 +202,7 @@ class PushlogBottomSheetLayoutTest {
         val sheet = bounds(SHEET)
         assertEquals(16.dp, bounds(BODY).left - sheet.left)
         assertEquals(16.dp, sheet.right - bounds(BODY).right)
+        assertEquals("gap below the header", 16.dp, bounds(BODY).top - textBounds(TITLE).bottom)
     }
 
     @OptIn(InternalComposeTracingApi::class)
