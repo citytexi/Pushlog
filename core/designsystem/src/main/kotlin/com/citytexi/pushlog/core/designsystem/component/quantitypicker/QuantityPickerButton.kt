@@ -9,15 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.offset
 import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
 import com.citytexi.pushlog.core.designsystem.component.loading.PushlogProgressCircle
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressScaleScope
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
+import com.citytexi.pushlog.core.designsystem.component.pressable.overhang
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressIndication
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
@@ -85,20 +83,3 @@ internal fun QuantityPickerButton(
         }
     }
 }
-
-/**
- * 사방으로 [overhang]만큼 걸치게 놓는다. 부모에는 그만큼 작게 알려 그리는 위치는 그대로이고 판정 영역만 이웃 위로 겹친다.
- * `PushlogInputButton`의 지우기 버튼과 같은 방식이다.
- */
-private fun Modifier.overhang(overhang: Dp): Modifier =
-    if (overhang.value <= 0f) {
-        this
-    } else {
-        layout { measurable, constraints ->
-            val extra = overhang.roundToPx()
-            val placeable = measurable.measure(constraints.offset(horizontal = extra * 2, vertical = extra * 2))
-            val width = (placeable.width - extra * 2).coerceAtLeast(0)
-            val height = (placeable.height - extra * 2).coerceAtLeast(0)
-            layout(width, height) { placeable.place(-extra, -extra) }
-        }
-    }
