@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
 import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayBody
 import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPane
-import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTapPositionArea
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
 // SEED bottom-sheet 정의의 maxWidth. 토큰이 없다.
@@ -66,8 +65,6 @@ internal fun BottomSheetSurface(
             .graphicsLayer { translationY = drag.offset + (1f - state.progress) * (size.height - drag.offset) }
             .then(modifier)
             .overlayPane(state, paneTitle, onClose)
-            // 빈 곳을 누른 탭이 뒤의 scrim으로 새면 시트가 닫힌다.
-            .pushlogTapPositionArea(enabled = true) {}
             // 손잡이의 터치 영역이 시트 위로 나가므로 여기서는 자르지 않는다.
             .background(PushlogTheme.color.bg.layerFloating, shape),
     ) {

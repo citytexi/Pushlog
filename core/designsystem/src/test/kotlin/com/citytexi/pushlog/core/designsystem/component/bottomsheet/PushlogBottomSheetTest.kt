@@ -154,10 +154,13 @@ class PushlogBottomSheetTest {
     @Test
     fun tapOnEmptySheetAreaDoesNotDismiss() {
         setSheet()
-        composeRule.onNodeWithTag(SHEET).performTouchInput { click(center) }
-        composeRule.onNodeWithTag(SHEET).performTouchInput { click(bottomLeft + Offset(2f, -2f)) }
-        composeRule.waitForIdle()
-        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        assertEmptyAreaTapsSendNothing()
+    }
+
+    @Test
+    fun tapOnEmptySheetAreaDoesNotDismissWithoutDrag() {
+        setSheet(dismissOnDrag = false)
+        assertEmptyAreaTapsSendNothing()
     }
 
     @Test
@@ -238,7 +241,20 @@ class PushlogBottomSheetTest {
         assertNull(selection)
     }
 
-    private fun setSheet() =
+    private fun assertEmptyAreaTapsSendNothing() {
+        val sheet = composeRule.onNodeWithTag(SHEET)
+        sheet.performTouchInput { click(center) }
+        composeRule.waitForIdle()
+        // 푸터 옆은 스크롤도 버튼도 없는 자리다.
+        sheet.performTouchInput { click(bottomLeft + Offset(2f, -2f)) }
+        composeRule.waitForIdle()
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        // 같은 손짓이 시트 밖에서는 닫기 요청이 되는지 본다.
+        composeRule.tapOutside()
+        assertEquals(listOf(PushlogDismissReason.OUTSIDE), reasons)
+    }
+
+    private fun setSheet(dismissOnDrag: Boolean = true) =
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
                 PushlogBottomSheet(
@@ -247,6 +263,7 @@ class PushlogBottomSheetTest {
                     modifier = Modifier.testTag(SHEET),
                     title = TITLE,
                     showHandle = true,
+                    dismissOnDrag = dismissOnDrag,
                     footer = { Text(FOOTER) },
                 ) { Text(BODY, Modifier.height(300.dp)) }
             }
