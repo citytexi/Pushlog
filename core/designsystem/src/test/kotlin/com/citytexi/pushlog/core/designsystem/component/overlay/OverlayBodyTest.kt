@@ -18,14 +18,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,13 +32,11 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -73,11 +68,11 @@ class OverlayBodyTest {
         }
         composeRule.waitForIdle()
         composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)).assertCountEquals(1)
-        assertColor(FOG, bodyImage().fromBottom(1))
+        assertColor(FOG, composeRule.bodyImage(BODY).fromBottom(1, BODY_SIZE))
 
         runBlocking { state.scrollToItem(ITEMS - 1) }
         composeRule.waitForIdle()
-        assertColor(CONTENT, bodyImage().fromBottom(1))
+        assertColor(CONTENT, composeRule.bodyImage(BODY).fromBottom(1, BODY_SIZE))
     }
 
     @Test
@@ -109,23 +104,9 @@ class OverlayBodyTest {
         )
     }
 
-    private fun assertColor(
-        expected: Color,
-        actual: Color,
-    ) = assertTrue(
-        "expected $expected but was $actual",
-        abs(expected.red - actual.red) < TOLERANCE &&
-            abs(expected.green - actual.green) < TOLERANCE &&
-            abs(expected.blue - actual.blue) < TOLERANCE,
-    )
-
     private fun bodyLeft() = composeRule.onNodeWithTag(BODY).getUnclippedBoundsInRoot().left
 
     private fun innerLeft() = composeRule.onNodeWithTag(INNER).getUnclippedBoundsInRoot().left
-
-    private fun bodyImage(): PixelMap = composeRule.onNodeWithTag(BODY).captureToImage().toPixelMap()
-
-    private fun PixelMap.fromBottom(dp: Int): Color = this[width / 2, height - dp * (height / BODY_SIZE)]
 
     private companion object {
         const val BODY = "body"
@@ -137,7 +118,6 @@ class OverlayBodyTest {
         const val ITEMS = 30
         const val SWIPES = 6
         const val PADDING = 16
-        const val TOLERANCE = 0.03f
         val CONTENT = Color.Red
         val FOG = Color.Blue
     }

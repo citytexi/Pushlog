@@ -2,7 +2,7 @@ package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -40,23 +40,22 @@ private val FogColorStops: List<Pair<Float, Float>> =
  * 바탕이 [color] 한 색일 때 SEED `$gradient.fade-mask`와 같은 모습이다.
  *
  * 아래로 더 스크롤할 수 있을 때만 아래쪽 [height]에 [color] 띠를 내용 위에 덧그린다. 그리기만 해서 터치를 받지 않는다.
- * [ScrollableState.canScrollForward]는 그리기 단계에서만 읽어 스크롤이 recomposition을 일으키지 않는다.
+ * [ScrollableState.canScrollForward]는 그리기 단계에서만 읽어 스크롤이 recomposition이나 그라데이션 재생성을 일으키지 않는다.
  */
 internal fun Modifier.scrollFog(
     state: ScrollableState,
     height: Dp,
     color: Color,
 ): Modifier =
-    drawWithContent {
-        drawContent()
-        if (state.canScrollForward) {
-            val fogHeight = minOf(height.toPx(), size.height)
-            val top = size.height - fogHeight
-            val stops = FogColorStops.map { (fraction, alpha) -> fraction to color.copy(alpha = color.alpha * alpha) }
-            drawRect(
-                brush = Brush.verticalGradient(*stops.toTypedArray(), startY = top, endY = size.height),
-                topLeft = Offset(0f, top),
-                size = Size(size.width, fogHeight),
-            )
+    drawWithCache {
+        val fogHeight = minOf(height.toPx(), size.height)
+        val top = size.height - fogHeight
+        val stops = Array(FogColorStops.size) { FogColorStops[it].first to color.copy(alpha = color.alpha * FogColorStops[it].second) }
+        val brush = Brush.verticalGradient(*stops, startY = top, endY = size.height)
+        onDrawWithContent {
+            drawContent()
+            if (state.canScrollForward) {
+                drawRect(brush = brush, topLeft = Offset(0f, top), size = Size(size.width, fogHeight))
+            }
         }
     }
