@@ -162,7 +162,6 @@ class SheetDragStateTest {
             assertEquals(620f, state.offset)
         }
 
-    // 끌기를 받던 modifier가 사라지면 settle을 부른 코루틴도 함께 취소된다.
     // 닫힘 모션은 시트를 내리기만 한다. 되돌아가는 모션이 남으면 시트가 올라갔다 내려간다.
     @Test
     fun closingDuringReturnStopsReturn() =
@@ -180,6 +179,7 @@ class SheetDragStateTest {
             assertEquals(false, state.isSettling)
         }
 
+    // 끌기를 받던 modifier가 사라지면 settle을 부른 코루틴도 함께 취소된다.
     @Test
     fun callerCancelledWhileWaitingForAnswerStillReturns() =
         testScope.runTest {

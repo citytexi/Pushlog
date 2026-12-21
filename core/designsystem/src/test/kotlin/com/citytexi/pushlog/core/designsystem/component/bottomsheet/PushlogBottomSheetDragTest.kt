@@ -17,12 +17,9 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import com.citytexi.pushlog.core.designsystem.component.overlay.EXIT_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
@@ -108,6 +105,20 @@ class PushlogBottomSheetDragTest {
         composeRule.flick(header, distance = 40f, velocity = 200f)
         assertEquals(NONE, reasons)
         assertEquals(0f, moved)
+    }
+
+    // 밀도가 2라 닫힘 속도 400dp/s는 800px/s다. 좌표와 거리는 px로 준다.
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-xhdpi")
+    fun closeVelocityFollowsDensity() {
+        setSheet()
+        val start = header * 2f
+        val distance = 80f
+        assertTrue("stays under a quarter of $sheetHeight dp", distance < sheetHeight * 2 * 0.25f)
+        composeRule.flick(start, distance, velocity = 600f)
+        assertEquals(NONE, reasons)
+        composeRule.flick(start, distance, velocity = 1200f)
+        assertEquals(DRAG_ONCE, reasons)
     }
 
     @Test
@@ -391,11 +402,7 @@ class PushlogBottomSheetDragTest {
     private fun rememberOpenPlace() {
         openTop = composeRule.sheetTop()
         windowHeight = windowPixels().height
-        sheetHeight =
-            composeRule
-                .onNodeWithTag(DRAGGED_SHEET)
-                .getUnclippedBoundsInRoot()
-                .height.value
+        sheetHeight = composeRule.sheetHeight()
     }
 
     private fun setOnUiThread(change: () -> Unit) =

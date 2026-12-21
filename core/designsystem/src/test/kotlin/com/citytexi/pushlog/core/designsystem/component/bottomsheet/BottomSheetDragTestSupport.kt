@@ -7,6 +7,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.height
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -22,6 +23,9 @@ private const val FLICK_PERIOD_MILLIS = 10L
 
 /** 시트의 위쪽 위치. 밀도 1에서만 px와 같다. 퇴장 중에는 의미 정보가 없어 쓸 수 없다. */
 internal fun ComposeTestRule.sheetTop(): Float = onNodeWithTag(DRAGGED_SHEET).getUnclippedBoundsInRoot().top.value
+
+/** 시트의 높이. [sheetTop]과 같은 단위다. */
+internal fun ComposeTestRule.sheetHeight(): Float = onNodeWithTag(DRAGGED_SHEET).getUnclippedBoundsInRoot().height.value
 
 /** 움직이지 않는 창 좌표로 누른다. 시트의 노드로 누르면 끄는 동안 좌표가 시트를 따라 움직인다. */
 internal fun ComposeTestRule.sheetWindow(): SemanticsNodeInteraction = onNode(isDialog())

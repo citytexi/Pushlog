@@ -80,6 +80,16 @@ class PushlogBottomSheetNestedDragTest {
     }
 
     @Test
+    fun bodyFlickDismissesByVelocity() {
+        setTallBody()
+        composeRule.flick(body, distance = 40f, velocity = 200f)
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        assertEquals(0f, moved)
+        composeRule.flick(body, distance = 40f, velocity = 600f)
+        assertEquals(listOf(PushlogDismissReason.DRAG), reasons)
+    }
+
+    @Test
     fun scrollingBodyKeepsSheetStill() {
         setTallBody()
         scrollBody(300f)
@@ -248,11 +258,7 @@ class PushlogBottomSheetNestedDragTest {
         }
         composeRule.dispatchSheetInsets()
         openTop = composeRule.sheetTop()
-        sheetHeight =
-            composeRule
-                .onNodeWithTag(DRAGGED_SHEET)
-                .getUnclippedBoundsInRoot()
-                .height.value
+        sheetHeight = composeRule.sheetHeight()
     }
 
     private companion object {
