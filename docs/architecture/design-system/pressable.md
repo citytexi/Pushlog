@@ -42,7 +42,7 @@ tags: [architecture, design-system]
 | `PushlogPressableSurface`의 `selectionMode` | `TOGGLE`은 toggleable, `SINGLE`은 selectable(`Role.RadioButton`) | 세그먼트 항목(`SINGLE`), `PushlogSelectBox`(`SINGLE`/`TOGGLE`) |
 | `PushlogPressableSurface`의 `pressedBorder` | 눌린 동안만 테두리를 그림 | 세그먼트 항목 |
 | `pushlogToggleablePressable`의 `role` | 토글 역할. 기본값 `Role.Checkbox`로 칩 동작 유지 | 지금 `role`을 넘기는 곳은 없다 |
-| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 겉면·손잡이 |
+| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 손잡이 |
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
 | `pushlogInputBlocker` | 막는 동안 영역 안의 포인터 입력을 모두 소비함. 자식이 받던 누름과 끌기도 취소됨. 키와 접근성 조작은 막지 않음 | `ModalLayer`(퇴장 중) |
 | `pushlogTouchObserver` | 첫 손가락이 닿고 마지막 손가락이 떨어진 것을 소비하지 않고 알림. 마우스는 세지 않음 | `PushlogBottomSheet` 겉면 |
