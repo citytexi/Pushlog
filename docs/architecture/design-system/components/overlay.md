@@ -8,7 +8,7 @@ verified: 2026-12-21
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, OverlayBody, scrollFog, PushlogBottomSheet, SheetDragState, SheetDragInput, SheetNestedScroll]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, PushlogBottomSheet, SheetDragState, SheetDragInput, SheetNestedScroll]
 tags: [architecture, design-system]
 ---
 
@@ -20,6 +20,7 @@ tags: [architecture, design-system]
 
 - 사용자의 닫기 요청은 모두 `ModalLayerState.request`를 거치고 한 프레임에 하나만 나간다. 호출하는 쪽이 `visible`을 바꿔도 레이어는 다음 조합에서야 안다. 그 사이에 온 뒤로 가기나 두 번째 탭까지 보내면 `onDismissRequest`가 두 번 불려, 그 안에서 화면을 하나 닫는 코드가 둘을 닫는다. 새 닫기 경로를 더할 때도 `onDismissRequest`를 직접 부르지 않는다.
 - `overlayPane`의 `onDismiss`는 안에서 이미 `request`를 거친다. 한 번 더 감싸면 안쪽 요청이 버려져 접근성 닫기가 아무 일도 하지 않는다.
+- Compose는 자식이 쓰지 않은 Esc와 뒤로 가기 키의 누름을 바깥 요소로 포커스를 옮기는 데 쓴다. `overlayPane`이 포커스를 받는 요소라 이 이동이 늘 성공하고, 누름을 보지 못한 `Dialog`는 뗌을 무시해 두 번 눌러야 닫힌다. `leaveCloseKeysToDialog`가 포커스 이동보다 먼저 누름을 받아 `Dialog`에 맡긴다. 뒤로 가기도 예측형 뒤로 가기를 쓰지 않는 버전에서는 키 이벤트로 와서 같은 문제가 있다. 요청은 누를 때가 아니라 뗄 때 나간다. 누를 때 닫으면 창이 사라진 뒤의 뗌이 아래 창으로 간다.
 - `PARENT_CLOSED`만 `request`를 거치지 않는다. 이것은 답을 기다리는 요청이 아니라 이미 정해진 일을 알리는 것이라 버려지면 안 된다. 같은 프레임의 다른 요청에 밀려 버려지면 자식의 `visible`이 `true`로 남고, 부모를 다시 열 때 자식도 함께 열린다.
 
 ## 퇴장과 겹침

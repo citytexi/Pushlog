@@ -120,7 +120,7 @@ private fun ModalWindow(
         OverlayWindowEffect(hostWindow)
         MotionEffect(state, visible, motion)
         CompositionLocalProvider(LocalModalLayer provides state, LocalDensity provides density) {
-            Box(Modifier.fillMaxSize().ignoreInputUnless(state.acceptsInput)) {
+            Box(Modifier.fillMaxSize().ignoreInputUnless(state.acceptsInput).leaveCloseKeysToDialog(LocalView.current)) {
                 val scrimColor = PushlogTheme.color.bg.overlay
                 Box(
                     Modifier
