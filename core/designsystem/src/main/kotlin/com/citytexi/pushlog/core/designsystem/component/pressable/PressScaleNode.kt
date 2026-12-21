@@ -30,6 +30,9 @@ internal class PressScaleNode(
     LayoutModifierNode,
     CompositionLocalConsumerModifierNode {
     private val shrink = Animatable(0f)
+
+    // launch한 애니메이션은 나중에 시작한다. Animatable.targetValue로 비교하면 바로 이어진 뗌을 놓쳐 눌린 모습으로 남는다.
+    private var requestedTarget = 0f
     private var pressed = false
     private var reduceMotion = false
     private var pressJob: Job? = null
@@ -45,6 +48,7 @@ internal class PressScaleNode(
         val reduceMotionFlow = ReduceMotion.flow(currentValueOf(LocalContext))
         reduceMotion = reduceMotionFlow.value
         pressed = false
+        requestedTarget = 0f
         if (shrink.value != 0f || shrink.targetValue != 0f) coroutineScope.launch { shrink.snapTo(0f) }
         pressJob = coroutineScope.launchPressTracking(interactionSource, ::onPressedChange)
         coroutineScope.launch {
@@ -79,7 +83,8 @@ internal class PressScaleNode(
     private fun animateToTarget() {
         val canShrink = enabled && !loading && !reduceMotion
         val target = if (canShrink && pressed) 1f else 0f
-        if (shrink.targetValue == target) return
+        if (requestedTarget == target) return
+        requestedTarget = target
         val motion = currentValueOf(LocalPushlogMotion)
         coroutineScope.launch {
             shrink.animateTo(target, tween(motion.duration.pressedScale, easing = motion.timingFunction.pressedScale))

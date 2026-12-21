@@ -26,11 +26,15 @@ internal class PressColorNode(
     CompositionLocalConsumerModifierNode {
     private var pressed = false
     private val background = Animatable(target())
+
+    // launch한 애니메이션은 나중에 시작한다. Animatable.targetValue로 비교하면 바로 이어진 뗌을 놓쳐 눌린 모습으로 남는다.
+    private var requestedTarget = target()
     private var pressJob: Job? = null
 
     override fun onAttach() {
         pressed = false
         val initial = target()
+        requestedTarget = initial
         if (background.value != initial || background.targetValue != initial) coroutineScope.launch { background.snapTo(initial) }
         pressJob = coroutineScope.launchPressTracking(interactionSource, ::onPressedChange)
     }
@@ -64,7 +68,8 @@ internal class PressColorNode(
 
     private fun animateToTarget() {
         val target = target()
-        if (background.targetValue == target) return
+        if (requestedTarget == target) return
+        requestedTarget = target
         val motion = currentValueOf(LocalPushlogMotion)
         coroutineScope.launch {
             background.animateTo(target, tween(motion.duration.colorTransition, easing = motion.timingFunction.easing))
