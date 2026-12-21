@@ -56,6 +56,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -121,7 +122,6 @@ class PushlogBottomSheetTest {
 
     @Test
     fun missingTitleAndDescriptionThrows() {
-        visible = false
         assertThrows(IllegalArgumentException::class.java) {
             composeRule.setContent { PushlogBottomSheet(visible, { reasons += it }) {} }
         }
@@ -129,10 +129,63 @@ class PushlogBottomSheetTest {
 
     @Test
     fun descriptionWithoutTitleThrows() {
-        visible = false
         assertThrows(IllegalArgumentException::class.java) {
             composeRule.setContent { PushlogBottomSheet(visible, { reasons += it }, description = "설명", contentDescription = "이름") {} }
         }
+    }
+
+    @Test
+    fun closedSheetNeedsNoTitle() {
+        visible = false
+        composeRule.setContent { PushlogBottomSheet(visible, { reasons += it }, description = "설명") {} }
+        assertNull(ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun titleFromSelectionClearedInOnExited() {
+        var item by mutableStateOf<String?>(null)
+        visible = false
+        composeRule.setContent {
+            PushlogBottomSheet(visible, { visible = false }, Modifier.testTag(SHEET), title = item, onExited = { item = null }) {}
+        }
+        listOf("첫째", "둘째").forEach {
+            item = it
+            visible = true
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(SHEET).assert(hasPaneTitle(it))
+            composeRule.pressBack()
+            assertFalse(latestDialog().isShowing)
+            assertNull(item)
+        }
+    }
+
+    @Test
+    fun titleClearedTogetherWithVisible() {
+        var item by mutableStateOf<String?>(TITLE)
+        var exits = 0
+        composeRule.setContent {
+            PushlogBottomSheet(item != null, { item = null }, Modifier.testTag(SHEET), title = item, onExited = { exits++ }) {}
+        }
+        composeRule.onNodeWithTag(SHEET).assert(hasPaneTitle(TITLE))
+        composeRule.pressBack()
+        assertFalse(latestDialog().isShowing)
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun paneTitleKeepsLastShownNameDuringExit() {
+        var name by mutableStateOf<String?>("첫째")
+        var shown by mutableStateOf(true)
+        val names = mutableListOf<String>()
+        composeRule.setContent { names += sheetPaneTitle(shown, name) }
+        name = "둘째"
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread {
+            name = null
+            shown = false
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf("첫째", "둘째", "둘째"), names)
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +27,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * 퇴장 모션 중에도 내용은 조합된다. 보여 주던 내용은 [visible]과 함께 비우지 말고 [onExited]에서 비운다.
  * [onExited]는 창이 사라진 뒤 한 번 불린다. 호출하는 화면이 조합에서 빠져 창이 사라지면 불리지 않는다.
  *
- * [title]이나 [contentDescription] 중 하나는 있어야 하고, [description]은 [title]과 함께만 쓴다. 어기면 예외를 던진다.
+ * [title]이나 [contentDescription] 중 하나는 있어야 하고, [description]은 [title]과 함께만 쓴다. [visible]이 `true`일 때만 확인하고 어기면 예외를 던진다.
  * [title]이 없으면 헤더를 그리지 않고 손잡이와 닫기 버튼이 내용 위에 겹친다. 겹치지 않게 하려면 [bodyPadding]으로 비운다.
  *
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. 시트는 스크롤을 붙이지 않는다.
@@ -54,8 +55,8 @@ fun PushlogBottomSheet(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val paneTitle = requireNotNull(title ?: contentDescription) { "title or contentDescription is required" }
-    require(description == null || title != null) { "description requires title" }
+    require(!visible || description == null || title != null) { "description requires title" }
+    val paneTitle = sheetPaneTitle(visible, title ?: contentDescription)
     val motion = sheetMotion()
     // 끌기 상태는 창 안에서 만들고 scrim은 창과 함께 그려진다. 여기서는 잇기만 하고 그리기에서만 읽는다.
     var drag by remember { mutableStateOf<SheetDragState?>(null) }
@@ -86,6 +87,19 @@ fun PushlogBottomSheet(
             modifier = modifier,
         )
     }
+}
+
+/** 닫혀 있거나 퇴장 중이면 [name]이 이미 비었을 수 있어 마지막으로 보여 준 이름을 돌려준다. 연 적이 없으면 빈 문자열이다. */
+@Composable
+internal fun sheetPaneTitle(
+    visible: Boolean,
+    name: String?,
+): String {
+    var lastShown by remember { mutableStateOf("") }
+    if (!visible) return lastShown
+    val current = requireNotNull(name) { "title or contentDescription is required" }
+    SideEffect { lastShown = current }
+    return current
 }
 
 @Composable
