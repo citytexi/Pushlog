@@ -30,6 +30,9 @@ internal class SheetDragState(
 
     private val isMeasured: Boolean get() = !anchored.offset.isNaN()
 
+    /** [settle]이나 [reset]이 아직 끝나지 않았으면 true. */
+    val isSettling: Boolean get() = settling?.isActive == true
+
     /** 아래가 +이고 0은 다 펼친 자리. 재기 전에는 0이다. 매 프레임 바뀌므로 배치·그리기에서만 읽는다. */
     val offset: Float get() = anchored.offset.let { if (it.isNaN()) 0f else it }
 
