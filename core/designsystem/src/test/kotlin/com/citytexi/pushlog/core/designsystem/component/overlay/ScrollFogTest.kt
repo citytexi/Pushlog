@@ -72,9 +72,9 @@ class ScrollFogTest {
         return state
     }
 
-    // 기대 알파는 SEED gradient.yaml의 fade-mask 정지점(위치 -> 마스크 알파)에서 직접 옮긴 값이다. 띠가 클수록 위치가 정확해 100dp로 잰다.
     @Test
     fun fogMatchesSeedFadeMaskInsideBand() {
+        // 기대 알파는 SEED gradient.yaml의 fade-mask 정지점(위치 -> 마스크 알파)에서 직접 옮긴 값이다. 띠가 클수록 위치가 정확해 100dp로 잰다.
         show(contentHeight = OVERFLOW_HEIGHT, fogHeight = BAND_HEIGHT)
         val image = composeRule.bodyImage(BODY)
         // 픽셀 중심이 정지점에서 0.5dp 안쪽이라 위치가 .005 어긋난다. 허용 오차 안이다.
