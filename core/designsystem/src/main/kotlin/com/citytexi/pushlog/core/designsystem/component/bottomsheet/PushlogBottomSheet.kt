@@ -5,6 +5,11 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayer
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalMotion
@@ -26,6 +31,9 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  *
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. 시트는 스크롤을 붙이지 않는다.
  * 키보드와 내비게이션 바만큼의 아래 여백은 시트가 준다.
+ *
+ * 시트 어디서나 아래로 끌어 닫는다. 본문은 맨 위에 있을 때만 시트를 움직인다.
+ * 폼이나 결제처럼 실수로 닫히면 안 되는 시트는 [dismissOnDrag]를 끈다. 뒤로 가기는 여전히 요청을 보낸다.
  */
 @Composable
 fun PushlogBottomSheet(
@@ -39,6 +47,7 @@ fun PushlogBottomSheet(
     showHandle: Boolean = false,
     showCloseButton: Boolean = true,
     dismissOnOutsideTap: Boolean = true,
+    dismissOnDrag: Boolean = true,
     bodyPadding: PaddingValues = PushlogBottomSheetDefaults.BodyPadding,
     bodyScrollableState: ScrollableState? = null,
     onExited: (() -> Unit)? = null,
@@ -47,15 +56,26 @@ fun PushlogBottomSheet(
 ) {
     val paneTitle = requireNotNull(title ?: contentDescription) { "title or contentDescription is required" }
     require(description == null || title != null) { "description requires title" }
+    val motion = sheetMotion()
+    // 끌기 상태는 창 안에서 만들고 scrim은 창과 함께 그려진다. 여기서는 잇기만 하고 그리기에서만 읽는다.
+    var drag by remember { mutableStateOf<SheetDragState?>(null) }
     ModalLayer(
         visible = visible,
         onDismissRequest = onDismissRequest,
-        motion = sheetMotion(),
+        motion = motion,
         dismissOnOutsideTap = dismissOnOutsideTap,
         onExited = onExited,
+        scrimFade = { 1f - (drag?.dragFraction ?: 0f) },
     ) { state ->
+        val dragInput =
+            rememberSheetDragInput(state, dismissOnDrag, motion.contentEnter) { onDismissRequest(PushlogDismissReason.DRAG) }
+        DisposableEffect(dragInput) {
+            drag = dragInput.drag
+            onDispose { drag = null }
+        }
         BottomSheetSurface(
             state = state,
+            dragInput = dragInput,
             paneTitle = paneTitle,
             onClose = { onDismissRequest(PushlogDismissReason.CLOSE_BUTTON) },
             showHandle = showHandle,

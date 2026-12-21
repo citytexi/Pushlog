@@ -52,7 +52,7 @@ fun PushlogBottomSheetPreviewContent() {
         ScrollingSheets()
         ControlsSheet()
         NestedSheet()
-        RejectingSheet()
+        GuardedSheets()
     }
 }
 
@@ -142,11 +142,16 @@ private fun NestedSheet() {
 }
 
 @Composable
-private fun RejectingSheet() {
+private fun GuardedSheets() {
     var lastReason by remember { mutableStateOf<PushlogDismissReason?>(null) }
     SheetDemo("Rejects dismiss") { visible, close ->
         PushlogBottomSheet(visible, { lastReason = it }, title = "Unsaved changes", footer = { SheetButton("Discard", close) }) {
             SheetText("Last request: ${lastReason ?: "none"}")
+        }
+    }
+    SheetDemo("Drag disabled") { visible, close ->
+        PushlogBottomSheet(visible, { close() }, title = "Payment", dismissOnDrag = false) {
+            SheetText("Dragging does not move this sheet. Back, a tap outside and the close button still close it.")
         }
     }
 }

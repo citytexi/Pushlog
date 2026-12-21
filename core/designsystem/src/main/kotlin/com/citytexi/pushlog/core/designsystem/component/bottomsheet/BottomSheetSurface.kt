@@ -38,12 +38,13 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 private val MaxWidth = 480.dp
 
 /**
- * 창 아래쪽 가운데에 놓이는 시트의 겉면. [state]의 진행값만큼 아래로 내려가 있다.
+ * 창 아래쪽 가운데에 놓이는 시트의 겉면. 끌린 거리와 [state]의 진행값만큼 아래로 내려가 있다.
  * [onClose]는 닫기 버튼과 접근성 닫기 동작이 부른다. 한 번에 하나만 가도록 [ModalLayerState.request]를 거친다.
  */
 @Composable
 internal fun BottomSheetSurface(
     state: ModalLayerState,
+    dragInput: SheetDragInput,
     paneTitle: String,
     onClose: () -> Unit,
     showHandle: Boolean,
@@ -52,13 +53,16 @@ internal fun BottomSheetSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val radius = PushlogTheme.radius.r6
+    val drag = dragInput.drag
     val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
     Box(
         Modifier
-            .sheetPlacement(safeArea = WindowInsets.safeDrawing, ime = WindowInsets.ime)
+            .sheetPlacement(safeArea = WindowInsets.safeDrawing, ime = WindowInsets.ime, onMeasured = drag::onMeasured)
             // 좌우와 위쪽은 이미 피했다. 내용이 안전 영역 여백을 스스로 줘도 두 번 들어가지 않게 한다.
             .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-            .graphicsLayer { translationY = (1f - state.progress) * size.height }
+            // 아래 층은 끄는 동안 움직인다. 그 안에 달면 손가락 좌표가 시트를 따라 움직인다.
+            .then(dragInput.surfaceModifier())
+            .graphicsLayer { translationY = drag.offset + (1f - state.progress) * (size.height - drag.offset) }
             .then(modifier)
             .overlayPane(state, paneTitle, onClose)
             // 빈 곳을 누른 탭이 뒤의 scrim으로 새면 시트가 닫힌다.
@@ -76,7 +80,11 @@ internal fun BottomSheetSurface(
             content = content,
         )
         if (showHandle) {
-            BottomSheetHandle(onDismiss = { state.request(onClose) }, modifier = Modifier.align(Alignment.TopCenter))
+            BottomSheetHandle(
+                onDismiss = { state.request(onClose) },
+                dragModifier = dragInput.dragModifier(),
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
         if (showCloseButton) {
             BottomSheetCloseButton(
@@ -119,17 +127,21 @@ internal fun BottomSheetFooter(content: @Composable ColumnScope.() -> Unit) {
 /**
  * 창 전체를 차지하고 시트를 아래쪽에, 좌우는 [safeArea] 안에서 가운데에 놓는다.
  * 창이 뜬 첫 조합에서는 inset이 모두 0이라 배치 단계에서 읽는다.
+ * [onMeasured]에는 시트의 높이와 그 가운데 키보드에 가리지 않은 높이를 넘긴다.
  */
 private fun Modifier.sheetPlacement(
     safeArea: WindowInsets,
     ime: WindowInsets,
+    onMeasured: (height: Float, visibleHeight: Float) -> Unit,
 ): Modifier =
     layout { measurable, constraints ->
         val left = safeArea.getLeft(this, layoutDirection)
         val safeWidth = (constraints.maxWidth - left - safeArea.getRight(this, layoutDirection)).coerceAtLeast(0)
         val width = minOf(MaxWidth.roundToPx(), safeWidth)
-        val maxHeight = sheetMaxHeight(constraints.maxHeight, safeArea.getTop(this), ime.getBottom(this)).coerceAtLeast(0)
+        val imeBottom = ime.getBottom(this)
+        val maxHeight = sheetMaxHeight(constraints.maxHeight, safeArea.getTop(this), imeBottom).coerceAtLeast(0)
         val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = maxHeight))
+        onMeasured(placeable.height.toFloat(), (placeable.height - imeBottom).coerceAtLeast(0).toFloat())
         layout(constraints.maxWidth, constraints.maxHeight) {
             placeable.place(left + (safeWidth - width) / 2, constraints.maxHeight - placeable.height)
         }

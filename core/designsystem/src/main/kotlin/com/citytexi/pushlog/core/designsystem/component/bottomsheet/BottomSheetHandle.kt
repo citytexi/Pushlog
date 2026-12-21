@@ -30,11 +30,13 @@ private val TouchSize = 44.dp
 
 /**
  * 시트 위쪽의 손잡이. 시트 위쪽 가운데에 놓으면 막대가 제자리에 오고, 막대를 가운데에 둔 터치 영역은 시트 위로 나간다.
+ * 시트 위로 나간 곳에서도 끌 수 있게 [dragModifier]를 터치 영역에 단다.
  * 탭에는 반응하지 않고 [onDismiss]는 접근성 닫기 동작이 부른다. 이름이 없으면 스크린 리더가 그 동작을 가진 노드를 읽지 못한다.
  */
 @Composable
 internal fun BottomSheetHandle(
     onDismiss: () -> Boolean,
+    dragModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
     val dimension = PushlogTheme.dimension
@@ -50,7 +52,8 @@ internal fun BottomSheetHandle(
                 // 내용 위에 그려지지만 먼저 읽힌다.
                 traversalIndex = -1f
                 dismiss(action = onDismiss)
-            }.pushlogTapPositionArea(enabled = true, onPress = { showPressOn(source, it) }, onTap = {}),
+            }.then(dragModifier)
+            .pushlogTapPositionArea(enabled = true, onPress = { showPressOn(source, it) }, onTap = {}),
         contentAlignment = Alignment.Center,
     ) {
         Box(

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
-import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -356,24 +355,6 @@ class PushlogBottomSheetLayoutTest {
     private fun window(): DpRect = composeRule.onNode(isDialog()).getUnclippedBoundsInRoot()
 
     private fun windowPixels(): PixelMap = composeRule.onNode(isDialog()).captureToImage().toPixelMap()
-
-    @OptIn(InternalComposeTracingApi::class)
-    private class CountingTracer : CompositionTracer {
-        var compositions = 0
-
-        override fun isTraceInProgress(): Boolean = true
-
-        override fun traceEventStart(
-            key: Int,
-            dirty1: Int,
-            dirty2: Int,
-            info: String,
-        ) {
-            if (info.contains("core.designsystem")) compositions++
-        }
-
-        override fun traceEventEnd() = Unit
-    }
 
     private companion object {
         const val SHEET = "sheet"

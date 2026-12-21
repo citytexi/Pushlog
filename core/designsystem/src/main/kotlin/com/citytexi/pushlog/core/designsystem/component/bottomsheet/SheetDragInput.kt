@@ -1,0 +1,91 @@
+package com.citytexi.pushlog.core.designsystem.component.bottomsheet
+
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.foundation.gestures.DraggableState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
+import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTouchObserver
+import kotlinx.coroutines.CoroutineScope
+
+// SEED headless drawer의 닫힘 속도 0.4px/ms. 1초에 가는 거리로 적었다.
+private val CloseVelocity = 400.dp
+
+/**
+ * 시트를 끄는 입력(시트 겉면, 손잡이, 본문 스크롤)을 [drag] 하나에 잇는다. 놓은 뒤의 판단도 셋이 같다.
+ * 닫히는 중([isVisible]이 false)에는 어느 입력도 시트를 움직이지 않는다.
+ */
+@Stable
+internal class SheetDragInput(
+    val drag: SheetDragState,
+    private val isVisible: () -> Boolean,
+    private val isEnabled: () -> Boolean,
+    private val settle: suspend (velocity: Float) -> Unit,
+    private val returnToOpen: suspend () -> Unit,
+) {
+    private val bodyScroll = SheetNestedScroll(drag, { isEnabled() && isVisible() }, isVisible, settle, returnToOpen)
+    private val draggableState = DraggableState { delta -> if (isVisible()) drag.dragBy(delta) }
+
+    // 끄는 도중 끌기가 꺼져도 속도 0으로 불린다. 그때는 거리로 닫지 않고 되돌린다.
+    private val onDragStopped: suspend CoroutineScope.(Float) -> Unit = { velocity ->
+        if (isEnabled()) settle(velocity) else returnToOpen()
+    }
+
+    /** 움직이는 층 바깥에 단다. 끌기가 꺼져도 떼지 않아야 끄는 도중 꺼졌을 때 시트가 중간에 남지 않는다. */
+    fun surfaceModifier(): Modifier =
+        Modifier
+            .pushlogTouchObserver(bodyScroll::onTouchStart, bodyScroll::onTouchEnd)
+            .nestedScroll(bodyScroll)
+            .then(dragModifier())
+
+    /** 시트 밖으로 나간 자식에 닿은 입력은 [surfaceModifier]까지 오지 않는다. 그런 자식에 따로 단다. */
+    fun dragModifier(): Modifier =
+        Modifier.draggable(draggableState, Orientation.Vertical, enabled = isEnabled(), onDragStopped = onDragStopped)
+}
+
+/**
+ * [ModalLayerState]의 창 안에서 부른다. 끌기 상태가 창과 함께 사라져 다시 연 시트는 늘 펼친 자리에서 시작한다.
+ * 퇴장 중 다시 열리면 [returnSpec]으로 끌린 거리를 되돌린다.
+ */
+@Composable
+internal fun rememberSheetDragInput(
+    layer: ModalLayerState,
+    enabled: Boolean,
+    returnSpec: AnimationSpec<Float>,
+    onDismiss: () -> Unit,
+): SheetDragInput {
+    val scope = rememberCoroutineScope()
+    val closeVelocity by rememberUpdatedState(with(LocalDensity.current) { CloseVelocity.toPx() })
+    val currentEnabled by rememberUpdatedState(enabled)
+    val currentSpec by rememberUpdatedState(returnSpec)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val input =
+        remember(layer) {
+            val drag = SheetDragState(scope)
+            // visible이 아니라 레이어에 묻는다. 부모가 닫혀 함께 닫히는 시트는 visible이 true로 남는다.
+            val isVisible = { layer.acceptsInput }
+            SheetDragInput(
+                drag = drag,
+                isVisible = isVisible,
+                isEnabled = { currentEnabled },
+                settle = { velocity ->
+                    drag.settle(velocity, closeVelocity, currentSpec, isVisible) { layer.request { currentOnDismiss() } }
+                },
+                returnToOpen = { drag.reset(currentSpec, isVisible) },
+            )
+        }
+    val isOpen = layer.acceptsInput
+    LaunchedEffect(input, isOpen) { if (isOpen) input.drag.reset(currentSpec) { layer.acceptsInput } }
+    return input
+}
