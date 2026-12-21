@@ -36,11 +36,13 @@ gh pr checks <PR> --watch
 머지 방식은 `git-flow`의 `Branch table`을 따른다.
 
 ```bash
-gh pr merge <PR> --squash --body-file <msg.txt>   # <type>/* 작업 브랜치
-gh pr merge <PR> --merge                          # release/*, hotfix/*, chore/back-merge-*
+# <type>/* 작업 브랜치
+gh pr merge <PR> --squash --subject "<type>: 한국어 설명 (#<PR>)" --body-file <msg.txt>
+# release/*, hotfix/*, chore/back-merge-*
+gh pr merge <PR> --merge
 ```
 
-작업 PR은 커밋 본문을 `<msg.txt>`(스크래치 파일)에 써서 넘긴다. 넘기지 않으면 저장소 설정이 작업 커밋 메시지를 모두 이어 붙여 PR 단위의 의도가 묻힌다.
+작업 PR은 커밋 본문을 `<msg.txt>`(저장소 밖 스크래치 파일)에 써서 넘긴다. 넘기지 않으면 저장소 설정이 작업 커밋 메시지를 모두 이어 붙여 PR 단위의 의도가 묻힌다.
 
 ```
 의도: <PR 본문 Summary의 의도>
@@ -48,13 +50,15 @@ gh pr merge <PR> --merge                          # release/*, hotfix/*, chore/b
 버린 안: <있을 때만>
 
 Closes #<N>
+
 Co-authored-by: <이름> <메일>
 ```
 
-- 세 줄은 PR 본문 `Summary`에서 그대로 옮긴다. 형식은 `git-flow`의 `Commit message` 절을 따른다.
-- PR 본문에 `의도:`가 없으면 작업 커밋의 `의도:`에서 정리하고, 거기에도 없으면 머지 전에 사용자에게 묻는다. 지어내지 않는다.
+- 제목은 `--subject`로 직접 준다. 주지 않으면 커밋이 둘 이상인 PR은 영어 PR 제목이 커밋 제목이 된다. 릴리스 PR 목록이 커밋 제목을 쓰므로 `(#<PR>)`도 적는다.
+- 세 줄은 PR 본문 `Summary`에서 그대로 옮긴다. 빈 `배경:`, `버린 안:` 줄은 옮기지 않는다. 형식은 `git-flow`의 `Commit message` 절을 따른다.
+- PR 본문의 `의도:`가 없거나 비어 있으면 작업 커밋의 `의도:`에서 정리하고, 거기에도 없으면 머지 전에 사용자에게 묻는다. 지어내지 않는다.
 - `Closes`·`Refs` 줄은 PR 본문의 `Related Issue`에서 옮긴다.
-- `Co-authored-by` 줄은 작업 커밋에 있는 것을 중복 없이 옮긴다: `git fetch origin && git log origin/<base>..origin/<head> --format='%(trailers:key=Co-authored-by)' | sort -u`. 본문을 직접 넘기면 자동으로 붙는다는 보장이 없다.
+- `Co-authored-by` 줄은 작업 커밋에 있는 것을 중복 없이 옮긴다: `git fetch origin && git log origin/<base>..origin/<head> --format='%(trailers:key=Co-authored-by)' | sort -u`. 본문을 직접 넘기면 자동으로 붙는다는 보장이 없다. 빈 줄로 띄운 마지막 문단에 둔다. `Closes` 줄과 붙으면 git이 trailer로 읽지 못한다.
 - `--delete-branch`는 붙이지 않는다. 원격 head 브랜치는 저장소 설정이 지운다.
 - `--admin`으로 보호 규칙을 넘지 않는다.
 - release·hotfix면 머지 뒤 `git-flow`의 `Release`·`Hotfix` 절로 돌아가 태그와 백머지를 끝낸 다음 3단계로 온다.
@@ -208,7 +212,7 @@ gh issue create -R citytexi/Pushlog --label "기능" --title "[Feature]: <PR들>
 |---|---|
 | CI가 끝나기 전에 머지 | `gh pr checks --watch`가 끝나고 모두 통과한 뒤 머지한다. |
 | 작업 PR을 `--merge`로, release PR을 `--squash`로 머지 | `git-flow` `Branch table`의 머지 방식을 따른다. |
-| `--body-file` 없이 squash 머지 | 작업 커밋 메시지가 그대로 이어 붙는다. PR 본문의 `의도:`, `배경:`, `버린 안:`을 넘긴다. |
+| `--subject`나 `--body-file` 없이 squash 머지 | 영어 PR 제목이 커밋 제목이 되거나 작업 커밋 메시지가 그대로 이어 붙는다. 한국어 제목과 PR 본문의 `의도:`, `배경:`, `버린 안:`을 넘긴다. |
 | 상위·선행 관계를 본문 텍스트에서만 찾음 | GitHub 링크(`parent`, `blocking`)를 먼저 본다. 텍스트는 링크가 없는 기존 이슈용이다. |
 | 상위 이슈 코멘트를 "링크가 진행도를 보여 준다"며 건너뜀 | 진행도 막대는 완료 조건을 보여 주지 않는다. 형식 B를 단다. |
 | 남겨 둔 지적을 PR 본문에만 둠 | PR은 닫히면 다시 읽히지 않는다. 형식 D로 이슈에 남긴다. |

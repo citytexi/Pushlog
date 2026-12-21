@@ -66,7 +66,7 @@ git add <files>
 git commit -F <msg.txt>    # 제목, 빈 줄, 의도: 줄
 ```
 
-커밋 메시지는 아래 `Message format`을 따른다.
+커밋 메시지는 아래 `Message format`을 따른다. `<msg.txt>`는 저장소 밖 스크래치 파일에 쓴다. 저장소 안에 두면 커밋에 섞이거나 다음 작업의 `git status` 확인에 걸린다.
 
 ### 4. Push and PR (when asked)
 
@@ -122,6 +122,8 @@ git push -u origin release/<versionName>
 gh pr create --base main --title "release: <versionName>" --body-file <pr.md>   # Summary에 PR 목록, Closes #<배포 이슈>
 ```
 
+release PR은 템플릿의 `의도:`, `배경:`, `버린 안:` 줄을 지운다. 변경마다의 의도는 각 작업 PR의 squash 커밋에 있다.
+
 `main`으로 PR **하나만** 연다. 같은 브랜치로 `develop` PR을 동시에 열지 않는다. 첫 PR이 머지되면 브랜치가 자동 삭제되어 두 번째 PR이 깨진다.
 
 ### 5. Merge, tag, back-merge (when asked to merge)
@@ -145,12 +147,13 @@ git fetch origin
 git switch -c hotfix/<versionName> origin/main
 # 수정, 회귀 테스트, 버전 올리기
 ./gradlew verifyStarter
+git add <files>
 git commit -F <msg.txt>    # fix: <무엇을 고쳤는지>, 빈 줄, 의도: 줄
 git push -u origin hotfix/<versionName>
 gh pr create --base main --title "hotfix: <versionName> <무엇을 고쳤는지>" --body-file <pr.md>
 ```
 
-이슈는 `create-issue` 스킬로 `Bug.yml`을 골라 만든다. 머지 뒤 태그 `<versionName>`을 단다. 명령은 릴리스와 같다. 그 다음 백머지를 한다.
+이슈는 `create-issue` 스킬로 `Bug.yml`을 골라 만든다. PR의 `Summary`에는 작업 PR처럼 `의도:`를 쓴다. 머지 뒤 태그 `<versionName>`을 단다. 명령은 릴리스와 같다. 그 다음 백머지를 한다.
 
 "급해"도 `verifyStarter`와 PR은 생략하지 않는다.
 
