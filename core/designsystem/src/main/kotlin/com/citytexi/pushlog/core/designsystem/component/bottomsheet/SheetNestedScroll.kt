@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.launch
 
 /**
  * 본문 스크롤과 시트 끌기를 잇는다. 본문을 한 번이라도 스크롤한 터치는 맨 위에 닿아도 시트를 내리지 않는다.
@@ -13,10 +14,12 @@ import androidx.compose.ui.unit.Velocity
  * 끝을 알리지 않는 것도 있어, 시트를 움직이면 중간에 남는다. 그래서 [onTouchStart]와 [onTouchEnd]를 반드시 불러야 한다.
  *
  * [settle]은 놓은 위치와 속도로 닫을지 정하고, [returnToOpen]은 닫기를 요청하지 않고 열림 자리로 돌린다.
+ * [isVisible]이 false면 시트가 닫히는 중이라 둘 다 부르지 않는다.
  */
 internal class SheetNestedScroll(
     private val drag: SheetDragState,
     private val enabled: () -> Boolean,
+    private val isVisible: () -> Boolean,
     private val settle: suspend (velocity: Float) -> Unit,
     private val returnToOpen: suspend () -> Unit,
 ) : NestedScrollConnection {
@@ -36,19 +39,20 @@ internal class SheetNestedScroll(
     }
 
     /**
-     * 마지막 손가락이 떨어지거나 터치가 취소되면 부른다. 새 터치가 시작돼도 이 호출을 취소할 필요는 없다.
+     * 마지막 손가락이 떨어지거나 터치가 취소되면 부른다.
      *
      * 자식 스크롤은 이 신호보다 늦게 마지막 이동과 [onPreFling]을 보낸다. 두 프레임을 기다려 그때까지는 터치 중으로 본다.
      * 끌던 본문이 사라지면 [onPreFling]이 오지 않는다. 그때 시트가 중간에 남지 않게 여기서 놓는다.
      */
-    suspend fun onTouchEnd() {
+    fun onTouchEnd() {
+        // 코루틴 안에서 읽으면 그 전에 시작한 다음 터치를 끝난 터치로 본다.
         val endedTouch = touchCount
-        try {
+        drag.scope.launch {
             repeat(2) { withFrameNanos {} }
-        } finally {
-            if (touchCount == endedTouch) isTouchActive = false
+            if (touchCount != endedTouch) return@launch
+            isTouchActive = false
+            if (!isReleased) release(velocity = 0f)
         }
-        if (touchCount == endedTouch && !isReleased) release(velocity = 0f)
     }
 
     override fun onPreScroll(
@@ -70,7 +74,7 @@ internal class SheetNestedScroll(
         return if (lowersSheet && enabled()) moveSheet(available.y) else Offset.Zero
     }
 
-    /** 취소된 끌기도 속도 0으로 여기에 온다. 끄는 도중 [enabled]가 꺼졌어도 시트가 중간에 남지 않게 놓는다. */
+    /** 취소된 끌기도 속도 0으로 여기에 온다. 끄는 도중 [enabled]가 꺼졌으면 닫기를 요청하지 않고 되돌린다. */
     override suspend fun onPreFling(available: Velocity): Velocity = if (isTouchActive && release(available.y)) available else Velocity.Zero
 
     private fun isFinger(source: NestedScrollSource): Boolean = isTouchActive && source == NestedScrollSource.UserInput
@@ -84,8 +88,12 @@ internal class SheetNestedScroll(
     private suspend fun release(velocity: Float): Boolean {
         if (drag.offset <= 0f || drag.isSettling) return false
         isReleased = true
-        // 본문을 스크롤한 터치는 시트를 내리지 못한다. 남은 거리는 앞선 터치의 복귀가 멈춘 것이라 닫기로 보지 않는다.
-        if (bodyScrolled) returnToOpen() else settle(velocity)
+        when {
+            !isVisible() -> Unit
+            // 본문을 스크롤한 터치는 시트를 내리지 못한다. 남은 거리는 앞선 터치의 복귀가 멈춘 것이라 닫기로 보지 않는다.
+            bodyScrolled || !enabled() -> returnToOpen()
+            else -> settle(velocity)
+        }
         return true
     }
 }

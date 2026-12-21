@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,7 +28,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTouchObserver
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,20 +42,12 @@ class SheetNestedScrollGestureTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val drag = SheetDragState().apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
+    private lateinit var drag: SheetDragState
     private val scrollState = ScrollState(0)
     private val settled = mutableListOf<Float>()
     private var showBody by mutableStateOf(true)
-    private val connection =
-        SheetNestedScroll(
-            drag,
-            enabled = { true },
-            settle = { velocity ->
-                settled += velocity
-                drag.settle(velocity, 400f, tween(100), isVisible = { true }, requestDismiss = {})
-            },
-            returnToOpen = { drag.reset(tween(100)) },
-        )
+    private var dismissOnDrag by mutableStateOf(true)
+    private var onDismissRequest = {}
 
     @Test
     fun normalReleaseSettlesOnceWithItsVelocity() {
@@ -113,6 +106,18 @@ class SheetNestedScrollGestureTest {
         assertEquals(0f, drag.offset)
     }
 
+    // 끌어 닫기를 거부하면서 끌기를 끄는 화면. settle을 부른 fling의 코루틴이 nestedScroll과 함께 사라진다.
+    @Test
+    fun rejectingAndDisablingDragReturnsSheet() {
+        onDismissRequest = { dismissOnDrag = false }
+        setSheet()
+        sheet().performTouchInput { swipeDown(startY = 10f, endY = 110f, durationMillis = 100) }
+        composeRule.waitForIdle()
+
+        assertEquals(false, dismissOnDrag)
+        assertEquals(0f, drag.offset)
+    }
+
     private fun sheet() = composeRule.onNodeWithTag(SHEET)
 
     private fun dragDownWithoutRelease() {
@@ -126,14 +131,13 @@ class SheetNestedScrollGestureTest {
     private fun setSheet() {
         composeRule.setContent {
             val scope = rememberCoroutineScope()
+            val connection = remember { sheetConnection(scope) }
             Box(
                 Modifier
                     .size(200.dp)
                     .testTag(SHEET)
-                    .pushlogTouchObserver(
-                        onTouchStart = connection::onTouchStart,
-                        onTouchEnd = { scope.launch { connection.onTouchEnd() } },
-                    ).nestedScroll(connection),
+                    .pushlogTouchObserver(connection::onTouchStart, connection::onTouchEnd)
+                    .then(if (dismissOnDrag) Modifier.nestedScroll(connection) else Modifier),
             ) {
                 if (showBody) {
                     Box(Modifier.verticalScroll(scrollState)) {
@@ -148,6 +152,20 @@ class SheetNestedScrollGestureTest {
                 }
             }
         }
+    }
+
+    private fun sheetConnection(scope: CoroutineScope): SheetNestedScroll {
+        drag = SheetDragState(scope).apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
+        return SheetNestedScroll(
+            drag,
+            enabled = { dismissOnDrag },
+            isVisible = { true },
+            settle = { velocity ->
+                settled += velocity
+                drag.settle(velocity, 400f, tween(100), isVisible = { true }, requestDismiss = { onDismissRequest() })
+            },
+            returnToOpen = { drag.reset(tween(100)) },
+        )
     }
 
     private companion object {

@@ -5,9 +5,12 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -24,15 +27,17 @@ private const val ENOUGH_FRAMES = 20
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SheetDragStateTest {
+    private val testScope = TestScope()
     private val clock = BroadcastFrameClock()
+    private val sheetScope = testScope.backgroundScope + clock
     private var frameTime = 0L
     private var visible = true
     private var requests = 0
 
     @Test
     fun beforeMeasureNothingMoves() =
-        runTest {
-            val state = SheetDragState()
+        testScope.runTest {
+            val state = SheetDragState(sheetScope)
 
             assertEquals(0f, state.dragBy(50f))
             settle(state)
@@ -56,7 +61,7 @@ class SheetDragStateTest {
 
     @Test
     fun dragFractionIsMeasuredAgainstVisibleHeight() {
-        val state = SheetDragState()
+        val state = SheetDragState(sheetScope)
         state.onMeasured(height = HEIGHT, visibleHeight = 800f)
 
         state.dragBy(200f)
@@ -68,7 +73,7 @@ class SheetDragStateTest {
     // requestDismiss가 아무 일도 하지 않는다. 요청이 버려졌을 때도 같은 길이다.
     @Test
     fun rejectedSettleReturnsToOpen() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(600f)
             settle(state)
@@ -80,7 +85,7 @@ class SheetDragStateTest {
 
     @Test
     fun acceptedSettleStaysWhereReleased() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(600f)
             settle(state)
@@ -95,7 +100,7 @@ class SheetDragStateTest {
 
     @Test
     fun smallDragReturnsWithoutRequest() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(100f)
             settle(state)
@@ -107,7 +112,7 @@ class SheetDragStateTest {
 
     @Test
     fun settleWhileClosingDoesNothing() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(100f)
             visible = false
@@ -125,7 +130,7 @@ class SheetDragStateTest {
 
     @Test
     fun dragDuringReturnTakesOver() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(200f)
             val settling = settle(state)
@@ -146,7 +151,7 @@ class SheetDragStateTest {
 
     @Test
     fun dragWhileWaitingForAnswerTakesOver() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(600f)
             settle(state)
@@ -157,27 +162,62 @@ class SheetDragStateTest {
             assertEquals(620f, state.offset)
         }
 
+    // 끌기를 받던 modifier가 사라지면 settle을 부른 코루틴도 함께 취소된다.
     @Test
-    fun cancelledSettleLeavesNothingStuck() =
-        runTest {
+    fun callerCancelledWhileWaitingForAnswerStillReturns() =
+        testScope.runTest {
+            val state = openState()
+            state.dragBy(600f)
+            val caller = settle(state)
+            frames(1)
+            caller.cancel()
+            frames(ENOUGH_FRAMES)
+
+            assertEquals(0f, state.offset)
+        }
+
+    @Test
+    fun callerCancelledDuringReturnStillReturns() =
+        testScope.runTest {
             val state = openState()
             state.dragBy(200f)
-            val settling = settle(state)
+            val caller = settle(state)
             frames(4)
-            settling.cancel()
-            val stopped = state.offset
-            frames(ENOUGH_FRAMES)
-            assertEquals(stopped, state.offset)
+            caller.cancel()
+            runCurrent()
+            assertTrue("still returning", state.isSettling)
 
             assertEquals(20f, state.dragBy(20f), 0.01f)
+            val taken = state.offset
+            frames(ENOUGH_FRAMES)
+            assertEquals("a drag still takes over", taken, state.offset)
+
             settle(state)
+            frames(4)
+            backgroundScope.launch { state.reset(tween(RETURN_MILLIS)) }.also { runCurrent() }.cancel()
             frames(ENOUGH_FRAMES)
             assertEquals(0f, state.offset)
         }
 
     @Test
+    fun cancellingSheetScopeStopsReturn() =
+        testScope.runTest {
+            val scope = CoroutineScope(sheetScope.coroutineContext + Job())
+            val state = SheetDragState(scope).apply { onMeasured(HEIGHT, HEIGHT) }
+            state.dragBy(200f)
+            val caller = settle(state)
+            frames(4)
+            scope.cancel()
+            val stopped = state.offset
+            frames(ENOUGH_FRAMES)
+
+            assertEquals(stopped, state.offset)
+            assertTrue("caller is released", caller.isCompleted)
+        }
+
+    @Test
     fun resetReturnsToFirstOpenOffset() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(600f)
             reset(state)
@@ -211,7 +251,7 @@ class SheetDragStateTest {
 
     @Test
     fun heightChangeDuringReturnStillReachesOpen() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(200f)
             settle(state)
@@ -228,8 +268,8 @@ class SheetDragStateTest {
 
     @Test
     fun rejectedSettleReturnsToOpenOffsetItLeft() =
-        runTest {
-            val state = SheetDragState { listOf(0f, 400f) }
+        testScope.runTest {
+            val state = SheetDragState(sheetScope) { listOf(0f, 400f) }
             state.onMeasured(HEIGHT, HEIGHT)
             state.dragBy(380f)
             settle(state)
@@ -258,7 +298,7 @@ class SheetDragStateTest {
 
     @Test
     fun overshootingCurveNeverLiftsSheetAboveOpen() =
-        runTest {
+        testScope.runTest {
             val state = openState()
             state.dragBy(200f)
             reset(state, tween(RETURN_MILLIS, easing = { if (it < 1f) it * 2 else 1f }))
@@ -272,10 +312,10 @@ class SheetDragStateTest {
             assertEquals(0f, offsets.last())
         }
 
-    private fun openState() = SheetDragState().apply { onMeasured(HEIGHT, HEIGHT) }
+    private fun openState() = SheetDragState(sheetScope).apply { onMeasured(HEIGHT, HEIGHT) }
 
     private fun TestScope.settle(state: SheetDragState): Job =
-        backgroundScope.launch(clock) {
+        backgroundScope.launch {
             state.settle(
                 velocity = 0f,
                 velocityThreshold = 400f,
@@ -288,7 +328,7 @@ class SheetDragStateTest {
     private fun TestScope.reset(
         state: SheetDragState,
         spec: AnimationSpec<Float> = tween(RETURN_MILLIS, easing = LinearEasing),
-    ): Job = backgroundScope.launch(clock) { state.reset(spec) }
+    ): Job = backgroundScope.launch { state.reset(spec) }
 
     private fun TestScope.frames(count: Int) {
         runCurrent()

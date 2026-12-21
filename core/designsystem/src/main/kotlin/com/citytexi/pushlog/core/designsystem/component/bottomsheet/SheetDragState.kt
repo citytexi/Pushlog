@@ -13,12 +13,17 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** 시트를 끌어 내린 거리. 입장·퇴장 진행값은 갖지 않는다. */
+/**
+ * 시트를 끌어 내린 거리. 입장·퇴장 진행값은 갖지 않는다.
+ *
+ * 닫기 답을 기다리고 되돌아가는 일은 [scope]에서 한다. 시트와 함께 사라지는 scope를 준다. 끌기 modifier의 것이면 끌기를 끌 때 시트가 중간에 남는다.
+ * [scope]의 프레임 시계로 움직이므로 rememberCoroutineScope로 만든 것이어야 한다.
+ */
 @Stable
 internal class SheetDragState(
+    val scope: CoroutineScope,
     private val openOffsets: (sheetHeight: Float) -> List<Float> = { listOf(0f) },
 ) {
     private val anchored = AnchoredDraggableState(initialValue = 0)
@@ -72,6 +77,7 @@ internal class SheetDragState(
     /**
      * 닫을 만큼 끌었으면 [requestDismiss]를 부르고, 두 프레임 뒤에도 [isVisible]이면 제자리로 돌린다.
      * 요청이 전달됐는지는 보지 않는다. 이미 닫히는 중이면 놓은 자리에 둔다.
+     * 끝까지 기다리지만, 부른 쪽이 취소돼도 시트는 마저 움직인다.
      */
     suspend fun settle(
         velocity: Float,
@@ -94,17 +100,18 @@ internal class SheetDragState(
         }
     }
 
-    /** 첫 번째 열림 자리로 돌린다. */
+    /** 첫 번째 열림 자리로 돌린다. 부른 쪽이 취소돼도 마저 움직인다. */
     suspend fun reset(spec: AnimationSpec<Float>) {
         if (isMeasured) settleWith { animateTo(0, spec) }
     }
 
     /** [dragBy]가 [block]을 멈추면 부른 쪽은 취소되지 않고 정상으로 끝난다. */
-    private suspend fun settleWith(block: suspend CoroutineScope.() -> Unit) =
-        coroutineScope {
-            stopSettling()
-            settling = launch(start = CoroutineStart.UNDISPATCHED, block = block)
-        }
+    private suspend fun settleWith(block: suspend CoroutineScope.() -> Unit) {
+        stopSettling()
+        val job = scope.launch(start = CoroutineStart.UNDISPATCHED, block = block)
+        settling = job
+        job.join()
+    }
 
     private fun stopSettling() {
         settling?.cancel()
