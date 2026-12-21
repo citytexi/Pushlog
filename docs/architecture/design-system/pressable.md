@@ -4,11 +4,11 @@ title: 디자인 시스템 동작 컴포넌트 공통 규칙
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-17
-related_spec: [docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md]
+verified: 2026-12-21
+related_spec: [docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogPressableSurface, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea]
+related_code: [PushlogPressableSurface, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea, pushlogInputBlocker, pushlogTouchObserver, overhang]
 tags: [architecture, design-system]
 ---
 
@@ -42,8 +42,11 @@ tags: [architecture, design-system]
 | `PushlogPressableSurface`의 `selectionMode` | `TOGGLE`은 toggleable, `SINGLE`은 selectable(`Role.RadioButton`) | 세그먼트 항목(`SINGLE`), `PushlogSelectBox`(`SINGLE`/`TOGGLE`) |
 | `PushlogPressableSurface`의 `pressedBorder` | 눌린 동안만 테두리를 그림 | 세그먼트 항목 |
 | `pushlogToggleablePressable`의 `role` | 토글 역할. 기본값 `Role.Checkbox`로 칩 동작 유지 | 지금 `role`을 넘기는 곳은 없다 |
-| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목(PR2·PR3) |
+| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 겉면·손잡이 |
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
+| `pushlogInputBlocker` | 막는 동안 영역 안의 포인터 입력을 모두 소비함. 자식이 받던 누름과 끌기도 취소됨. 키와 접근성 조작은 막지 않음 | `ModalLayer`(퇴장 중) |
+| `pushlogTouchObserver` | 첫 손가락이 닿고 마지막 손가락이 떨어진 것을 소비하지 않고 알림. 마우스는 세지 않음 | `PushlogBottomSheet` 겉면 |
+| `overhang` | 부모에는 작게 알리고 판정 영역만 사방으로 넓혀 이웃 위로 겹침 | quantity-picker 버튼, `PushlogBottomSheet` 닫기 버튼 |
 
 `pushlogTapPositionArea`의 터치 슬롭은 취소 조건이 아니다. 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않는다. 누르는 중 `enabled`가 바뀌면 `onPress` 코루틴이 취소되고, 노드가 떨어지면 코루틴이 취소되거나 `tryAwaitRelease`가 `false`를 돌려준다. 어느 쪽이든 `onTap`은 불리지 않고, 되돌릴 상태는 try/finally로 처리한다.
 
