@@ -5,12 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -20,6 +25,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -27,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -156,13 +163,86 @@ class PushlogBottomSheetLayoutTest {
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-mdpi")
-    fun sheetFitsAboveKeyboardInShortWindow() {
+    fun footerStaysAboveKeyboardWhenItFits() {
+        setSheet(bodyHeight = 2000)
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 150)
+        assertEquals(24.dp, bounds(SHEET).top)
+        assertTrue(textBounds(TITLE).top >= 24.dp)
+        assertEquals(FOOTER_HEIGHT.dp, bounds(FOOTER).height)
+        assertEquals((360 - 150 - 16).dp, bounds(FOOTER).bottom)
+        assertTrue("body ${visibleBounds(BODY)}", visibleBounds(BODY).height > 48.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun footerSlidesBehindKeyboardWhenItDoesNotFit() {
         setSheet(bodyHeight = 2000)
         dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
-        assertTrue(textBounds(TITLE).top >= 24.dp)
         assertEquals(24.dp, bounds(SHEET).top)
-        assertEquals(FOOTER_HEIGHT.dp, bounds(FOOTER).height)
-        assertTrue("footer ${bounds(FOOTER)}", bounds(FOOTER).bottom <= 160.dp)
+        assertTrue(textBounds(TITLE).top >= 24.dp)
+        assertBodyAboveKeyboard(bodyHeight = 48)
+        assertFooterFollowsBody()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun bodyShorterThanMinimumKeepsItsHeight() {
+        setSheet(bodyHeight = 30)
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        assertEquals(24.dp, bounds(SHEET).top)
+        assertBodyAboveKeyboard(bodyHeight = 30)
+        assertFooterFollowsBody()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun footerTallerThanSpaceAboveKeyboardKeepsItsHeight() {
+        setSheet(bodyHeight = 2000, footerHeight = 180)
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        assertBodyAboveKeyboard(bodyHeight = 48)
+        assertFooterFollowsBody(height = 180)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun lazyBodyKeepsMinimumHeight() {
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                val list = rememberLazyListState()
+                PushlogBottomSheet(
+                    visible = true,
+                    onDismissRequest = {},
+                    modifier = Modifier.testTag(SHEET),
+                    title = TITLE,
+                    bodyScrollableState = list,
+                    footer = { Block(FOOTER, FOOTER_HEIGHT) },
+                ) { LazyColumn(Modifier.testTag(BODY), list) { items(100) { Block("row$it", 40) } } }
+            }
+        }
+        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        assertBodyAboveKeyboard(bodyHeight = 48)
+        assertFooterFollowsBody()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun focusedFieldStaysVisibleInSqueezedBody() {
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                PushlogBottomSheet(true, {}, title = TITLE, footer = { Block(FOOTER, FOOTER_HEIGHT) }) {
+                    Block(BODY, 100)
+                    BasicTextField(remember { TextFieldState("a") }, Modifier.fillMaxWidth().height(40.dp).testTag(FIELD))
+                    Block("rest", 100)
+                }
+            }
+        }
+        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.onNodeWithTag(FIELD).requestFocus()
+        composeRule.waitForIdle()
+        listOf(60, 120, 180, 200).forEach { dispatchInsets(statusBar = 24, navigationBar = 48, ime = it) }
+        val field = visibleBounds(FIELD)
+        assertEquals("$field", 40.dp, field.height)
+        assertTrue("$field", field.bottom <= 160.dp)
     }
 
     @Test
@@ -293,9 +373,10 @@ class PushlogBottomSheetLayoutTest {
         showHandle: Boolean = false,
         visible: Boolean = true,
         bodyModifier: Modifier = Modifier,
+        footerHeight: Int = FOOTER_HEIGHT,
     ) {
         this.visible = visible
-        composeRule.setContent { Sheet(title, bodyHeight, align, showCloseButton, showHandle, bodyModifier) }
+        composeRule.setContent { Sheet(title, bodyHeight, align, showCloseButton, showHandle, bodyModifier, footerHeight) }
     }
 
     @Composable
@@ -306,6 +387,7 @@ class PushlogBottomSheetLayoutTest {
         showCloseButton: Boolean,
         showHandle: Boolean,
         bodyModifier: Modifier,
+        footerHeight: Int,
     ) {
         PushlogTheme(darkTheme = false) {
             PushlogBottomSheet(
@@ -316,7 +398,7 @@ class PushlogBottomSheetLayoutTest {
                 headerAlign = align,
                 showHandle = showHandle,
                 showCloseButton = showCloseButton,
-                footer = { Block(FOOTER, FOOTER_HEIGHT) },
+                footer = { Block(FOOTER, footerHeight) },
             ) { Block(BODY, bodyHeight, bodyModifier) }
         }
     }
@@ -350,6 +432,22 @@ class PushlogBottomSheetLayoutTest {
 
     private fun bounds(tag: String): DpRect = composeRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
+    /** 스크롤 영역 밖으로 나간 부분을 뺀 자리. */
+    private fun visibleBounds(tag: String): DpRect = composeRule.onNodeWithTag(tag).getBoundsInRoot()
+
+    private fun assertBodyAboveKeyboard(bodyHeight: Int) {
+        val body = visibleBounds(BODY)
+        assertEquals("$body", bodyHeight.dp, body.height)
+        assertTrue("$body", body.bottom <= 160.dp)
+    }
+
+    private fun assertFooterFollowsBody(height: Int = FOOTER_HEIGHT) {
+        val footer = bounds(FOOTER)
+        assertEquals(height.dp, footer.height)
+        assertEquals(visibleBounds(BODY).bottom + 12.dp, footer.top)
+        assertTrue("behind the keyboard: $footer", footer.bottom > 160.dp)
+    }
+
     private fun textBounds(text: String): DpRect = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot()
 
     private fun window(): DpRect = composeRule.onNode(isDialog()).getUnclippedBoundsInRoot()
@@ -360,6 +458,7 @@ class PushlogBottomSheetLayoutTest {
         const val SHEET = "sheet"
         const val BODY = "body"
         const val FOOTER = "footer"
+        const val FIELD = "field"
         const val FOOTER_HEIGHT = 36
         const val ENTER_FRAMES = 30
         const val TITLE = "제목"

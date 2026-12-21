@@ -8,7 +8,7 @@ verified: 2026-12-21
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, PushlogBottomSheet, SheetDragState, SheetDragInput, SheetNestedScroll]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll]
 tags: [architecture, design-system]
 ---
 
@@ -49,7 +49,7 @@ tags: [architecture, design-system]
 
 - 시트 겉면에는 포인터 입력을 받는 노드가 늘 하나는 있어야 한다. 없으면 빈 곳을 누른 탭이 뒤의 scrim으로 새어 시트가 닫힌다. 지금은 터치 관찰과 끌기 modifier도 `dismissOnDrag`와 상관없이 겉면에 붙어 있어 탭을 막는다. 아무 일도 하지 않는 탭 영역을 따로 두었으므로 끌기 쪽을 고치거나 떼도 탭이 새지 않는다.
 - 손잡이의 터치 영역 44dp는 시트 위로 14dp 나간다. SEED 정의대로 막대를 터치 영역 가운데에 두면 그렇게 된다. 나간 부분을 눌러도 바깥 탭이 되지 않고, 거기서도 끌 수 있게 손잡이에 끌기를 따로 단다. 끌기가 시작되면 누름이 취소되어 눌림 색이 돌아온다.
-- 헤더와 푸터는 고정이고 본문만 줄어든다. 창이 아주 낮고 키보드까지 올라와 헤더와 푸터가 함께 들어가지 않으면 본문은 0이 되고 푸터가 눌려 작아진다. 스펙이 정하지 않은 경우라 따로 처리하지 않았다.
+- 헤더와 푸터는 고정이고 본문만 줄어든다. 가로로 든 폰에 키보드까지 올라오면 헤더와 푸터만으로 자리가 다 찰 수 있다. 이때는 본문 48dp를 지키고 푸터를 줄이지 않은 채 키보드 뒤로 내려보낸다. 입력 중인 글자가 보이는 것이 먼저이고, 푸터는 키보드를 내리면 다시 보인다. 소프트 키보드가 떠 있는 동안만 가려지므로 포커스 순서는 바꾸지 않는다.
 - 본문 아래의 흐림 띠(`scrollFog`)는 SEED처럼 내용을 마스크로 지우지 않고 바탕색 그라데이션을 덧그린다. 마스크는 본문을 따로 그려 둘 버퍼가 필요하다. 덧그리기는 바탕이 한 색일 때만 같은 모습이므로, 그림이나 그라데이션 바탕 위에서는 쓰지 않는다.
 
 ## SEED와 다르게 한 것

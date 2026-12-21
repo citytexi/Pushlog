@@ -30,7 +30,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * [title]이 없으면 헤더를 그리지 않고 손잡이와 닫기 버튼이 내용 위에 겹친다. 겹치지 않게 하려면 [bodyPadding]으로 비운다.
  *
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. 시트는 스크롤을 붙이지 않는다.
- * 키보드와 내비게이션 바만큼의 아래 여백은 시트가 준다.
+ * 키보드와 내비게이션 바만큼의 아래 여백은 시트가 준다. 낮은 창에서 키보드까지 올라와 자리가 모자라면 [footer]가 키보드 뒤로 내려간다.
  *
  * 시트 어디서나 아래로 끌어 닫는다. 본문은 맨 위에 있을 때만 시트를 움직인다.
  * 폼이나 결제처럼 실수로 닫히면 안 되는 시트는 [dismissOnDrag]를 끈다. 뒤로 가기는 여전히 요청을 보낸다.
@@ -80,12 +80,11 @@ fun PushlogBottomSheet(
             onClose = { onDismissRequest(PushlogDismissReason.CLOSE_BUTTON) },
             showHandle = showHandle,
             showCloseButton = showCloseButton,
+            header = { if (title != null) BottomSheetHeader(title, description, headerAlign, showCloseButton) },
+            body = { BottomSheetBody(bodyPadding, bodyScrollableState, content) },
+            footer = { if (footer != null) BottomSheetFooter(footer) },
             modifier = modifier,
-        ) {
-            if (title != null) BottomSheetHeader(title, description, headerAlign, showCloseButton)
-            BottomSheetBody(bodyPadding, bodyScrollableState, content)
-            if (footer != null) BottomSheetFooter(footer)
-        }
+        )
     }
 }
 

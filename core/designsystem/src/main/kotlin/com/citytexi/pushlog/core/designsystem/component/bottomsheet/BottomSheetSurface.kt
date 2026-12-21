@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,8 +48,10 @@ internal fun BottomSheetSurface(
     onClose: () -> Unit,
     showHandle: Boolean,
     showCloseButton: Boolean,
+    header: @Composable () -> Unit,
+    body: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
 ) {
     val radius = PushlogTheme.radius.r6
     val drag = dragInput.drag
@@ -70,14 +71,17 @@ internal fun BottomSheetSurface(
             // 손잡이의 터치 영역이 시트 위로 나가므로 여기서는 자르지 않는다.
             .background(PushlogTheme.color.bg.layerFloating, shape),
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
-                // 묶지 않으면 스크린 리더가 제목과 같은 높이에 있는 닫기 버튼을 본문보다 먼저 읽는다.
-                .semantics { isTraversalGroup = true },
-            content = content,
+        BottomSheetColumn(
+            bottomInsets = WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom),
+            header = header,
+            body = body,
+            footer = footer,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    // 묶지 않으면 스크린 리더가 제목과 같은 높이에 있는 닫기 버튼을 본문보다 먼저 읽는다.
+                    .semantics { isTraversalGroup = true },
         )
         if (showHandle) {
             BottomSheetHandle(
@@ -99,7 +103,7 @@ internal fun BottomSheetSurface(
 }
 
 @Composable
-internal fun ColumnScope.BottomSheetBody(
+internal fun BottomSheetBody(
     padding: PaddingValues,
     scrollableState: ScrollableState?,
     content: @Composable ColumnScope.() -> Unit,
@@ -109,7 +113,7 @@ internal fun ColumnScope.BottomSheetBody(
         scrollableState = scrollableState,
         fogHeight = PushlogTheme.dimension.x5,
         fogColor = PushlogTheme.color.bg.layerFloating,
-        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+        modifier = Modifier.fillMaxWidth(),
         content = content,
     )
 }
