@@ -150,6 +150,27 @@ class ModalLayerNestingTest {
         assertEquals(emptyList<PushlogDismissReason>(), childReasons)
     }
 
+    @Test
+    fun reopeningBothDuringParentExitSendsNoParentClosed() {
+        openBoth()
+        composeRule.mainClock.autoAdvance = false
+        changeNow { parentVisible = false }
+        composeRule.mainClock.advanceTimeBy(100)
+        assertFalse(parentState.acceptsInput)
+        assertFalse("child followed the parent", childVisible)
+        childReasons.clear()
+        changeNow {
+            parentVisible = true
+            childVisible = true
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(emptyList<PushlogDismissReason>(), childReasons)
+        assertEquals(2, ShadowDialog.getShownDialogs().count { it.isShowing })
+        composeRule.onNodeWithTag(CHILD).assertExists()
+        assertEquals(emptyList<String>(), exits)
+    }
+
     private fun openBoth() {
         openParent()
         childVisible = true

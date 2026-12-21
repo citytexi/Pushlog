@@ -57,7 +57,8 @@ internal fun ModalLayer(
     SideEffect { if (effectiveVisible) state.open() else state.beginExit() }
     val closedByParent = visible && !effectiveVisible
     DisposableEffect(closedByParent) {
-        if (closedByParent) currentOnDismissRequest(PushlogDismissReason.PARENT_CLOSED)
+        // 부모와 자식을 같은 프레임에 다시 열면 자식의 조합은 아직 닫히는 부모를 본다. 부모의 open이 끝난 지금 다시 확인한다.
+        if (closedByParent && parent?.acceptsInput == false) currentOnDismissRequest(PushlogDismissReason.PARENT_CLOSED)
         onDispose {}
     }
 
