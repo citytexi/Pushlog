@@ -63,8 +63,10 @@ git switch -c <type>/<slug> origin/develop
 
 ```bash
 git add <files>
-git commit -m "<type>: 한국어 설명"
+git commit -F <msg.txt>    # 제목, 빈 줄, 의도: 줄
 ```
+
+커밋 메시지는 아래 `Message format`을 따른다.
 
 ### 4. Push and PR (when asked)
 
@@ -73,7 +75,7 @@ git push -u origin <type>/<slug>
 gh pr create --base develop --title "<type>: <English summary>" --body-file <pr.md>
 ```
 
-- PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다. `Summary`를 채우고, 실제로 한 체크리스트 항목만 체크하고, `Related Issue`에 `Closes #N`을 적는다.
+- PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다. `Summary`에 `의도:`(필수), `배경:`, `버린 안:`과 바꾼 내용을 쓰고, 실제로 한 체크리스트 항목만 체크하고, `Related Issue`에 `Closes #N`을 적는다.
 - 리뷰에서 고치지 않고 넘긴 지적이 있으면 `Notes for Reviewer`에 "고치지 않은 지적" 목록으로 적는다. `merge-pr`이 이 목록을 이슈로 옮긴다.
 
 ## Release
@@ -143,7 +145,7 @@ git fetch origin
 git switch -c hotfix/<versionName> origin/main
 # 수정, 회귀 테스트, 버전 올리기
 ./gradlew verifyStarter
-git commit -m "fix: <무엇을 고쳤는지>"
+git commit -F <msg.txt>    # fix: <무엇을 고쳤는지>, 빈 줄, 의도: 줄
 git push -u origin hotfix/<versionName>
 gh pr create --base main --title "hotfix: <versionName> <무엇을 고쳤는지>" --body-file <pr.md>
 ```
@@ -182,14 +184,49 @@ gh pr create --base develop --title "chore: back-merge <versionName> into develo
 
 ## Message format
 
-- 커밋: `<type>: 한국어 설명`. 이슈·PR 본문: 한국어.
+- 커밋: 아래 형식. 이슈·PR 본문: 한국어.
 - PR 제목: 작업은 `<type>: <English summary>`, release는 `release: <versionName>`, hotfix는 `hotfix: <versionName> <내용>`, 백머지는 `chore: back-merge <versionName> into <대상>`.
+
+### Commit message
+
+```
+<type>: 한국어 설명
+
+의도: <왜 바꿨는지 한 줄>
+배경: <선택. 계기가 된 버그, 리뷰, 측정 결과>
+버린 안: <선택. 검토했지만 쓰지 않은 방법과 그 이유>
+```
+
+- `의도:`는 필수다. 무엇을 바꿨는지는 제목과 diff에 있다. 의도에는 diff로 알 수 없는 이유를 쓴다.
+- `배경:`과 `버린 안:`은 쓸 내용이 없으면 줄을 뺀다.
+- 키는 글자 그대로 줄 머리에서 시작한다. `git log --grep '^버린 안:'`으로 찾기 위해서다. 항목이 여럿이면 키 다음 줄부터 `- ` 목록으로 쓴다.
+- 대화, 이슈, 코드에서 확인한 의도만 쓴다. 모르면 사용자에게 묻는다. 나중에 읽는 사람은 이 줄을 사실로 믿는다.
+- 의도가 둘 이상이면 커밋을 나눈다.
+- 이 저장소는 public이다. 비밀값, 알림 원문 같은 사용자 데이터, 비공개 프로젝트의 이름이나 티켓 번호를 쓰지 않는다.
+- 버전 올림 커밋, git이 만드는 merge commit, 푸시 전에 합칠 `fixup!`·`squash!` 커밋은 `의도:`를 생략할 수 있다. `git revert` 커밋은 생략하지 않고 되돌리는 이유를 쓴다.
+
+```
+# 나쁜 예: 제목을 반복했다
+의도: slider 값 확정을 수정한다
+
+# 나쁜 예: 방법을 썼다
+의도: 확정 호출을 finally로 옮긴다
+
+# 좋은 예
+fix: slider 조작 도중 사라져도 값 확정을 한 번 보냄
+
+의도: 확정 때 저장하는 화면이 사용자가 마지막으로 고른 값을 잃지 않게 한다.
+배경: 끌기 도중 slider가 화면에서 사라지면 onValueChangeFinished가 오지 않는 것을 테스트로 확인했다.
+```
+
+작업 PR을 squash로 머지하면 `develop`에는 PR 본문의 `의도:`, `배경:`, `버린 안:`이 남는다. 작업 커밋을 모아 PR 단위로 다시 쓴다. 머지할 때 옮기는 일은 `merge-pr` 스킬이 맡는다.
 
 ## Common mistakes
 
 | 실수 | 결과 | 바로잡기 |
 |---|---|---|
 | 로컬 `develop`에서 분기 | 낡은 기준 | `git fetch` 뒤 `origin/develop`에서 분기 |
+| `의도:`에 제목이나 방법을 다시 씀 | 이력만 보고 바꾼 이유를 알 수 없음 | 막으려는 문제나 얻으려는 결과를 쓴다 |
 | 작업 PR을 merge commit으로 머지 | `develop`에 작업 중 커밋이 모두 쌓임 | 작업 PR은 squash |
 | release·hotfix PR을 squash로 머지 | `main`과 `develop`이 다른 커밋을 가져 백머지가 충돌 | merge commit |
 | release 브랜치 끝에 태그 | 태그가 `main`의 머지 커밋이 아닌 곳을 가리킴 | 머지 뒤 `origin/main`에 태그 |
