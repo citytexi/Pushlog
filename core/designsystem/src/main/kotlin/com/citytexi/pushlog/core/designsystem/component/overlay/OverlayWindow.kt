@@ -9,6 +9,7 @@ import android.view.Window
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
@@ -19,6 +20,7 @@ import androidx.core.view.WindowCompat
  * 맞추지 않으면 창이 열릴 때 상태 바 아이콘 색이 바뀐다.
  */
 @Composable
+@NonRestartableComposable
 internal fun OverlayWindowEffect(hostWindow: Window?) {
     val window = LocalView.current.dialogWindow() ?: return
     DisposableEffect(window) {
@@ -27,7 +29,7 @@ internal fun OverlayWindowEffect(hostWindow: Window?) {
         window.setWindowAnimations(0)
         onDispose {}
     }
-    // 열려 있는 동안 테마가 바뀌면 원래 창의 값도 바뀐다. 그래서 다시 조합될 때마다 옮긴다.
+    // 열려 있는 동안 원래 창의 값이 바뀔 수 있어 다시 조합될 때마다 옮긴다. NonRestartable이 아니면 인자가 그대로라 건너뛴다.
     SideEffect { hostWindow?.let(window::copySystemBarsFrom) }
 }
 

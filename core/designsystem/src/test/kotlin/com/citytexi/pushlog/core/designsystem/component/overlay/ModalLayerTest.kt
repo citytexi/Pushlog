@@ -480,6 +480,42 @@ class ModalLayerTest {
     }
 
     @Test
+    fun systemBarAppearanceFollowsThemeWhileOpen() {
+        var dark by mutableStateOf(false)
+        setThemedLayer(isDark = { dark })
+        open()
+        listOf(true, false).forEach {
+            dark = it
+            composeRule.waitForIdle()
+            assertBarsAreLight(!it)
+        }
+    }
+
+    @Test
+    fun systemBarAppearanceFollowsThemeReadInsideLayer() {
+        var dark by mutableStateOf(false)
+        setThemedLayer(isDark = { dark }) { Box(Modifier.size(if (dark) 10.dp else 20.dp)) }
+        open()
+        listOf(true, false).forEach {
+            dark = it
+            composeRule.waitForIdle()
+            assertBarsAreLight(!it)
+        }
+    }
+
+    @Test
+    fun systemBarAppearanceIsCopiedWheneverLayerRecomposes() {
+        var light by mutableStateOf(true)
+        setThemedLayer(isDark = { false }, isLight = { light })
+        open()
+        listOf(false, true).forEach {
+            light = it
+            composeRule.waitForIdle()
+            assertBarsAreLight(it)
+        }
+    }
+
+    @Test
     fun leavingCompositionSkipsOnExited() {
         var present by mutableStateOf(true)
         visible = true
@@ -527,6 +563,34 @@ class ModalLayerTest {
                 content(it)
             }
         }
+    }
+
+    /** 앱처럼 테마와 함께 원래 창의 시스템 바 모습을 바꾼다. */
+    private fun setThemedLayer(
+        isDark: () -> Boolean,
+        isLight: @Composable () -> Boolean = { !isDark() },
+        content: @Composable () -> Unit = {},
+    ) {
+        val host = composeRule.activity.window
+        composeRule.setContent {
+            val light = isLight()
+            DisposableEffect(light) {
+                WindowCompat.getInsetsController(host, host.decorView).run {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+                onDispose {}
+            }
+            // 테마가 그대로여도 light가 바뀌면 레이어를 다시 조합하게 인자로 넘긴다.
+            PushlogTheme(darkTheme = isDark()) { TestModalLayer(visible, PANE, {}, dismissOnOutsideTap = light) { content() } }
+        }
+    }
+
+    private fun assertBarsAreLight(light: Boolean) {
+        val window = checkNotNull(latestDialog().window)
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        assertEquals("status bar", light, bars.isAppearanceLightStatusBars)
+        assertEquals("navigation bar", light, bars.isAppearanceLightNavigationBars)
     }
 
     private fun open() {
