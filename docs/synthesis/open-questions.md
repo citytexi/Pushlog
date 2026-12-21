@@ -61,3 +61,8 @@
 
 - 현재: `DatabaseModule`이 스타터에서 온 `starter.db`로 연다. 설계: [`data-layer/database.md`](../architecture/data-layer/database.md#db-파일-이름)
 - 남은 것: 배포 뒤 바꾸면 기존 데이터를 잃으므로 첫 배포 전에 이름을 정한다.
+
+### [2026-12-21] 퇴장 중인 오버레이 안 `AndroidView`의 접근성 조작
+
+- 현재: 퇴장 중에는 내용의 의미 정보를 지워 접근성 서비스의 조작을 막는다. `AndroidView`로 넣은 뷰의 조작까지 막히는지는 확인하지 않았고, 쓰는 곳도 없다. 설계: [`design-system/components/overlay.md`](../architecture/design-system/components/overlay.md#퇴장과-겹침)
+- 남은 것: 오버레이에 `AndroidView`를 처음 넣는 작업에서 확인하고, 막히지 않으면 방법을 정한다.

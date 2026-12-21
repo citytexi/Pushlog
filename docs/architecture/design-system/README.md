@@ -4,8 +4,8 @@ title: 디자인 시스템
 category: architecture
 status: living
 platforms: android
-verified: 2026-11-17
-related_spec: [docs/superpowers/specs/2026-11-13-design-system-foundation-design.md, docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md]
+verified: 2026-12-21
+related_spec: [docs/superpowers/specs/2026-11-13-design-system-foundation-design.md, docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0011, ADR-0012, ADR-0013]
 related_architecture: [module-structure]
 related_code: [PushlogTheme, PushlogPreviewTheme]
@@ -28,6 +28,7 @@ tags: [architecture, design-system]
 | 체크박스·라디오·스위치·세그먼트·select-box를 고친다 | [components/selection.md](components/selection.md) |
 | field·text-input·search-input·input-button·segmented 입력을 고친다 | [components/input.md](components/input.md) |
 | quantity-picker·slider·wheel-picker·time-picker를 고친다 | [components/value.md](components/value.md) |
+| 바텀시트와 오버레이 계약(열기·닫기, 모달 레이어)을 고친다 | [components/overlay.md](components/overlay.md) |
 | 미리보기 화면·프리뷰 스크린샷을 추가한다 | [preview.md](preview.md) |
 
 새 컴포넌트 묶음은 `components/` 아래에 파일을 하나 더 만들고 위 표에 한 줄을 더한다. 공통 규칙은 `pressable.md`에 둔다.
