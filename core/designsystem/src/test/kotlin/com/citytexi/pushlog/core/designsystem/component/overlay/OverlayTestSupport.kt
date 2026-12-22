@@ -87,6 +87,7 @@ internal fun TestAnchorLayer(
     dismissOnOutsideTap: Boolean = true,
     onExited: (() -> Unit)? = null,
     paneModifier: Modifier = Modifier.height(200.dp),
+    width: AnchorWidth = AnchorWidth.Range(320.dp, 480.dp),
     minHeightWhenCramped: Dp = 240.dp,
     content: @Composable (ModalLayerState) -> Unit = {},
 ) {
@@ -96,8 +97,7 @@ internal fun TestAnchorLayer(
         placement = placement,
         gutter = 8.dp,
         overflowPadding = 16.dp,
-        minWidth = 320.dp,
-        maxWidth = 480.dp,
+        width = width,
         maxHeight = 600.dp,
         minHeightWhenCramped = minHeightWhenCramped,
         motion = testModalMotion(),

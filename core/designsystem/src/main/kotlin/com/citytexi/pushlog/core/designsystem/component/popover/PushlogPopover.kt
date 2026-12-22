@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.AnchorLayer
+import com.citytexi.pushlog.core.designsystem.component.overlay.AnchorWidth
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalMotion
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogPlacement
@@ -16,8 +17,7 @@ import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPaneTitle
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
 // SEED popover 정의의 너비와 최대 높이, 입장·퇴장 배율. 토큰이 없다.
-private val MinWidth = 320.dp
-private val MaxWidth = 480.dp
+private val Width = AnchorWidth.Range(min = 320.dp, max = 480.dp)
 private val MaxHeight = 600.dp
 private const val HIDDEN_SCALE = 0.95f
 
@@ -74,8 +74,7 @@ fun PushlogPopover(
         placement = placement,
         gutter = dimension.x2,
         overflowPadding = dimension.x4,
-        minWidth = MinWidth,
-        maxWidth = MaxWidth,
+        width = Width,
         maxHeight = MaxHeight,
         // 큰 글자에서도 헤더와 푸터 사이에 본문이 남게 글자와 함께 키운다.
         minHeightWhenCramped = MinHeightWhenCramped * LocalDensity.current.fontScale.coerceAtLeast(1f),

@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -35,7 +36,7 @@ import androidx.compose.ui.util.lerp
  * 앵커는 이 함수를 부른 자리의 부모 레이아웃이다. 앵커와 함께 `Box`에 둔다. 창이 있는 동안 부모의 자식이 하나 늘어난다.
  *
  * [placement] 쪽에 [gutter]만큼 띄워 놓고, 안전 영역에서 [overflowPadding]만큼 안쪽을 넘으면 뒤집거나 민다.
- * [minWidth]와 [maxHeight]는 남은 자리가 모자라면 줄어든다.
+ * [width]와 [maxHeight]는 남은 자리가 모자라면 줄어든다.
  * 앵커 양쪽이 모두 좁으면 앵커 위로 겹쳐서라도 [minHeightWhenCramped]만큼의 높이를 지킨다. 안전 영역이 더 낮으면 그 높이까지다.
  * 입장할 때 앵커 쪽을 기준으로 [hiddenScale]에서 1까지 커지며 나타난다.
  *
@@ -48,8 +49,7 @@ internal fun AnchorLayer(
     placement: PushlogPlacement,
     gutter: Dp,
     overflowPadding: Dp,
-    minWidth: Dp,
-    maxWidth: Dp,
+    width: AnchorWidth,
     maxHeight: Dp,
     minHeightWhenCramped: Dp,
     motion: ModalMotion,
@@ -94,13 +94,7 @@ internal fun AnchorLayer(
                         val bottomWithoutKeyboard = safeBoundary(window, safeAreaWithoutKeyboard, overflowPadding).bottom
                         val anchor = anchorAboveKeyboard(anchorInLayer, boundary, bottomWithoutKeyboard)
                         val gutterPx = gutter.roundToPx()
-                        val limits =
-                            AnchorSizeLimits(
-                                minWidth = minWidth.roundToPx(),
-                                maxWidth = maxWidth.roundToPx(),
-                                maxHeight = maxHeight.roundToPx(),
-                                minHeightWhenCramped = minHeightWhenCramped.roundToPx(),
-                            )
+                        val limits = sizeLimits(anchor, width, maxHeight, minHeightWhenCramped)
                         val placeable = measurable.measure(anchorConstraints(anchor, boundary, placement, gutterPx, limits))
                         val size = IntSize(placeable.width, placeable.height)
                         val position = anchorPosition(anchor, boundary, size, placement, gutterPx, layoutDirection)
@@ -140,6 +134,20 @@ private fun MeasureScope.safeBoundary(
         right = window.width - safeArea.getRight(this, layoutDirection) - paddingPx,
         bottom = window.height - safeArea.getBottom(this) - paddingPx,
     )
+}
+
+private fun Density.sizeLimits(
+    anchor: IntRect,
+    width: AnchorWidth,
+    maxHeight: Dp,
+    minHeightWhenCramped: Dp,
+): AnchorSizeLimits {
+    val (minWidth, maxWidth) =
+        when (width) {
+            is AnchorWidth.Range -> width.min.roundToPx() to width.max.roundToPx()
+            AnchorWidth.MatchAnchor -> anchor.width to anchor.width
+        }
+    return AnchorSizeLimits(minWidth, maxWidth, maxHeight.roundToPx(), minHeightWhenCramped.roundToPx())
 }
 
 /** 내용 안의 기준점을 [window] 전체의 비율로 바꾼다. */
