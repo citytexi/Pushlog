@@ -24,14 +24,7 @@ private const val OVERFLOW_LINES = 20
 @Composable
 private fun PushlogPopoverTitleDescriptionFooterPreview() {
     OnAnchor {
-        // Short texts: at 2x font the long ones fill the canvas and leave no room for the body and the footer.
-        PushlogPopover(
-            visible = true,
-            onDismissRequest = {},
-            title = "A title that wraps",
-            description = "A description of the popover.",
-            footer = { SheetButton("Confirm") {} },
-        ) { SheetText("Body") }
+        PushlogPopover(true, {}, title = TITLE, description = DESCRIPTION, footer = { SheetButton("Confirm") {} }) { SheetText("Body") }
     }
 }
 

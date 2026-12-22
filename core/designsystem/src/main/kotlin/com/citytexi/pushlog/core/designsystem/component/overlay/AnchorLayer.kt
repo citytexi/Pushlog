@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 
-// 앵커 양쪽이 모두 좁을 때 앵커 위로 겹쳐서라도 지키는 높이. SEED에는 없는 값이다.
+// 앵커 양쪽이 모두 좁을 때 앵커 위로 겹쳐서라도 지키는 높이. 글자 크기 1배 기준이다. SEED에는 없는 값이다.
 private val MinHeightWhenCramped = 240.dp
 
 /**
@@ -98,7 +98,8 @@ internal fun AnchorLayer(
                                 minWidth = minWidth.roundToPx(),
                                 maxWidth = maxWidth.roundToPx(),
                                 maxHeight = maxHeight.roundToPx(),
-                                minHeightWhenCramped = MinHeightWhenCramped.roundToPx(),
+                                // 큰 글자에서도 헤더와 푸터 사이에 본문이 남게 글자와 함께 키운다.
+                                minHeightWhenCramped = (MinHeightWhenCramped * fontScale.coerceAtLeast(1f)).roundToPx(),
                             )
                         val placeable =
                             measurable.measure(anchorConstraints(anchor ?: IntRect.Zero, boundary, placement, gutterPx, limits))

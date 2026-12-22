@@ -31,7 +31,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +73,7 @@ class PushlogPopoverLayoutTest {
     private var description by mutableStateOf<String?>(null)
     private var showCloseButton by mutableStateOf(true)
     private var showFooter by mutableStateOf(false)
+    private var footerHeight by mutableStateOf(FOOTER_HEIGHT)
     private var fontScale by mutableStateOf(1f)
     private var anchorTop by mutableStateOf(20)
     private var bodyModifier by mutableStateOf(Modifier.fillMaxWidth().height(100.dp))
@@ -249,6 +253,57 @@ class PushlogPopoverLayoutTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h360dp-mdpi")
+    fun doubledFontInShortWindowKeepsEveryPartReachable() {
+        showSqueezedHeader()
+        assertEquals(FOOTER_HEIGHT.dp, visibleBounds(FOOTER).height)
+        assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
+        assertTrue("body ${visibleBounds(BODY)}", visibleBounds(BODY).height >= 48.dp)
+        assertTrue("starts cut off", textBounds(LONG_DESCRIPTION).bottom > visibleBounds(BODY).top)
+        scrollHeaderBy(headerScrollRange())
+        assertEquals("end of the description", visibleBounds(BODY).top - 16.dp, textBounds(LONG_DESCRIPTION).bottom)
+    }
+
+    // 헤더 아래 여백이 16dp라, 14dp를 남기고 스크롤하면 설명의 마지막 줄이 띠 안에 들어온다.
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-mdpi")
+    fun headerFogShowsOnlyWhileHeaderCanScroll() {
+        showSqueezedHeader()
+        scrollHeaderBy(headerScrollRange() - 14f)
+        val faded = darkestInLastLine()
+        scrollHeaderBy(14f)
+        val clear = darkestInLastLine()
+        assertTrue("faded $faded, clear $clear", faded > clear + 0.2f)
+    }
+
+    @Test
+    fun headerThatFitsDoesNotScroll() {
+        title = LONG_TITLE
+        description = LONG_DESCRIPTION
+        showFooter = true
+        show()
+        assertEquals(0f, headerScrollRange())
+        assertEquals(popover().top + 24.dp, textBounds(LONG_TITLE).top)
+        assertEquals(textBounds(LONG_DESCRIPTION).bottom + 16.dp, bounds(BODY).top)
+        assertEquals(100.dp, visibleBounds(BODY).height)
+        assertEquals(bounds(BODY).bottom + 16.dp, bounds(FOOTER).top)
+    }
+
+    // 겉면 높이의 한도 600dp에 헤더 67dp, 푸터 여백 40dp, 본문 20dp가 꼭 들어간다.
+    @Test
+    @Config(qualifiers = "w400dp-h1600dp-mdpi")
+    fun shortBodyLeavesItsUnusedRoomToHeader() {
+        bodyModifier = Modifier.fillMaxWidth().height(20.dp)
+        footerHeight = 600 - 67 - 40 - 20
+        showFooter = true
+        show()
+        assertEquals(600.dp, popover().height)
+        assertEquals(20.dp, visibleBounds(BODY).height)
+        assertEquals("header keeps its natural height", 67.dp, bounds(BODY).top - popover().top)
+        assertEquals(0f, headerScrollRange())
+    }
+
+    @Test
     fun visibleFromFirstCompositionOpensAtAnchorWithoutMotion() {
         anchorTop = 300
         composeRule.mainClock.autoAdvance = false
@@ -305,7 +360,7 @@ class PushlogPopoverLayoutTest {
                             description = description,
                             contentDescription = "이름",
                             showCloseButton = showCloseButton,
-                            footer = if (showFooter) ({ Box(Modifier.fillMaxWidth().height(FOOTER_HEIGHT.dp).testTag(FOOTER)) }) else null,
+                            footer = if (showFooter) ({ Box(Modifier.fillMaxWidth().height(footerHeight.dp).testTag(FOOTER)) }) else null,
                         ) { Box(bodyModifier.testTag(BODY)) }
                     }
                 }
@@ -324,14 +379,48 @@ class PushlogPopoverLayoutTest {
     }
 
     private fun scrollBy(y: Float) {
-        composeRule.onNode(HasVerticalScroll).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, y) }
+        composeRule.onNode(bodyScroll()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, y) }
         composeRule.waitForIdle()
     }
 
+    private fun showSqueezedHeader() {
+        anchorTop = 160
+        fontScale = 2f
+        title = LONG_TITLE
+        description = LONG_DESCRIPTION
+        bodyModifier = Modifier.fillMaxWidth().height(2000.dp)
+        showFooter = true
+        show()
+    }
+
+    private fun scrollHeaderBy(y: Float) {
+        composeRule.onNode(headerScroll()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, y) }
+        composeRule.waitForIdle()
+    }
+
+    /** 설명 마지막 줄의 글자 아래쪽에서 가장 어두운 픽셀의 밝기. */
+    private fun darkestInLastLine(): Float {
+        val text = textBounds(LONG_DESCRIPTION)
+        val bottom = text.bottom.value.toInt()
+        val pixels = windowPixels()
+        return (bottom - 12..bottom - 4).minOf { y -> (text.left.value.toInt()..text.right.value.toInt()).minOf { pixels[it, y].green } }
+    }
+
     private fun scrollToEnd() {
-        val range = composeRule.onNode(HasVerticalScroll).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        val range = composeRule.onNode(bodyScroll()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         scrollBy(range.maxValue())
     }
+
+    private fun headerScrollRange(): Float =
+        composeRule
+            .onNode(headerScroll())
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .maxValue()
+
+    private fun bodyScroll() = HasVerticalScroll and hasAnyDescendant(hasTestTag(BODY))
+
+    private fun headerScroll() = HasVerticalScroll and hasAnyDescendant(isHeading())
 
     private fun popover(): DpRect = bounds(POPOVER)
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
@@ -42,6 +43,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -196,6 +198,24 @@ class AnchorLayerTest {
         composeRule.waitForIdle()
         assertEquals("minimum when both sides are cramped", 240.dp, pane().height)
         assertTrue("${pane()}", pane().top >= 16.dp && pane().bottom <= (800 - 16).dp)
+    }
+
+    @Test
+    fun crampedMinimumGrowsWithFontScale() {
+        anchor = IntRect(IntOffset(0, 40), IntSize(400, 720))
+        var fontScale by mutableStateOf(1f)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) { Page(paneModifier = Modifier.height(2000.dp)) }
+        }
+        open()
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0)
+        listOf(0.85f to 240, 1f to 240, 2f to 480).forEach { (scale, height) ->
+            fontScale = scale
+            composeRule.waitForIdle()
+            assertEquals("font $scale", height.dp, pane().height)
+        }
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 400)
+        assertEquals("capped by the boundary", (800 - 400 - 16 * 2).dp, pane().height)
     }
 
     @Test

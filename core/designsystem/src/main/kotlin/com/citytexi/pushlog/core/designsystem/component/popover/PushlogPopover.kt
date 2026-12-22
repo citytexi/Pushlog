@@ -37,6 +37,7 @@ private const val HIDDEN_SCALE = 0.95f
  *
  * [placement] 쪽에 자리가 모자라면 반대쪽으로 뒤집히고, 양쪽 모두 좁으면 앵커 위로 겹친다.
  * 너비는 320dp와 480dp 사이에서 내용에 맞춘다. 내용이나 [footer]에 `fillMaxWidth`가 있으면 480dp까지 넓어진다. 창이 좁으면 그만큼 줄어든다.
+ * popover보다 좁은 [footer]는 자기 너비 안에서 정렬되므로 `fillMaxWidth`를 쓴다.
  *
  * 넘치지 않는 본문 아래에는 여백이 없다. [footer] 없이 쓸 때 더 띄우려면 [bodyPadding]으로 준다.
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. popover는 스크롤을 붙이지 않는다.
