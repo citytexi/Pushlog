@@ -13,8 +13,8 @@
 ## 인덱스
 | 스크립트 | 용도 | 호출 스킬 |
 |---|---|---|
-| `check_links.py` | 마크다운 상대 링크 전수 resolve 검사(디렉토리 이동·아카이브 이동 후 `../` 깊이 확인) | _(없음 — 손으로 실행)_ |
-| `search.py` | 자연어 쿼리로 구현 문서(스펙·계획·ADR·아키텍처·synthesis)와 위키 페이지 검색 | _(없음 — 손으로 실행)_ |
+| `check_links.py` | 마크다운 상대 링크 전수 resolve 검사(디렉토리 이동·아카이브 이동 후 `../` 깊이 확인) | `git-flow`, `propose-doc-update` |
+| `search.py` | 자연어 쿼리로 구현 문서(스펙·계획·ADR·아키텍처·synthesis)와 위키 페이지 검색 | `propose-doc-update`, `wiki-query` |
 
 ## search
 
