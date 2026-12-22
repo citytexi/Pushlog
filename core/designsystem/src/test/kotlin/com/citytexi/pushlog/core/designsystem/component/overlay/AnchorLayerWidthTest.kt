@@ -79,6 +79,13 @@ class AnchorLayerWidthTest {
         assertPane(left = 20 + 50, width = 100)
     }
 
+    @Test
+    fun mirroredAnchorHasPositiveWidth() {
+        triggerScale = -1f
+        show()
+        assertPane(left = 20, width = 200)
+    }
+
     @OptIn(InternalComposeTracingApi::class)
     @Test
     fun triggerResizeIsFollowedWithoutRecomposition() {

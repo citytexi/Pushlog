@@ -73,6 +73,7 @@ class AnchorLayerTest {
 
     private var visible by mutableStateOf(false)
     private var anchor by mutableStateOf(IntRect(IntOffset(180, 300), IntSize(40, 40)))
+    private var anchorTransform by mutableStateOf(Transform())
     private val reasons = mutableListOf<PushlogDismissReason>()
     private var anchorClicks = 0
     private lateinit var state: ModalLayerState
@@ -138,6 +139,32 @@ class AnchorLayerTest {
         anchor = IntRect(left = -100, top = 300, right = 460, bottom = 340)
         openLayer()
         assertEquals(20.dp, pane().left)
+    }
+
+    // 뒤집거나 돌린 앵커는 왼쪽 위 모서리가 화면에서 왼쪽 위에 있지 않다.
+    @Test
+    fun transformedAnchorUsesItsBoundsOnScreen() {
+        anchor = IntRect(IntOffset(100, 300), IntSize(80, 40))
+        setLayer()
+        open()
+        listOf(
+            "mirrored" to Transform(scaleX = -1f),
+            "upside down" to Transform(scaleY = -1f),
+            "half turn" to Transform(rotation = 180f),
+        ).forEach { (name, transform) ->
+            anchorTransform = transform
+            composeRule.waitForIdle()
+            assertEquals(name, anchor.bottom.dp + GUTTER, pane().top)
+            assertEquals(name, 16.dp, pane().left)
+        }
+        // 가운데 (140, 320)을 축으로 돌면 40x80이 되어 아래 끝이 360이다.
+        anchorTransform = Transform(rotation = 90f)
+        composeRule.waitForIdle()
+        assertEquals("quarter turn", 360.dp + GUTTER, pane().top)
+        // 45도면 한 변이 (80 + 40) / √2 = 84.85인 정사각형이 감싼다.
+        anchorTransform = Transform(rotation = 45f)
+        composeRule.waitForIdle()
+        assertEquals("eighth turn", 362.dp + GUTTER, pane().top)
     }
 
     @Test
@@ -379,7 +406,15 @@ class AnchorLayerTest {
                     Modifier.layout { measurable, _ ->
                         val placeable = measurable.measure(Constraints.fixed(anchor.width, anchor.height))
                         // 크기를 0으로 알린다. 화면보다 큰 크기를 알리면 Compose가 가운데로 옮겨 놓는다.
-                        layout(0, 0) { placeable.place(anchor.topLeft) }
+                        layout(0, 0) {
+                            // 층 안에서 읽으면 다시 그릴 때에야 위치가 온다. 테스트의 waitForIdle은 배치만 기다린다.
+                            val transform = anchorTransform
+                            placeable.placeWithLayer(anchor.topLeft) {
+                                scaleX = transform.scaleX
+                                scaleY = transform.scaleY
+                                rotationZ = transform.rotation
+                            }
+                        }
                     },
                 ) {
                     Box(
@@ -470,6 +505,12 @@ class AnchorLayerTest {
     private fun bounds(tag: String): DpRect = composeRule.onNodeWithTag(tag).getBoundsInRoot()
 
     private fun windowPixels(): PixelMap = composeRule.onNode(isDialog()).captureToImage().toPixelMap()
+
+    private data class Transform(
+        val scaleX: Float = 1f,
+        val scaleY: Float = 1f,
+        val rotation: Float = 0f,
+    )
 
     private companion object {
         const val PANE = "pane"

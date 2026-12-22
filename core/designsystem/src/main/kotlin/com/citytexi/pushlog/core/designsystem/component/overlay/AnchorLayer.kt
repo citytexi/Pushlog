@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -117,9 +117,23 @@ private fun AnchorProbe(state: AnchorLayerState) {
     ) { _, _ -> layout(0, 0) {} }
 }
 
-/** 잘린 부분까지 포함한 자리. 스크롤로 일부만 보여도 앵커의 크기는 그대로다. */
-private fun LayoutCoordinates.boundsOnScreen(): Rect =
-    Rect(topLeft = localToScreen(Offset.Zero), bottomRight = localToScreen(Offset(size.width.toFloat(), size.height.toFloat())))
+/**
+ * 잘린 부분까지 포함한 자리. 스크롤로 일부만 보여도 앵커의 크기는 그대로다.
+ * 뒤집거나 돌린 앵커는 네 모서리가 서로 자리를 바꾸므로 모두 감싸는 사각형을 쓴다.
+ */
+private fun LayoutCoordinates.boundsOnScreen(): Rect {
+    val bounds = size.toSize().toRect()
+    val topLeft = localToScreen(bounds.topLeft)
+    val topRight = localToScreen(bounds.topRight)
+    val bottomLeft = localToScreen(bounds.bottomLeft)
+    val bottomRight = localToScreen(bounds.bottomRight)
+    return Rect(
+        left = minOf(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x),
+        top = minOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y),
+        right = maxOf(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x),
+        bottom = maxOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y),
+    )
+}
 
 /** 창이 뜬 첫 조합에서는 inset이 모두 0이라 배치 단계에서 부른다. */
 private fun MeasureScope.safeBoundary(
