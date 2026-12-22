@@ -36,7 +36,8 @@
   위키 페이지를 정리해야 하는 요청.
 - **lint** — 위키의 위반과 모순을 점검하는 요청. 먼저 바꾸지 않고 점검한 뒤,
   `wiki/references/lint-rules.md`가 허용하는 수정과 미결 등록만 한다. 남길 만한
-  발견이 있으면 보고서를 `synthesis/`에 저장한다.
+  발견이 있으면 보고서를 `synthesis/`에 저장하고 `index.md` 등록과 `wiki/log.md`
+  기록을 한다.
 - **schema-change** — `wiki/conventions.md`가 정의하는 데이터 계약 자체
   (필드, 값 집합, 디렉토리 배치 등)를 바꾸는 요청.
 - **unclear** — 위 여섯 중 어디에도 확신이 서지 않는 요청.

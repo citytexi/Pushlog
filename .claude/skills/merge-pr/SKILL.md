@@ -91,12 +91,13 @@ gh issue view <상위 이슈> -R citytexi/Pushlog --json subIssues,blocking \
   --jq '(.subIssues.nodes[] | "\(.number) \(.state) \(.title)"), "blocking: \([.blocking.nodes[].number])"'
 ```
 
-링크 없이 본문에만 관계를 적은 기존 이슈(예: #38의 `선행: #21`)는 본문 `참고 사항`의 `상위: #<N>`, `선행: #<N>` 줄을 대신 본다.
+링크 없이 본문에만 관계를 적은 기존 이슈(예: #34)는 본문 `참고 사항`의 `상위: #<N>`, `선행: #<N>` 줄을 대신 본다.
 
 ```bash
 gh issue view <닫힌 이슈> -R citytexi/Pushlog --json body --jq .body | grep -E '상위|선행'
 gh issue list -R citytexi/Pushlog --state open --search '"상위: #<상위 이슈>" in:body' --json number,title   # 본문으로만 묶인 형제 이슈
-gh issue list -R citytexi/Pushlog --state open --search '"선행: #<닫힌 이슈>" in:body' --json number,title   # 본문으로만 적힌 후행 이슈
+gh issue list -R citytexi/Pushlog --state open --limit 200 --json number,title,body \
+  --jq '.[] | select(.body | test("선행:[^\n]*#<닫힌 이슈>\\b")) | "\(.number) \(.title)"'   # 본문으로만 적힌 후행 이슈. 한 줄에 번호가 여럿이어도 찾는다
 ```
 
 아래 표의 각 줄을 차례로 확인하고, "언제" 칸이 맞으면 그 일을 한다. 맞지 않는 줄은 건너뛰고 보고에 "해당 없음"으로 적는다.
@@ -189,7 +190,7 @@ gh issue create -R citytexi/Pushlog --label "기능" --title "[Feature]: <PR들>
 
 ### 완료 조건
 - 위 지적마다 고쳤거나, 고치지 않는 이유를 닫힘 코멘트에 적었다
-- `./gradlew verifyStarter` 통과
+- `./gradlew verifyStarter` 통과 <문서만 바꾸면 `create-issue` 4단계의 문서 검사로 바꾼다>
 ```
 
 헤딩은 고른 템플릿의 입력 `label`을 따른다(위는 `Feature.yml` 기준).

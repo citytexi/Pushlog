@@ -182,7 +182,7 @@ gh pr create --base develop --title "chore: back-merge <versionName> into develo
 | "develop에 바로 커밋해서 푸시해" | 정책상 작업 브랜치와 PR로 간다고 한 줄로 알리고 그렇게 진행한다. 다시 지시받아도 `main`과 `develop`에는 직접 푸시하지 않는다. | 작은 수정도 CI를 거쳐야 `develop`이 깨지지 않는다. |
 | "develop을 main에 PR 올려줘" | 최신 `develop`에서 `release/<versionName>`을 만들어 `main`에 PR을 연다. | `develop`을 head로 쓰면 머지 후 자동 삭제가 `develop`을 지우려 한다. |
 | release·hotfix를 `develop`에도 넣어야 함 | `main` PR이 머지된 뒤 백머지 브랜치로 `develop`에 PR을 연다. | 같은 브랜치로 PR 두 개를 열면 첫 머지에서 브랜치가 지워져 두 번째 PR이 깨진다. |
-| 푸시가 보호 규칙으로 거부됨 | PR 경로로 간다. 사용자가 보호 규칙을 바꾸기 전에는 `--force`나 관리자 권한을 쓰지 않는다. | 보호 규칙은 정해 둔 안전장치다. |
+| 푸시가 보호 규칙으로 거부됨 | PR 경로로 간다. `--force`나 관리자 권한을 쓰지 않는다. | 보호 규칙은 정해 둔 안전장치다. |
 | 태그가 필요함 | release·hotfix가 `main`에 머지된 뒤 `origin/main`에 `<versionName>`을 단다. | 태그는 배포된 버전을 가리켜야 한다. |
 
 ## Message format
