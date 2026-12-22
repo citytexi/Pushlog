@@ -15,6 +15,7 @@ import com.citytexi.pushlog.preview.component.pushlogContextualFloatingButtonPre
 import com.citytexi.pushlog.preview.component.pushlogFieldLabelPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogInputButtonPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogPopoverPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogQuantityPickerPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogRadioGroupPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogRadioPreviewEntry
@@ -82,5 +83,6 @@ fun previewEntryProvider(
         pushlogWheelPickerColumnPreviewEntry(onBack)
         pushlogTimePickerPreviewEntry(onBack)
         pushlogBottomSheetPreviewEntry(onBack)
+        pushlogPopoverPreviewEntry(onBack)
         loadingContentPreviewEntry(onBack)
     }
