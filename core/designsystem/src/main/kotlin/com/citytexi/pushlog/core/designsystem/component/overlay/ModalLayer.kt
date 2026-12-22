@@ -1,5 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,6 +113,7 @@ private fun RequestHandledEffect(state: ModalLayerState) {
     SideEffect { if (sent) state.onRequestHandled() }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ModalWindow(
     state: ModalLayerState,
@@ -125,10 +128,15 @@ private fun ModalWindow(
     val hostWindow = LocalView.current.hostWindow()
     // Dialog는 밀도를 창에서 새로 읽는다. 바깥에서 덮어쓴 밀도와 글자 크기를 잃지 않게 다시 준다.
     val density = LocalDensity.current
+    val bringIntoViewSpec = LocalBringIntoViewSpec.current.withoutFog()
     Dialog(onDismissRequest = { onRequest(PushlogDismissReason.BACK) }, properties = FullScreenProperties) {
         OverlayWindowEffect(hostWindow)
         MotionEffect(state, visible, motion)
-        CompositionLocalProvider(LocalModalLayer provides state, LocalDensity provides density) {
+        CompositionLocalProvider(
+            LocalModalLayer provides state,
+            LocalDensity provides density,
+            LocalBringIntoViewSpec provides bringIntoViewSpec,
+        ) {
             Box(Modifier.fillMaxSize().ignoreInputUnless(state.acceptsInput).leaveCloseKeysToDialog(LocalView.current)) {
                 val scrimColor = PushlogTheme.color.bg.overlay
                 Box(

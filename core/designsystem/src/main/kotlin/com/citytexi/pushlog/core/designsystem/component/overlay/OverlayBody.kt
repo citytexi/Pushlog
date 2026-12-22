@@ -50,6 +50,7 @@ internal fun OverlayBody(
     val limit = remember { ViewportLimit() }
     val divider = if (dividerColor == null) Modifier else Modifier.scrolledDivider(bodyState, dividerColor)
     val scroll = if (scrollableState == null) Modifier.verticalScrollWithOverflowPadding(ownState, limit, overflowPadding) else Modifier
+    val outerSpec = LocalBringIntoViewSpec.current
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberFogBringIntoViewSpec(bodyState, limit, fogHeight)) {
         Column(
             modifier
@@ -59,8 +60,14 @@ internal fun OverlayBody(
                 .recordLimit(limit)
                 .then(scroll)
                 .padding(padding),
-            content = content,
-        )
+        ) {
+            if (scrollableState == null) {
+                // 스크롤은 이 Column이 하므로 안쪽에 겹친 스크롤 컨테이너는 띠를 몰라도 된다.
+                CompositionLocalProvider(LocalBringIntoViewSpec provides outerSpec) { content() }
+            } else {
+                content()
+            }
+        }
     }
 }
 

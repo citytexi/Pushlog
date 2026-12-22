@@ -1,18 +1,28 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +38,10 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.bottomsheet.PushlogBottomSheet
+import com.citytexi.pushlog.core.designsystem.component.popover.PushlogPopover
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +52,7 @@ import org.robolectric.annotation.Config
 /** 포커스를 받은 요소와 입력 중인 줄은 흐림 띠 위에 놓인다. 밀도가 1이라 dp와 px가 같다. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h800dp-mdpi")
+@OptIn(ExperimentalFoundationApi::class)
 class OverlayBodyFocusTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -162,6 +175,89 @@ class OverlayBodyFocusTest {
         assertEquals((160 - 40).dp, bottomInBody("2"))
     }
 
+    // 다 들어가는 본문은 스스로 스크롤하지 않지만 안의 가로 줄은 스크롤한다.
+    @Test
+    fun rowInsideFittingBodyScrollsToFocus() {
+        composeRule.setContent { Body { WideRow() } }
+        focus(9)
+        assertEquals(200.dp, bounds("9").right - bounds(BODY).left)
+    }
+
+    // 줄의 너비와 본문의 높이가 같아도 가로 줄에는 띠가 없다.
+    @Test
+    fun rowAsWideAsBodyIsTallIgnoresFog() {
+        composeRule.setContent {
+            Body {
+                WideRow()
+                Spacer(Modifier.height(400.dp))
+            }
+        }
+        focus(5)
+        assertEquals(200.dp, bounds("5").right - bounds(BODY).left)
+    }
+
+    @Test
+    fun rowInsideCallersScrollScrollsToFocus() {
+        composeRule.setContent {
+            val scroll = rememberScrollState()
+            Body(scrollableState = scroll) { Column(Modifier.verticalScroll(scroll)) { WideRow() } }
+        }
+        focus(9)
+        assertEquals(200.dp, bounds("9").right - bounds(BODY).left)
+    }
+
+    @Test
+    fun overflowingPopoverInFittingSheetClearsFog() {
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                PushlogBottomSheet(true, {}, title = "제목") {
+                    Box {
+                        Spacer(Modifier.height(40.dp))
+                        PushlogPopover(true, {}, Modifier.testTag(BODY), contentDescription = "이름", showCloseButton = false) {
+                            repeat(30) { Field(it) }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0)
+        val clear = bounds(BODY).bottom - 48.dp
+        val covered = (0 until 30).first { bounds("$it").bottom > clear }
+        focus(covered)
+        assertEquals(clear, bounds("$covered").bottom)
+    }
+
+    // 창은 다른 화면이라 부모 본문의 띠와 상관이 없다.
+    @Test
+    fun nestedWindowDoesNotInheritFog() {
+        lateinit var page: BringIntoViewSpec
+        lateinit var nested: BringIntoViewSpec
+        composeRule.setContent {
+            page = LocalBringIntoViewSpec.current
+            ListBody(rows = 1) {
+                ModalLayer(true, {}, NoMotion, dismissOnOutsideTap = true, onExited = null) {
+                    nested = LocalBringIntoViewSpec.current
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        assertSame(page, nested)
+    }
+
+    /** 40dp 높이의 칸 열 개가 놓인, 본문보다 넓은 가로 줄. */
+    @Composable
+    private fun WideRow() =
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            repeat(10) {
+                Box(
+                    Modifier
+                        .testTag("$it")
+                        .size(40.dp)
+                        .focusable(),
+                )
+            }
+        }
+
     @Composable
     private fun ListBody(
         rows: Int = 30,
@@ -212,5 +308,6 @@ class OverlayBodyFocusTest {
 
     private companion object {
         const val BODY = "body"
+        val NoMotion = ModalMotion(snap(), snap(), snap(), snap())
     }
 }
