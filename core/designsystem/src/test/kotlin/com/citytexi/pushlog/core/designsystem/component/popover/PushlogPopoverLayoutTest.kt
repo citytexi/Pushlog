@@ -77,6 +77,7 @@ class PushlogPopoverLayoutTest {
     private var footerHeight by mutableStateOf(FOOTER_HEIGHT)
     private var fontScale by mutableStateOf(1f)
     private var anchorTop by mutableStateOf(20)
+    private var anchorHeight by mutableStateOf(ANCHOR_SIZE)
     private var bodyCompositions = 0
     private var bodyModifier by mutableStateOf(Modifier.fillMaxWidth().height(100.dp))
 
@@ -252,6 +253,22 @@ class PushlogPopoverLayoutTest {
         assertTrue("body ${visibleBounds(BODY)}", visibleBounds(BODY).top >= title.bottom && visibleBounds(BODY).height > 0.dp)
         assertEquals(FOOTER_HEIGHT.dp, visibleBounds(FOOTER).height)
         assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
+    }
+
+    // 앵커가 화면을 거의 채워 양쪽이 모두 좁다.
+    @Test
+    fun crampedHeightGrowsWithFontScale() {
+        anchorTop = 40
+        anchorHeight = 720
+        bodyModifier = Modifier.fillMaxWidth().height(2000.dp)
+        show()
+        listOf(0.85f to 240, 1f to 240, 2f to 480).forEach { (scale, height) ->
+            fontScale = scale
+            composeRule.waitForIdle()
+            assertEquals("font $scale", height.dp, popover().height)
+        }
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 400)
+        assertEquals("capped by the boundary", (800 - 400 - 16 * 2).dp, popover().height)
     }
 
     @Test
@@ -458,7 +475,7 @@ class PushlogPopoverLayoutTest {
         CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
             PushlogTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.offset(y = anchorTop.dp).fillMaxWidth().height(ANCHOR_SIZE.dp)) {
+                    Box(Modifier.offset(y = anchorTop.dp).fillMaxWidth().height(anchorHeight.dp)) {
                         PushlogPopover(
                             visible = true,
                             onDismissRequest = { reasons += it },

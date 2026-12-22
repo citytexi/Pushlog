@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.AnchorLayer
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalMotion
@@ -19,6 +20,9 @@ private val MinWidth = 320.dp
 private val MaxWidth = 480.dp
 private val MaxHeight = 600.dp
 private const val HIDDEN_SCALE = 0.95f
+
+// 앵커 양쪽이 모두 좁을 때 앵커 위로 겹쳐서라도 지키는 높이. 글자 크기 1배 기준이다. SEED에는 없는 값이다.
+private val MinHeightWhenCramped = 240.dp
 
 /**
  * 앵커 옆에 붙는 모달 오버레이. 헤더와 [footer]는 고정이고 [content]만 스크롤한다.
@@ -73,6 +77,8 @@ fun PushlogPopover(
         minWidth = MinWidth,
         maxWidth = MaxWidth,
         maxHeight = MaxHeight,
+        // 큰 글자에서도 헤더와 푸터 사이에 본문이 남게 글자와 함께 키운다.
+        minHeightWhenCramped = MinHeightWhenCramped * LocalDensity.current.fontScale.coerceAtLeast(1f),
         motion = popoverMotion(),
         hiddenScale = HIDDEN_SCALE,
         dismissOnOutsideTap = dismissOnOutsideTap,

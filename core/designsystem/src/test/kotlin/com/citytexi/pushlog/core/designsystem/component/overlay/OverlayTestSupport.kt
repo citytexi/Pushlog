@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -86,6 +87,7 @@ internal fun TestAnchorLayer(
     dismissOnOutsideTap: Boolean = true,
     onExited: (() -> Unit)? = null,
     paneModifier: Modifier = Modifier.height(200.dp),
+    minHeightWhenCramped: Dp = 240.dp,
     content: @Composable (ModalLayerState) -> Unit = {},
 ) {
     AnchorLayer(
@@ -97,6 +99,7 @@ internal fun TestAnchorLayer(
         minWidth = 320.dp,
         maxWidth = 480.dp,
         maxHeight = 600.dp,
+        minHeightWhenCramped = minHeightWhenCramped,
         motion = testModalMotion(),
         hiddenScale = ANCHOR_HIDDEN_SCALE,
         dismissOnOutsideTap = dismissOnOutsideTap,

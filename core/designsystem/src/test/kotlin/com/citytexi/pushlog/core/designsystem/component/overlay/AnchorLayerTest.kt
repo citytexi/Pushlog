@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
@@ -43,7 +42,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -201,21 +200,18 @@ class AnchorLayerTest {
     }
 
     @Test
-    fun crampedMinimumGrowsWithFontScale() {
+    fun crampedMinimumIsCallersChoice() {
         anchor = IntRect(IntOffset(0, 40), IntSize(400, 720))
-        var fontScale by mutableStateOf(1f)
-        composeRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) { Page(paneModifier = Modifier.height(2000.dp)) }
-        }
+        var minHeight by mutableStateOf(100.dp)
+        composeRule.setContent { Page(paneModifier = Modifier.height(2000.dp), minHeightWhenCramped = minHeight) }
         open()
         composeRule.dispatchInsets(statusBar = 0, navigationBar = 0)
-        listOf(0.85f to 240, 1f to 240, 2f to 480).forEach { (scale, height) ->
-            fontScale = scale
-            composeRule.waitForIdle()
-            assertEquals("font $scale", height.dp, pane().height)
-        }
-        composeRule.dispatchInsets(statusBar = 0, navigationBar = 400)
-        assertEquals("capped by the boundary", (800 - 400 - 16 * 2).dp, pane().height)
+        assertEquals(100.dp, pane().height)
+        minHeight = 300.dp
+        composeRule.waitForIdle()
+        assertEquals(300.dp, pane().height)
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 500)
+        assertEquals("capped by the boundary", (800 - 500 - 16 * 2).dp, pane().height)
     }
 
     @Test
@@ -374,6 +370,7 @@ class AnchorLayerTest {
         placement: PushlogPlacement = PushlogPlacement.BOTTOM,
         dismissOnOutsideTap: Boolean = true,
         paneModifier: Modifier = Modifier.height(200.dp),
+        minHeightWhenCramped: Dp = 240.dp,
         content: @Composable (ModalLayerState) -> Unit = {},
     ) {
         PushlogTheme(darkTheme = false) {
@@ -399,6 +396,7 @@ class AnchorLayerTest {
                         placement = placement,
                         dismissOnOutsideTap = dismissOnOutsideTap,
                         paneModifier = paneModifier,
+                        minHeightWhenCramped = minHeightWhenCramped,
                     ) {
                         state = it
                         content(it)

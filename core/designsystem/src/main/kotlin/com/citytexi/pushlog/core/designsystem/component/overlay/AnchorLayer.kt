@@ -25,12 +25,8 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
-
-// 앵커 양쪽이 모두 좁을 때 앵커 위로 겹쳐서라도 지키는 높이. 글자 크기 1배 기준이다. SEED에는 없는 값이다.
-private val MinHeightWhenCramped = 240.dp
 
 /**
  * 앵커에 붙는 오버레이의 바탕. 창, 포커스, 닫기 요청, 겹침은 [ModalLayer]와 같고 scrim은 그리지 않는다.
@@ -40,6 +36,7 @@ private val MinHeightWhenCramped = 240.dp
  *
  * [placement] 쪽에 [gutter]만큼 띄워 놓고, 안전 영역에서 [overflowPadding]만큼 안쪽을 넘으면 뒤집거나 민다.
  * [minWidth]와 [maxHeight]는 남은 자리가 모자라면 줄어든다.
+ * 앵커 양쪽이 모두 좁으면 앵커 위로 겹쳐서라도 [minHeightWhenCramped]만큼의 높이를 지킨다. 안전 영역이 더 낮으면 그 높이까지다.
  * 입장할 때 앵커 쪽을 기준으로 [hiddenScale]에서 1까지 커지며 나타난다.
  *
  * [content]는 [overlayPane]을 단 묶음 하나를 둔다. 안전 영역은 레이어가 이미 피했다.
@@ -54,6 +51,7 @@ internal fun AnchorLayer(
     minWidth: Dp,
     maxWidth: Dp,
     maxHeight: Dp,
+    minHeightWhenCramped: Dp,
     motion: ModalMotion,
     hiddenScale: Float,
     dismissOnOutsideTap: Boolean,
@@ -101,8 +99,7 @@ internal fun AnchorLayer(
                                 minWidth = minWidth.roundToPx(),
                                 maxWidth = maxWidth.roundToPx(),
                                 maxHeight = maxHeight.roundToPx(),
-                                // 큰 글자에서도 헤더와 푸터 사이에 본문이 남게 글자와 함께 키운다.
-                                minHeightWhenCramped = (MinHeightWhenCramped * fontScale.coerceAtLeast(1f)).roundToPx(),
+                                minHeightWhenCramped = minHeightWhenCramped.roundToPx(),
                             )
                         val placeable = measurable.measure(anchorConstraints(anchor, boundary, placement, gutterPx, limits))
                         val size = IntSize(placeable.width, placeable.height)
