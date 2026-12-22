@@ -8,11 +8,11 @@
 
 **Tech Stack:** Kotlin, Jetpack Compose(BOM `2026.08.00`, ui 1.12.0, material3 1.4.0), Robolectric + Roborazzi, Konsist, detekt 2.0.0-alpha.4, ktlint 14.2.0.
 
-**Spec:** [`docs/superpowers/specs/2026-11-13-design-system-foundation-design.md`](../specs/2026-11-13-design-system-foundation-design.md). 이슈 #18(상위 #17).
+**Spec:** [`docs/superpowers/specs/2026-11-13-design-system-foundation-design.md`](../../specs/2026-11-13-design-system-foundation-design.md). 이슈 #18(상위 #17).
 
 ## Global Constraints
 
-- 코드 규약: [`docs/code-conventions.md`](../../code-conventions.md). KDoc은 의도 한 줄, 결정 설명은 `docs/architecture/design-system.md`에 두고 코드에는 포인터만.
+- 코드 규약: [`docs/code-conventions.md`](../../../code-conventions.md). KDoc은 의도 한 줄, 결정 설명은 `docs/architecture/design-system.md`에 두고 코드에는 포인터만.
 - SEED 값 출처: `daangn/seed-design` 커밋 `5f25880e93fe6f6eedba6f3842805cd8f6f352d1`(기본 브랜치 `dev`), `packages/rootage/*.yaml`. 읽기: `gh api "repos/daangn/seed-design/contents/packages/rootage/<file>.yaml?ref=5f25880e93fe6f6eedba6f3842805cd8f6f352d1" --jq .content | base64 -d`. 값을 Kotlin으로 옮길 때 일회용 스크립트를 써도 되지만 저장소에 커밋하지 않는다.
 - 값 단위: 1px = 1dp, 1rem = 16sp. 색은 `Color(0xAARRGGBB)`.
 - 이름: SEED 토큰 이름을 camelCase로 옮긴다(`bg.brand-solid-pressed` → `bg.brandSolidPressed`). ktlint `property-naming`이 밑줄을 막으므로 `_5`는 `Half`로 쓴다: `x0_5` → `x0Half`, `x1_5` → `x1Half`, `r0_5` → `r0Half`(나머지 동일 규칙).

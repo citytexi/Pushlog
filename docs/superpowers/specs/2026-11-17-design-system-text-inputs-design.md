@@ -234,7 +234,7 @@ SEED는 체크박스·라디오·select-box 그룹을 Fieldset(라벨·설명·�
 
 - PR2와 PR3은 서로 의존하지 않는다. 둘 다 PR1이 머지된 develop에서 딴다. 스택 PR은 쓰지 않는다(#35와 같다).
 - 각 PR은 `Part of #36`, 마지막으로 머지되는 PR이 `Closes #36`. 머지 뒤 이슈는 직접 닫는다(git-flow).
-- 계획 파일: `docs/superpowers/plans/2026-11-17-text-inputs-pr1.md`, `-pr2.md`, `-pr3.md`. 각 계획 맨 앞에 시작할 때 읽을 것(이 스펙, 디자인 시스템 문서, rules 파일, 해당 정의·registry URL)을 적는다.
+- 계획 파일: `docs/superpowers/plans/archive/2026-11-17-text-inputs-pr1.md`, `-pr2.md`, `-pr3.md`. 각 계획 맨 앞에 시작할 때 읽을 것(이 스펙, 디자인 시스템 문서, rules 파일, 해당 정의·registry URL)을 적는다.
 - 디자인 시스템 README 작업 표에 `components/input.md` 줄을 더한다.
 
 ## 9. 설계자 판단 (바꿔도 됨)
