@@ -244,6 +244,19 @@ class AnchorMathTest {
     }
 
     @Test
+    fun minWidthBeatsSmallerMaxWidth() {
+        val crossed = limits.copy(minWidth = 480, maxWidth = 320)
+
+        listOf(PushlogPlacement.BOTTOM, PushlogPlacement.END).forEach { placement ->
+            val wide = constraints(placement, limits = crossed)
+            val narrow = constraints(placement, boundary = IntRect(0, 0, 400, 1000), limits = crossed)
+
+            assertEquals("$placement", 480 to 480, wide.minWidth to wide.maxWidth)
+            assertEquals("$placement in a narrow boundary", 400 to 400, narrow.minWidth to narrow.maxWidth)
+        }
+    }
+
+    @Test
     fun invertedBoundaryDoesNotThrow() {
         val inverted = IntRect(100, 100, 50, 50)
 
@@ -266,6 +279,7 @@ class AnchorMathTest {
         placement: PushlogPlacement,
         anchor: IntRect = this.anchor,
         boundary: IntRect = this.boundary,
+        limits: AnchorSizeLimits = this.limits,
     ) = anchorConstraints(anchor, boundary, placement, gutter = 10, limits = limits)
 
     private fun aboveKeyboard(

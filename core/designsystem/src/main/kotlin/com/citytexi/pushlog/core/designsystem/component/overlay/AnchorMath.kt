@@ -33,6 +33,9 @@ internal fun anchorConstraints(
 ): Constraints {
     val width = boundary.width.coerceAtLeast(0)
     val height = boundary.height.coerceAtLeast(0)
+    val minWidth = minOf(limits.minWidth, width)
+    // 뒤집힌 범위로 Constraints를 만들면 예외가 난다. CSS처럼 최소가 이긴다.
+    val maxWidth = minOf(limits.maxWidth, width).coerceAtLeast(minWidth)
     val vertical = placement.isVertical
     val widerSide =
         maxOf(
@@ -41,15 +44,14 @@ internal fun anchorConstraints(
         )
     return if (vertical) {
         Constraints(
-            minWidth = minOf(limits.minWidth, width),
-            maxWidth = minOf(limits.maxWidth, width),
+            minWidth = minWidth,
+            maxWidth = maxWidth,
             maxHeight = minOf(limits.maxHeight, maxOf(widerSide, minOf(limits.minHeightWhenCramped, height))),
         )
     } else {
-        val minWidth = minOf(limits.minWidth, width)
         Constraints(
             minWidth = minWidth,
-            maxWidth = minOf(limits.maxWidth, maxOf(widerSide, minWidth)),
+            maxWidth = minOf(maxWidth, maxOf(widerSide, minWidth)),
             maxHeight = minOf(limits.maxHeight, height),
         )
     }
