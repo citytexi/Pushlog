@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import com.citytexi.pushlog.core.designsystem.component.bottomsheet.CountingTracer
 import com.citytexi.pushlog.core.designsystem.component.wheelpicker.setAnimatorScale
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import kotlinx.coroutines.runBlocking

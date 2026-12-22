@@ -40,12 +40,10 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.citytexi.pushlog.core.designsystem.component.overlay.CountingTracer
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
-import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
+import com.citytexi.pushlog.core.designsystem.component.overlay.dispatchInsets
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
 import org.junit.Assert.assertEquals
@@ -81,7 +79,7 @@ class PushlogBottomSheetLayoutTest {
     fun tallContentStopsAtNinetyPercent() {
         setSheet(bodyHeight = 2000)
         // Dialog는 inset을 받기 전까지 내용을 창보다 1px 크게 잰다.
-        dispatchInsets(statusBar = 24, navigationBar = 0)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
         val sheet = bounds(SHEET)
         assertEquals(720.dp, sheet.height)
         assertEquals(800.dp, sheet.bottom)
@@ -167,7 +165,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun footerStaysAboveKeyboardWhenItFits() {
         setSheet(bodyHeight = 2000)
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 150)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 150)
         assertEquals(24.dp, bounds(SHEET).top)
         assertTrue(textBounds(TITLE).top >= 24.dp)
         assertEquals(FOOTER_HEIGHT.dp, bounds(FOOTER).height)
@@ -179,7 +177,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun footerSlidesBehindKeyboardWhenItDoesNotFit() {
         setSheet(bodyHeight = 2000)
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertEquals(24.dp, bounds(SHEET).top)
         assertTrue(textBounds(TITLE).top >= 24.dp)
         assertBodyAboveKeyboard(bodyHeight = 48)
@@ -190,7 +188,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun bodyShorterThanMinimumKeepsItsHeight() {
         setSheet(bodyHeight = 30)
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertEquals(24.dp, bounds(SHEET).top)
         assertBodyAboveKeyboard(bodyHeight = 30)
         assertFooterFollowsBody()
@@ -201,7 +199,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun footerTallerThanSpaceAboveKeyboardKeepsItsHeight() {
         setSheet(bodyHeight = 2000, footerHeight = 140)
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertBodyAboveKeyboard(bodyHeight = 48)
         assertFooterFollowsBody(height = 140)
     }
@@ -210,7 +208,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun footerSlidesNoFurtherThanKeyboardAdds() {
         setSheet(bodyHeight = 2000, footerHeight = 180)
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertBodyAboveKeyboard(bodyHeight = 10)
         assertFooterFollowsBody(height = 180)
         assertEquals(FOOTER_BOTTOM_WITHOUT_KEYBOARD, bounds(FOOTER).bottom)
@@ -221,10 +219,10 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun bodyShrinksUnderMinimumWithoutKeyboard() {
         setSheet(bodyHeight = 2000, footerHeight = 150)
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         assertFooterAboveNavigationBar(height = 150, bodyHeight = 28)
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         assertFooterAboveNavigationBar(height = 150, bodyHeight = 28)
     }
 
@@ -232,14 +230,14 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun footerFillingHeightStaysAboveNavigationBar() {
         setSheet(bodyHeight = 2000, footerModifier = Modifier.fillMaxHeight())
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         assertFooterAboveNavigationBar(height = 178, bodyHeight = 0)
     }
 
     @Test
     fun callerImePaddingIsNotAddedTwice() {
         setSheet(sheetModifier = Modifier.imePadding())
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertEquals((800 - 200 - 16).dp, bounds(FOOTER).bottom)
     }
 
@@ -259,7 +257,7 @@ class PushlogBottomSheetLayoutTest {
                 ) { LazyColumn(Modifier.testTag(BODY), list) { items(100) { Block("row$it", 40) } } }
             }
         }
-        dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 200)
         assertBodyAboveKeyboard(bodyHeight = 48)
         assertFooterFollowsBody()
     }
@@ -276,10 +274,10 @@ class PushlogBottomSheetLayoutTest {
                 }
             }
         }
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         composeRule.onNodeWithTag(FIELD).requestFocus()
         composeRule.waitForIdle()
-        listOf(60, 120, 180, 200).forEach { dispatchInsets(statusBar = 24, navigationBar = 48, ime = it) }
+        listOf(60, 120, 180, 200).forEach { composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = it) }
         val field = visibleBounds(FIELD)
         assertEquals("$field", 40.dp, field.height)
         assertTrue("$field", field.bottom <= 160.dp)
@@ -288,7 +286,7 @@ class PushlogBottomSheetLayoutTest {
     @Test
     fun navigationBarInsetPadsContentOnly() {
         setSheet()
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         assertEquals(800.dp, bounds(SHEET).bottom)
         assertEquals((800 - 48 - 16).dp, bounds(FOOTER).bottom)
         assertColor(LightPalette.gray00, windowPixels()[200, 799])
@@ -297,7 +295,7 @@ class PushlogBottomSheetLayoutTest {
     @Test
     fun sideInsetsKeepSheetInSafeArea() {
         setSheet()
-        dispatchInsets(statusBar = 24, navigationBar = 0, cutoutLeft = 40)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, cutoutLeft = 40)
         assertEquals(40.dp, bounds(SHEET).left)
         assertEquals(400.dp, bounds(SHEET).right)
     }
@@ -306,7 +304,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun sideNavigationBarDoesNotPadContentAgain() {
         setSheet()
-        dispatchInsets(statusBar = 24, navigationBar = 0, navigationBarLeft = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, navigationBarLeft = 48)
         val sheet = bounds(SHEET)
         assertEquals(48.dp + (640 - 48 - 480).dp / 2, sheet.left)
         assertEquals(16.dp, bounds(FOOTER).left - sheet.left)
@@ -317,7 +315,7 @@ class PushlogBottomSheetLayoutTest {
     @Config(qualifiers = "w640dp-h360dp-mdpi")
     fun bodyWithSafeDrawingPaddingIsNotPaddedAgain() {
         setSheet(bodyModifier = Modifier.safeDrawingPadding())
-        dispatchInsets(statusBar = 24, navigationBar = 0, navigationBarLeft = 48, cutoutLeft = 40)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, navigationBarLeft = 48, cutoutLeft = 40)
         val sheet = bounds(SHEET)
         assertEquals(16.dp, bounds(BODY).left - sheet.left)
         assertEquals(16.dp, sheet.right - bounds(BODY).right)
@@ -337,7 +335,7 @@ class PushlogBottomSheetLayoutTest {
                 }
             }
         }
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         val tracer = CountingTracer()
         Composer.setTracer(tracer)
         try {
@@ -350,7 +348,7 @@ class PushlogBottomSheetLayoutTest {
             tracer.compositions = 0
             contentCompositions = 0
             listOf(80, 160, 240, 120).forEach { ime ->
-                dispatchInsets(statusBar = 24, navigationBar = 48, ime = ime)
+                composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = ime)
                 assertEquals("ime $ime reached the sheet", (800 - ime - 16).dp, bounds(FOOTER).bottom)
             }
         } finally {
@@ -370,7 +368,7 @@ class PushlogBottomSheetLayoutTest {
         }
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.waitForIdle()
-        dispatchInsets(statusBar = 24, navigationBar = 48)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
         val tops =
             List(ENTER_FRAMES) {
                 composeRule.mainClock.advanceTimeByFrame()
@@ -452,26 +450,6 @@ class PushlogBottomSheetLayoutTest {
         height: Int,
         modifier: Modifier = Modifier,
     ) = Box(modifier.fillMaxWidth().height(height.dp).testTag(tag))
-
-    private fun dispatchInsets(
-        statusBar: Int,
-        navigationBar: Int,
-        ime: Int = 0,
-        cutoutLeft: Int = 0,
-        navigationBarLeft: Int = 0,
-    ) {
-        val insets =
-            WindowInsetsCompat
-                .Builder()
-                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBar, 0, 0))
-                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(navigationBarLeft, 0, 0, navigationBar))
-                .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(cutoutLeft, 0, 0, 0))
-                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, ime))
-                .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
-                .build()
-        composeRule.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(checkNotNull(latestDialog().window).decorView, insets) }
-        composeRule.waitForIdle()
-    }
 
     private fun bounds(tag: String): DpRect = composeRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
