@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -89,9 +90,11 @@ internal fun AnchorLayer(
                 Modifier
                     .layout { measurable, constraints ->
                         val window = IntSize(constraints.maxWidth, constraints.maxHeight)
+                        // 앵커를 알기 전에는 재지도 않는다. 마지막보다 높은 자리로 한 번이라도 재면 본문의 스크롤 상태가 낮아지고 돌아오지 않는다.
+                        val anchorInLayer = anchorState.anchor ?: return@layout layout(window.width, window.height) {}
                         val boundary = safeBoundary(window, safeArea, overflowPadding)
                         val bottomWithoutKeyboard = safeBoundary(window, safeAreaWithoutKeyboard, overflowPadding).bottom
-                        val anchor = anchorState.anchor?.let { anchorAboveKeyboard(it, boundary, bottomWithoutKeyboard) }
+                        val anchor = anchorAboveKeyboard(anchorInLayer, boundary, bottomWithoutKeyboard)
                         val gutterPx = gutter.roundToPx()
                         val limits =
                             AnchorSizeLimits(
@@ -101,13 +104,11 @@ internal fun AnchorLayer(
                                 // 큰 글자에서도 헤더와 푸터 사이에 본문이 남게 글자와 함께 키운다.
                                 minHeightWhenCramped = (MinHeightWhenCramped * fontScale.coerceAtLeast(1f)).roundToPx(),
                             )
-                        val placeable =
-                            measurable.measure(anchorConstraints(anchor ?: IntRect.Zero, boundary, placement, gutterPx, limits))
+                        val placeable = measurable.measure(anchorConstraints(anchor, boundary, placement, gutterPx, limits))
                         val size = IntSize(placeable.width, placeable.height)
-                        // 앵커를 알기 전에는 재기만 한다. 놓으면 엉뚱한 자리에 한 번 보인다.
-                        val position = anchor?.let { anchorPosition(it, boundary, size, placement, gutterPx, layoutDirection) }
-                        if (position != null) anchorState.motionOrigin = position.originIn(window, size)
-                        layout(window.width, window.height) { position?.let { placeable.place(it.offset) } }
+                        val position = anchorPosition(anchor, boundary, size, placement, gutterPx, layoutDirection)
+                        anchorState.motionOrigin = position.originIn(window, size)
+                        layout(window.width, window.height) { placeable.place(position.offset) }
                     }.consumeWindowInsets(safeArea),
                 propagateMinConstraints = true,
             ) { content(state) }
@@ -118,6 +119,8 @@ internal fun AnchorLayer(
 /** 부모 레이아웃의 자리를 화면 좌표로 알린다. 크기가 0이라 부모의 크기를 바꾸지 않는다. */
 @Composable
 private fun AnchorProbe(state: AnchorLayerState) {
+    // 이 노드는 창과 함께 사라진다.
+    DisposableEffect(state) { onDispose { state.forget() } }
     Layout(
         Modifier.onGloballyPositioned { probe -> probe.parentLayoutCoordinates?.let { state.onAnchorPositioned(it.boundsOnScreen()) } },
     ) { _, _ -> layout(0, 0) {} }

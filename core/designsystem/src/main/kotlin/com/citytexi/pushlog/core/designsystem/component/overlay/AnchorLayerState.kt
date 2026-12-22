@@ -13,8 +13,6 @@ import androidx.compose.ui.unit.roundToIntRect
 /** 서로 다른 창에 있는 앵커와 레이어의 위치. 앵커가 움직이는 동안 바뀌므로 배치·그리기에서만 읽는다. */
 @Stable
 internal class AnchorLayerState {
-    // 닫혀도 지우지 않는다. 다시 연 첫 프레임은 투명도 0으로 그리고 그동안 둘 다 다시 잰다.
-    // 애니메이션을 끈 기기에서는 처음부터 투명도가 1이라 이 보호가 없다.
     private var anchorOnScreen by mutableStateOf<Rect?>(null)
     private var layerOnScreen by mutableStateOf<Offset?>(null)
 
@@ -35,6 +33,12 @@ internal class AnchorLayerState {
 
     fun onLayerPositioned(onScreen: Offset) {
         layerOnScreen = onScreen
+    }
+
+    /** 창이 사라지면 부른다. 남겨 두면 다시 열 때 옛 자리로 내용을 재고 놓을 수 있다. */
+    fun forget() {
+        anchorOnScreen = null
+        layerOnScreen = null
     }
 }
 
