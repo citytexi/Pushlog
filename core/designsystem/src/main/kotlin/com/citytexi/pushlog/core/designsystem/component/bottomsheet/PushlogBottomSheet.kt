@@ -30,6 +30,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * [title]이나 [contentDescription] 중 하나는 있어야 하고, [description]은 [title]과 함께만 쓴다. [visible]이 `true`일 때만 확인하고 어기면 예외를 던진다.
  * [title]이 없으면 헤더를 그리지 않고 손잡이와 닫기 버튼이 내용 위에 겹친다. 겹치지 않게 하려면 [bodyPadding]으로 비운다.
  *
+ * 본문은 위아래 끝에서 내용을 자른다. 맨 위나 맨 아래에 누르는 요소를 두면 키보드 포커스 고리가 잘리므로 [bodyPadding]의 위아래에 4dp 이상 준다.
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. 시트는 스크롤을 붙이지 않는다.
  * 키보드와 내비게이션 바만큼의 아래 여백은 시트가 준다. 낮은 창에서 키보드까지 올라와 자리가 모자라면 [footer]가 키보드 뒤로 내려간다.
  *

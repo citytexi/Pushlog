@@ -47,6 +47,7 @@ private val MinHeightWhenCramped = 240.dp
  * popover보다 좁은 [footer]는 자기 너비 안에서 정렬되므로 `fillMaxWidth`를 쓴다.
  *
  * 넘치지 않는 본문 아래에는 여백이 없다. [footer] 없이 쓸 때 더 띄우려면 [bodyPadding]으로 준다.
+ * 본문은 위아래 끝에서 내용을 자른다. 맨 위나 맨 아래에 누르는 요소를 두면 키보드 포커스 고리가 잘리므로 [bodyPadding]의 위아래에 4dp 이상 준다.
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. popover는 스크롤을 붙이지 않는다.
  * 이때는 넘친 본문 끝에 더하던 48dp 여백도 붙지 않으므로 목록의 `contentPadding`으로 준다. 없으면 마지막 줄이 푸터나 아래 모서리에 붙는다.
  * 줄이나 목록에는 `fillMaxWidth`를 준다. 목록의 너비는 지금 보이는 줄에 맞춰지므로, 없으면 스크롤하는 동안 popover의 너비가 바뀐다.

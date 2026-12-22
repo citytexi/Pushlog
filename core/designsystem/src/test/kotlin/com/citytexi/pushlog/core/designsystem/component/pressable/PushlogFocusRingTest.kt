@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.width
 import com.citytexi.pushlog.core.designsystem.component.bottomsheet.BottomSheetCloseButton
 import com.citytexi.pushlog.core.designsystem.component.checkbox.PushlogCheckbox
 import com.citytexi.pushlog.core.designsystem.component.inputbutton.PushlogInputButton
+import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayBody
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
 import com.citytexi.pushlog.core.designsystem.component.overlay.bodyImage
 import com.citytexi.pushlog.core.designsystem.component.quantitypicker.PushlogQuantityPicker
@@ -193,6 +196,18 @@ class PushlogFocusRingTest {
         composeRule.onNodeWithContentDescription("지우기").requestFocus()
         val (x, y) = ringBounds()
         assertEquals(30 to 30, x.count() to y.count())
+    }
+
+    // 스크롤하는 본문은 위아래 끝에서 자른다. PushlogPopover와 PushlogBottomSheet의 KDoc이 알리는 4dp면 고리가 다 보인다.
+    @Test
+    fun verticalBodyPaddingKeepsRingOfFirstAndLastItem() {
+        show {
+            OverlayBody(PaddingValues(vertical = 4.dp), null, fogHeight = 20.dp, fogColor = PAGE_COLOR) {
+                PushlogPressableSurface(SURFACE, SURFACE, RectangleShape, true, {}, Modifier.size(100.dp, 40.dp)) {}
+            }
+        }
+        composeRule.onNode(hasClickAction()).requestFocus()
+        assertEquals(40 + 8, ringBounds().second.count())
     }
 
     private fun showSurface(cornerRadius: Int = 0) =
