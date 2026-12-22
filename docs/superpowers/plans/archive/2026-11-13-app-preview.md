@@ -8,7 +8,7 @@
 
 **Tech Stack:** Kotlin, Compose(BOM 2026.08.00), Navigation 3, kotlinx-serialization, Robolectric + Roborazzi, Konsist, detekt, ktlint.
 
-**Spec:** [`docs/superpowers/specs/2026-11-13-app-preview-design.md`](../specs/2026-11-13-app-preview-design.md). 이슈 #29.
+**Spec:** [`docs/superpowers/specs/2026-11-13-app-preview-design.md`](../../specs/2026-11-13-app-preview-design.md). 이슈 #29.
 
 ## Global Constraints
 
@@ -20,7 +20,7 @@
 - `fun previewEntryProvider(onOpen: (NavKey) -> Unit, onBack: () -> Unit): (NavKey) -> NavEntry<NavKey>`는 composable이 아니다.
 - 글자 크기 배율은 절대값 1f / 1.3f / 2f, 이름 있는 상수. 화면 코드는 `PushlogTheme.*` 토큰만(Konsist `DesignTokenRulesTest`), 파일당 최상위 타입 하나(`FileStructureRulesTest`). main 소스 수치는 이름 있는 상수(detekt `MagicNumber`).
 - 기존 규칙(ModuleRules, Konsist)을 약화하지 않는다. `@Suppress`·baseline·lint 비활성 금지. 기준 스크린샷 커밋 금지.
-- 코드 규약 [`docs/code-conventions.md`](../../code-conventions.md). 커밋 `type: 한국어 설명` + 빈 줄 + `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- 코드 규약 [`docs/code-conventions.md`](../../../code-conventions.md). 커밋 `type: 한국어 설명` + 빈 줄 + `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - 작업 위치: `/Users/jeonheehoon/orca/workspaces/Pushlog/app-preview`(브랜치 `feat/app-preview`). 다른 체크아웃은 건드리지 않는다.
 
 ## Review Focus

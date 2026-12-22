@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- `AGENTS.md`의 규칙과 [`docs/code-conventions.md`](../../code-conventions.md)를 따른다. `@Suppress`, detekt baseline, ktlint 비활성화, `ModuleRules`·Konsist 약화는 금지다.
+- `AGENTS.md`의 규칙과 [`docs/code-conventions.md`](../../../code-conventions.md)를 따른다. `@Suppress`, detekt baseline, ktlint 비활성화, `ModuleRules`·Konsist 약화는 금지다.
 - 문서·주석 설명은 한국어, 식별자는 영어. 커밋은 `<type>: 한국어 설명`이고 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`를 붙인다.
 - 기준 스크린샷(PNG)은 커밋하지 않는다.
 - `PushlogButton.kt`, `PushlogButtonScreenshotTest.kt`, `app-preview`의 `PushlogButton` 화면, `FoundationCatalogScreenshotTest.kt`는 건드리지 않는다.
