@@ -159,6 +159,10 @@ class AnchorMathTest {
         )
         assertEquals(TransformOrigin(1f, 0.5f), position(PushlogPlacement.START).origin)
         assertEquals(
+            TransformOrigin(0f, 0.5f),
+            position(PushlogPlacement.START, layoutDirection = LayoutDirection.Rtl).origin,
+        )
+        assertEquals(
             TransformOrigin(0.5f, 1f),
             position(PushlogPlacement.BOTTOM, anchor = IntRect(450, 900, 550, 940)).origin,
         )
@@ -169,6 +173,28 @@ class AnchorMathTest {
         val result = constraints(PushlogPlacement.BOTTOM)
 
         assertEquals(470, result.maxHeight)
+    }
+
+    @Test
+    fun heightFollowsWiderSideRegardlessOfPreference() {
+        val result = constraints(PushlogPlacement.TOP, anchor = IntRect(450, 400, 550, 440))
+
+        assertEquals(550, result.maxHeight)
+    }
+
+    @Test
+    fun widerSideHeightIsCappedByLimit() {
+        val high = IntRect(450, 200, 550, 240)
+
+        assertEquals(600, constraints(PushlogPlacement.BOTTOM, anchor = high).maxHeight)
+        assertEquals(600, constraints(PushlogPlacement.TOP, anchor = high).maxHeight)
+    }
+
+    @Test
+    fun widthFollowsWiderSide() {
+        val result = constraints(PushlogPlacement.START, anchor = IntRect(100, 480, 200, 520))
+
+        assertEquals(480, result.maxWidth)
     }
 
     @Test
