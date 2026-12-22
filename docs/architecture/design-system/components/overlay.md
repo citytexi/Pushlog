@@ -8,7 +8,7 @@ verified: 2026-12-22
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
 tags: [architecture, design-system]
 ---
 
@@ -84,6 +84,8 @@ tags: [architecture, design-system]
 - 닫기 버튼의 터치 영역은 위에서 12dp부터 64dp까지다. 제목이 있으면 헤더와 본문이 나눠 쓰는 높이가 약 112dp보다 낮을 때 본문 윗부분을 덮는다. 제목이 없으면 닫기 버튼 자리로 49dp를 비우므로 끝 쪽에서 본문 위를 적어도 15dp 덮는다. 나눠 쓰는 높이가 약 97dp보다 낮으면 비운 자리가 줄어 더 많이 덮는다.
 - 본문이 넘칠 때만 끝에 더하는 여백(`OverlayBody`의 `overflowPadding`)은 넘침 판정과 여백 추가를 같은 노드에서 한다. 상태로 옮기면 판정이 옛 값을 읽어 경계 높이에서 여백이 깜빡일 수 있다. 비교하는 높이에는 여백을 넣지 않는다. 넣으면 다 들어가는 내용도 넘친 것이 된다.
 - 흐림 띠와 넘침 여백은 보이는 높이의 4분의 1을 넘지 않는다(`cappedFogHeight`). popover 본문의 토큰 값 48dp를 48dp까지 줄어든 본문에 그대로 쓰면 띠가 본문을 통째로 덮어 입력한 글자가 흐려지고, 끝까지 스크롤하면 빈 여백만 보인다. 그러면 본문 48dp를 지키는 의미가 없다. 띠와 여백은 같은 함수로 계산해 서로 어긋나지 않게 한다. popover 본문은 192dp부터, 띠가 20dp인 popover 헤더와 시트 본문은 80dp부터 토큰 값 그대로다. SEED에는 없는 규칙이다.
+- 포커스를 받은 요소와 커서 줄을 보이게 할 때는 띠의 높이만큼을 비운다(`FogBringIntoViewSpec`). Compose 기본값은 아래쪽 끝을 뷰포트 끝에 맞춰 입력 중인 줄이 띠에 덮인다. 비우고 남은 자리보다 큰 요소는 위쪽을 맞춘다. `OverlayBody`가 `LocalBringIntoViewSpec`으로 주므로 시트와, 호출하는 쪽이 넣은 `LazyColumn`에도 적용된다.
+  - 스크롤 컨테이너는 키보드로 뷰포트가 줄어들 때 줄기 전 크기로도 묻는다. 이때 띠를 빼면 띠에 걸쳐 있던 칸을 원래 안 보이던 것으로 여겨 키보드 뒤에 남긴다. 그래서 묻는 크기가 지금 뷰포트와 같을 때만 뺀다. 지금 뷰포트는 `ScrollState`와 Lazy 목록·그리드의 상태에서만 알 수 있어, 다른 종류의 `bodyScrollableState`에는 띠를 비우지 않는다.
 
 ## SEED와 다르게 한 것
 
