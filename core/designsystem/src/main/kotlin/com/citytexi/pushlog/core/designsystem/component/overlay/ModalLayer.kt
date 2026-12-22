@@ -1,5 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +38,10 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * [onExited]는 창이 사라진 뒤 한 번 불린다. 호출하는 화면이 조합에서 빠져 창이 사라지면 불리지 않는다.
  *
  * [content]는 [overlayPane]을 단 묶음 하나를 둔다. [scrimFade]는 scrim 투명도에 곱하는 값이고 그리기에서만 읽는다.
+ * [showScrim]이 `false`면 scrim을 그리지 않는다. 바깥 탭은 그대로 받는다.
+ *
+ * [hostContent]는 창이 있는 동안 창 안이 아니라 이 함수를 부른 자리에 조합된다. 그동안 부모의 자식이 늘어나므로
+ * 앵커를 감싼 `Box` 안에서 부른다. `spacedBy`를 쓰는 `Row`나 `Column`에서 바로 부르면 간격이 하나 더 생긴다.
  */
 @Composable
 internal fun ModalLayer(
@@ -45,6 +51,8 @@ internal fun ModalLayer(
     dismissOnOutsideTap: Boolean,
     onExited: (() -> Unit)?,
     scrimFade: () -> Float = { 1f },
+    showScrim: Boolean = true,
+    hostContent: @Composable () -> Unit = {},
     content: @Composable BoxScope.(ModalLayerState) -> Unit,
 ) {
     val parent = LocalModalLayer.current
@@ -67,6 +75,7 @@ internal fun ModalLayer(
         // 정리는 선언의 역순이다. ModalWindow보다 먼저 선언해야 onExited가 창이 사라진 뒤에 불린다.
         WindowRemovedEffect(state, parent, currentOnExited)
         RequestHandledEffect(state)
+        hostContent()
         ModalWindow(
             state = state,
             visible = effectiveVisible,
@@ -74,6 +83,7 @@ internal fun ModalLayer(
             onRequest = { reason -> state.request { currentOnDismissRequest(reason) } },
             dismissOnOutsideTap = dismissOnOutsideTap,
             scrimFade = scrimFade,
+            showScrim = showScrim,
             content = content,
         )
     }
@@ -103,6 +113,7 @@ private fun RequestHandledEffect(state: ModalLayerState) {
     SideEffect { if (sent) state.onRequestHandled() }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ModalWindow(
     state: ModalLayerState,
@@ -111,21 +122,27 @@ private fun ModalWindow(
     onRequest: (PushlogDismissReason) -> Unit,
     dismissOnOutsideTap: Boolean,
     scrimFade: () -> Float,
+    showScrim: Boolean,
     content: @Composable BoxScope.(ModalLayerState) -> Unit,
 ) {
     val hostWindow = LocalView.current.hostWindow()
     // Dialog는 밀도를 창에서 새로 읽는다. 바깥에서 덮어쓴 밀도와 글자 크기를 잃지 않게 다시 준다.
     val density = LocalDensity.current
+    val bringIntoViewSpec = LocalBringIntoViewSpec.current.withoutFog()
     Dialog(onDismissRequest = { onRequest(PushlogDismissReason.BACK) }, properties = FullScreenProperties) {
         OverlayWindowEffect(hostWindow)
         MotionEffect(state, visible, motion)
-        CompositionLocalProvider(LocalModalLayer provides state, LocalDensity provides density) {
+        CompositionLocalProvider(
+            LocalModalLayer provides state,
+            LocalDensity provides density,
+            LocalBringIntoViewSpec provides bringIntoViewSpec,
+        ) {
             Box(Modifier.fillMaxSize().ignoreInputUnless(state.acceptsInput).leaveCloseKeysToDialog(LocalView.current)) {
                 val scrimColor = PushlogTheme.color.bg.overlay
                 Box(
                     Modifier
                         .matchParentSize()
-                        .drawBehind { drawRect(scrimColor, alpha = state.scrimProgress * scrimFade()) }
+                        .drawBehind { if (showScrim) drawRect(scrimColor, alpha = state.scrimProgress * scrimFade()) }
                         .pushlogTapPositionArea(
                             enabled = state.acceptsInput,
                             onTap = { if (dismissOnOutsideTap) onRequest(PushlogDismissReason.OUTSIDE) },

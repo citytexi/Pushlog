@@ -12,6 +12,7 @@ import com.citytexi.pushlog.preview.component.PushlogContextualFloatingButtonPre
 import com.citytexi.pushlog.preview.component.PushlogFieldLabelPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogFieldPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogInputButtonPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogPopoverPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogQuantityPickerPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadioGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadioPreviewKey
@@ -71,5 +72,6 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogWheelPickerColumn", PushlogWheelPickerColumnPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogTimePicker", PushlogTimePickerPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogBottomSheet", PushlogBottomSheetPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogPopover", PushlogPopoverPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )

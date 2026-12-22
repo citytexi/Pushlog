@@ -20,6 +20,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.citytexi.pushlog.core.designsystem.component.overlay.CountingTracer
 import com.citytexi.pushlog.core.designsystem.component.overlay.EXIT_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog

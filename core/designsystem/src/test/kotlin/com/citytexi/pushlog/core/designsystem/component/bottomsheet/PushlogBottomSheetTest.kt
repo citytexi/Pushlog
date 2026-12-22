@@ -1,9 +1,5 @@
 package com.citytexi.pushlog.core.designsystem.component.bottomsheet
 
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.view.View
-import android.view.ViewGroup
-import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -35,14 +31,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.core.view.descendants
 import com.citytexi.pushlog.core.designsystem.component.overlay.EXIT_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
+import com.citytexi.pushlog.core.designsystem.component.overlay.enableScreenReader
 import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
+import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPaneTitle
 import com.citytexi.pushlog.core.designsystem.component.overlay.pressBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.sendBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.tapOutside
+import com.citytexi.pushlog.core.designsystem.component.overlay.traversalFrom
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,7 +51,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
@@ -177,7 +174,7 @@ class PushlogBottomSheetTest {
         var name by mutableStateOf<String?>("첫째")
         var shown by mutableStateOf(true)
         val names = mutableListOf<String>()
-        composeRule.setContent { names += sheetPaneTitle(shown, name) }
+        composeRule.setContent { names += overlayPaneTitle(shown, name) }
         name = "둘째"
         composeRule.waitForIdle()
         composeRule.runOnUiThread {
@@ -218,13 +215,13 @@ class PushlogBottomSheetTest {
 
     @Test
     fun screenReaderReadsHandleHeaderBodyFooterThenClose() {
-        enableScreenReader()
+        enableScreenReader(composeRule.activity)
         setSheet()
         val expected =
             listOf(HANDLE, CLOSE).associateWith { composeRule.onNodeWithContentDescription(it).fetchSemanticsNode().id } +
                 listOf(TITLE, BODY, FOOTER).associateWith { composeRule.onNodeWithText(it).fetchSemanticsNode().id }
         val names = expected.entries.associate { (name, id) -> id to name }
-        val order = generateSequence(expected[HANDLE]) { traversalNext(it) }.take(MAX_NODES).mapNotNull(names::get).toList()
+        val order = composeRule.traversalFrom(expected.getValue(HANDLE)).mapNotNull(names::get)
         assertEquals(listOf(HANDLE, TITLE, BODY, FOOTER, CLOSE), order)
     }
 
@@ -322,23 +319,6 @@ class PushlogBottomSheetTest {
             }
         }
 
-    // Compose는 서비스가 켜져 있을 때만 읽는 순서를 계산한다. 창이 뜨기 전에 부른다.
-    private fun enableScreenReader() {
-        val manager = composeRule.activity.getSystemService(AccessibilityManager::class.java)
-        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
-        shadowOf(manager).setEnabled(true)
-    }
-
-    // 스크린 리더가 이 노드 다음에 읽을 노드의 id. 없으면 null.
-    private fun traversalNext(nodeId: Int): Int? =
-        composeRule.runOnIdle {
-            val views = (checkNotNull(latestDialog().window).decorView as ViewGroup).descendants
-            val provider = views.firstNotNullOf(View::getAccessibilityNodeProvider)
-            val info = checkNotNull(provider.createAccessibilityNodeInfo(nodeId))
-            provider.addExtraDataToAccessibilityNodeInfo(nodeId, info, TRAVERSAL_BEFORE, null)
-            info.extras.getInt(TRAVERSAL_BEFORE, -1).takeIf { it != -1 }
-        }
-
     private fun hasPaneTitle(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
 
     private companion object {
@@ -349,9 +329,5 @@ class PushlogBottomSheetTest {
         const val FOOTER = "푸터"
         const val CLOSE = "닫기"
         const val HANDLE = "시트 손잡이"
-        const val MAX_NODES = 20
-
-        // Compose가 테스트에 열어 둔 키다(AndroidComposeViewAccessibilityDelegateCompat).
-        const val TRAVERSAL_BEFORE = "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
     }
 }

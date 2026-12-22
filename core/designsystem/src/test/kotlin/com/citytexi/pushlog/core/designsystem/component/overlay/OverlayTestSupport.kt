@@ -6,6 +6,7 @@ import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,11 +16,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.robolectric.shadows.ShadowDialog
 
 internal const val PANE_TITLE = "제목"
+internal const val ANCHOR_HIDDEN_SCALE = 0.95f
 
 // SEED bottom-sheet·dialog 정의의 d6(입장)·d4(퇴장).
 internal const val ENTER_MILLIS = 300L
@@ -48,14 +54,61 @@ internal fun TestModalLayer(
     onDismissRequest: (PushlogDismissReason) -> Unit,
     dismissOnOutsideTap: Boolean = true,
     onExited: (() -> Unit)? = null,
+    showScrim: Boolean = true,
+    hostContent: @Composable () -> Unit = {},
     content: @Composable BoxScope.(ModalLayerState) -> Unit = {},
 ) {
-    ModalLayer(visible, onDismissRequest, testModalMotion(), dismissOnOutsideTap, onExited) { state ->
+    ModalLayer(
+        visible = visible,
+        onDismissRequest = onDismissRequest,
+        motion = testModalMotion(),
+        dismissOnOutsideTap = dismissOnOutsideTap,
+        onExited = onExited,
+        showScrim = showScrim,
+        hostContent = hostContent,
+    ) { state ->
         Box(
             Modifier
                 .align(Alignment.Center)
                 .size(200.dp)
                 .testTag(paneTag)
+                .overlayPane(state, PANE_TITLE) { onDismissRequest(PushlogDismissReason.CLOSE_BUTTON) },
+        ) { content(state) }
+    }
+}
+
+/** SEED popover 값으로 띄우는 앵커 레이어. 앵커와 같은 `Box`에 둔다. 내용의 높이는 [paneModifier]로 준다. */
+@Composable
+internal fun TestAnchorLayer(
+    visible: Boolean,
+    paneTag: String,
+    onDismissRequest: (PushlogDismissReason) -> Unit,
+    placement: PushlogPlacement = PushlogPlacement.BOTTOM,
+    dismissOnOutsideTap: Boolean = true,
+    onExited: (() -> Unit)? = null,
+    paneModifier: Modifier = Modifier.height(200.dp),
+    width: AnchorWidth = AnchorWidth.Range(320.dp, 480.dp),
+    minHeightWhenCramped: Dp = 240.dp,
+    content: @Composable (ModalLayerState) -> Unit = {},
+) {
+    AnchorLayer(
+        visible = visible,
+        onDismissRequest = onDismissRequest,
+        placement = placement,
+        gutter = 8.dp,
+        overflowPadding = 16.dp,
+        width = width,
+        maxHeight = 600.dp,
+        minHeightWhenCramped = minHeightWhenCramped,
+        motion = testModalMotion(),
+        hiddenScale = ANCHOR_HIDDEN_SCALE,
+        dismissOnOutsideTap = dismissOnOutsideTap,
+        onExited = onExited,
+    ) { state ->
+        Box(
+            Modifier
+                .testTag(paneTag)
+                .then(paneModifier)
                 .overlayPane(state, PANE_TITLE) { onDismissRequest(PushlogDismissReason.CLOSE_BUTTON) },
         ) { content(state) }
     }
@@ -85,5 +138,27 @@ internal fun ComposeTestRule.tapOutside() {
         down(Offset(1f, 1f))
         up()
     }
+    waitForIdle()
+}
+
+/** 맨 위 창에 inset을 보낸다. 값은 px다. `Dialog`는 이것을 받기 전까지 내용을 창보다 1px 크게 잰다. */
+internal fun ComposeTestRule.dispatchInsets(
+    statusBar: Int,
+    navigationBar: Int,
+    ime: Int = 0,
+    cutoutLeft: Int = 0,
+    navigationBarLeft: Int = 0,
+    navigationBarRight: Int = 0,
+) {
+    val insets =
+        WindowInsetsCompat
+            .Builder()
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBar, 0, 0))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(navigationBarLeft, 0, navigationBarRight, navigationBar))
+            .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(cutoutLeft, 0, 0, 0))
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, ime))
+            .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
+            .build()
+    runOnUiThread { ViewCompat.dispatchApplyWindowInsets(checkNotNull(latestDialog().window).decorView, insets) }
     waitForIdle()
 }

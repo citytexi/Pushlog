@@ -46,6 +46,7 @@ internal fun BottomSheetCloseButton(
                 .size(TouchSize)
                 .semantics { contentDescription = label },
         scaleScope = PressScaleScope.SELF,
+        focusRingInset = (TouchSize - dimension.x7) / 2,
         interactionSource = source,
     ) {
         Box(
@@ -56,6 +57,7 @@ internal fun BottomSheetCloseButton(
                 shape = shape,
                 enabled = true,
                 scale = false,
+                focusRing = false,
             ),
             contentAlignment = Alignment.Center,
         ) {

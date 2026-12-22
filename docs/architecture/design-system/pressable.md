@@ -4,11 +4,11 @@ title: 디자인 시스템 동작 컴포넌트 공통 규칙
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-21
+verified: 2026-12-22
 related_spec: [docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogPressableSurface, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea, pushlogInputBlocker, pushlogTouchObserver, overhang]
+related_code: [PushlogPressableSurface, pushlogClickArea, pushlogFocusRing, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea, pushlogInputBlocker, pushlogTouchObserver, overhang]
 tags: [architecture, design-system]
 ---
 
@@ -24,6 +24,11 @@ tags: [architecture, design-system]
 - 새 동작 컴포넌트는 표면을 새로 만들지 않고 `PushlogPressableSurface`(눌림 색·축소, 클릭 또는 토글, 테두리, 그림자, 로딩 의미 정보)에 내용을 채운다. 탭 영역과 축소 대상이 다른 컨트롤(체크박스·라디오 줄)은 `pressable`의 탭 영역 modifier와 눌림 표시 modifier를 같은 `interactionSource`로 묶는다. `pressable` 밖에서 `clickable`·`toggleable`·`selectable`·`indication`·`pointerInput`·ripple을 직접 쓰거나 Icon·Text·진행 표시 외의 Material 3 컴포넌트를 쓰면 `ComponentRulesTest`가 막는다. 눌림 모양과 로딩 규칙이 컴포넌트마다 갈라지지 않게 하려는 것이다. 버튼류는 `PushlogButtonSupport.kt`의 로딩 내용·색 도우미를 함께 쓴다. 크기와 접근성 이름은 `modifier`로 넘긴다.
 - ripple을 쓰지 않는다. 눌림은 표면 색 교체와 2dp 축소로만 보인다. 축소 기준 길이는 max(높이, 너비÷4, 24dp)다. 글자·아이콘 색은 그대로다.
 - 축소는 그림자까지 요소 전체를 줄인다(SEED `scaleScope: self`). 그래서 그림자는 `PushlogPressableSurface`의 `shadow` 인자로 넘겨 축소 층 안에 그린다. modifier에 따로 두면 표면만 줄고 그림자는 그대로 남는다. 탭 판정 영역은 줄이지 않는다. 판정 영역까지 줄면 가장자리를 누른 손가락이 줄어든 표면 밖으로 밀려나 탭이 취소된다(`edgeTapSurvivesShrink`).
+- 키보드나 D-pad로 포커스를 받으면 표면 바깥에 고리가 보인다(`pushlogFocusRing`). 값은 SEED `packages/qvism-preset/src/utils/focus-ring.ts`(기준 커밋은 [foundation 스펙](../../superpowers/specs/2026-11-13-design-system-foundation-design.md)) 그대로다. 표면에서 2dp(`x0_5`) 띄운 2dp 선, 색은 `stroke.focusRing`, 전환은 150ms(`d3`)다. 고리는 컴포넌트의 모양을 따른다.
+  - 터치로 바뀌면 포커스가 남아 있어도 사라진다. 포커스는 `interactionSource`로, 입력 방식은 `LocalInputModeManager`로 안다.
+  - 그리기만 해서 자리를 차지하지 않는다. 표면 밖 4dp까지 그리므로 바로 바깥에서 자르는 컨테이너 안에서는 잘린다. 스크롤 컨테이너도 스크롤 방향의 양 끝에서 자른다. 오버레이 본문의 맨 위나 맨 아래에 누르는 요소를 두면 `bodyPadding`의 위아래에 4dp 이상 준다. 기본값은 좌우 여백뿐이다. 가운데 요소는 본문이 고리 자리까지 스크롤한다.
+  - `PushlogPressableSurface`가 스스로 그린다. 보이는 버튼이 판정 영역보다 작으면 그 차이를 `focusRingInset`으로 준다. 지우기 버튼은 아이콘을 두른다. 줄 전체가 탭인 컨트롤은 SEED처럼 줄이 아니라 마크에 그린다. select-box 안의 마크는 카드가 이미 고리를 그리므로 그리지 않는다(`scaleOnPress = false`).
+  - `PushlogBottomSheet` 닫기 버튼은 SEED와 다르다. SEED는 44dp 판정 영역의 안쪽에 네모 고리를 그리지만, 여기서는 다른 버튼처럼 보이는 원의 바깥에 그린다.
 - 로딩은 비활성으로 읽히지 않는다. 의미 정보에는 `enabled`가 남고 클릭만 삼킨다. 스크린 리더가 "사용 불가"로 안내하면 곧 다시 쓸 수 있는 버튼이 막힌 것처럼 들린다.
 - SEED의 px 값은 같은 크기의 토큰으로 옮긴다(14→`x3Half`, 16→`x4`, 32→`x8` 등). 토큰이 없는 22dp, 44dp, 1dp(칩 테두리)와 progress 애니메이션 값만 파일 안 `private` 상수로 두고 SEED 출처를 주석으로 단다. progress 두께 2dp는 `x0Half`를 읽는다. 눌림 축소량 2dp는 배율 계산 안의 숫자 상수다.
 
@@ -33,20 +38,22 @@ tags: [architecture, design-system]
 
 | 부품 | 하는 일 | 쓰는 곳 |
 |---|---|---|
+| `pushlogClickArea` | 버튼 탭 영역, `Role.Button`. 판정 영역이 그리는 자리와 어긋날 때 쓴다 | `PushlogPopover` 닫기 버튼 |
 | `pushlogTriStateToggleArea` | 3상태 토글 탭 영역, `Role.Checkbox` | `PushlogCheckbox` |
 | `pushlogSelectableArea` | 단일 선택 탭 영역, `Role.RadioButton` | `PushlogRadio` |
 | `pushlogToggleableArea` | 켬·끔 탭 영역, 역할을 인자로 받음 | `PushlogSwitch`(`Role.Switch`) |
-| `pushlogPressIndication` | 탭 없이 눌림 색과 축소만 보임. 축소는 끌 수 있음 | `PushlogCheckmark`, `PushlogRadiomark` |
+| `pushlogPressIndication` | 탭 없이 눌림 색, 축소, 포커스 고리를 보임. 축소와 고리는 끌 수 있음 | `PushlogCheckmark`, `PushlogRadiomark`, `PushlogPopover` 닫기 버튼 |
+| `pushlogFocusRing` | 키보드 포커스가 있는 동안 모양 바깥에 고리를 그림 | `PushlogPressableSurface`, `pushlogPressIndication`, `PushlogSwitchmark` |
 | `pushlogPressScale` | 눌림 색 없이 축소만 보임 | `PushlogSwitchmark` |
 | `PushlogPressableSurface`의 `scaleScope` | `SELF`는 표면 전체, `CONTENT`는 안의 내용만 줄임 | 세그먼트 항목, `PushlogSelectBox`(`CONTENT`) |
 | `PushlogPressableSurface`의 `selectionMode` | `TOGGLE`은 toggleable, `SINGLE`은 selectable(`Role.RadioButton`) | 세그먼트 항목(`SINGLE`), `PushlogSelectBox`(`SINGLE`/`TOGGLE`) |
 | `PushlogPressableSurface`의 `pressedBorder` | 눌린 동안만 테두리를 그림 | 세그먼트 항목 |
 | `pushlogToggleablePressable`의 `role` | 토글 역할. 기본값 `Role.Checkbox`로 칩 동작 유지 | 지금 `role`을 넘기는 곳은 없다 |
-| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 손잡이 |
+| `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 손잡이, `PushlogPopover` 겉면(빈 곳 탭 막기) |
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
 | `pushlogInputBlocker` | 막는 동안 영역 안의 포인터 입력을 모두 소비함. 자식이 받던 누름과 끌기도 취소됨. 키와 접근성 조작은 막지 않음 | `ModalLayer`(퇴장 중) |
 | `pushlogTouchObserver` | 첫 손가락이 닿고 마지막 손가락이 떨어진 것을 소비하지 않고 알림. 마우스는 세지 않음 | `PushlogBottomSheet` 겉면 |
-| `overhang` | 부모에는 작게 알리고 판정 영역만 사방으로 넓혀 이웃 위로 겹침 | quantity-picker 버튼, `PushlogBottomSheet` 닫기 버튼 |
+| `overhang` | 부모에는 작게 알리고 판정 영역만 사방으로 넓혀 이웃 위로 겹침 | quantity-picker 버튼, `PushlogBottomSheet` 닫기 버튼, `PushlogPopover` 닫기 버튼(눌림 배경) |
 
 `pushlogTapPositionArea`의 터치 슬롭은 취소 조건이 아니다. 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않는다. 누르는 중 `enabled`가 바뀌면 `onPress` 코루틴이 취소되고, 노드가 떨어지면 코루틴이 취소되거나 `tryAwaitRelease`가 `false`를 돌려준다. 어느 쪽이든 `onTap`은 불리지 않고, 되돌릴 상태는 try/finally로 처리한다.
 

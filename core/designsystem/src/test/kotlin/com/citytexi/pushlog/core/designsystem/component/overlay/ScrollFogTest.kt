@@ -54,6 +54,7 @@ class ScrollFogTest {
     private fun show(
         contentHeight: Int,
         fogHeight: Int = FOG_HEIGHT,
+        bodyHeight: Int = BODY_HEIGHT,
     ): ScrollState {
         lateinit var state: ScrollState
         composeRule.setContent {
@@ -61,7 +62,7 @@ class ScrollFogTest {
             Box(
                 Modifier
                     .testTag(BODY)
-                    .size(BODY_WIDTH.dp, BODY_HEIGHT.dp)
+                    .size(BODY_WIDTH.dp, bodyHeight.dp)
                     .scrollFog(state, fogHeight.dp, fog)
                     .verticalScroll(state),
             ) {
@@ -74,14 +75,14 @@ class ScrollFogTest {
 
     @Test
     fun fogMatchesSeedFadeMaskInsideBand() {
-        // 기대 알파는 SEED gradient.yaml의 fade-mask 정지점(위치 -> 마스크 알파)에서 직접 옮긴 값이다. 띠가 클수록 위치가 정확해 100dp로 잰다.
-        show(contentHeight = OVERFLOW_HEIGHT, fogHeight = BAND_HEIGHT)
+        // 기대 알파는 SEED gradient.yaml의 fade-mask 정지점(위치 -> 마스크 알파)에서 직접 옮긴 값이다. 띠가 클수록 위치가 정확해 100dp로 잰다. 본문은 띠가 줄어들지 않게 네 배로 둔다.
+        show(contentHeight = TALL_BODY_HEIGHT + 1, fogHeight = BAND_HEIGHT, bodyHeight = TALL_BODY_HEIGHT)
         val image = composeRule.bodyImage(BODY)
         // 픽셀 중심이 정지점에서 0.5dp 안쪽이라 위치가 .005 어긋난다. 허용 오차 안이다.
         for ((fromBottom, maskAlpha) in SEED_SAMPLES) {
             val overlay = 1f - maskAlpha / 255f
             val expected = Color(red = 1f - overlay, green = 0f, blue = overlay)
-            assertColor(expected, image.fromBottom(fromBottom, BODY_HEIGHT))
+            assertColor(expected, image.fromBottom(fromBottom, TALL_BODY_HEIGHT))
         }
     }
 
@@ -92,6 +93,7 @@ class ScrollFogTest {
         const val OVERFLOW_HEIGHT = 300
         const val FOG_HEIGHT = 20
         const val BAND_HEIGHT = 100
+        const val TALL_BODY_HEIGHT = BAND_HEIGHT * 4
 
         // 아래에서 떨어진 dp(= 위치 x 100) -> 마스크 알파. 위치 .29 .47 .71 .92.
         val SEED_SAMPLES = listOf(30 to 0x14, 47 to 0x40, 71 to 0x94, 92 to 0xe3)

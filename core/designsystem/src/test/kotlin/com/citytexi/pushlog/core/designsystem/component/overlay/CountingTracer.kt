@@ -1,4 +1,4 @@
-package com.citytexi.pushlog.core.designsystem.component.bottomsheet
+package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi

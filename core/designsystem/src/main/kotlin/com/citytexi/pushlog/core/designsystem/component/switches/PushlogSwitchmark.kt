@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.util.lerp
+import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogFocusRing
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressScale
 import com.citytexi.pushlog.core.designsystem.theme.PushlogPreviewTheme
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
@@ -44,7 +45,8 @@ private const val DISABLED_ALPHA = 0.38f
  * 눌리면 마크가 줄어들기만 하고 색은 바뀌지 않는다(SEED switchmark).
  *
  * 단독으로 쓰면 호출하는 쪽이 줄에 `Modifier.toggleable`을 `indication = null`, `role = Role.Switch`로 붙이고
- * 같은 [interactionSource]를 넘긴다. 감싸는 쪽이 이미 눌림 피드백을 주면 [scaleOnPress]를 false로 둔다.
+ * 같은 [interactionSource]를 넘긴다. 줄이 키보드로 포커스를 받으면 마크에 고리가 보인다.
+ * 감싸는 쪽이 이미 눌림 피드백을 주면 [scaleOnPress]를 false로 둔다. 이때는 포커스 고리도 감싸는 쪽이 그린다.
  * thumb 이동·크기는 SEED recipe처럼 한 시간(150ms)에 묶는다. 이동 도중 [checked]가 바뀌면 지금 자리에서 돌아온다.
  */
 @Composable
@@ -80,7 +82,7 @@ fun PushlogSwitchmark(
         modifier =
             modifier
                 .size(metrics.trackWidth, metrics.trackHeight)
-                .then(if (scaleOnPress) Modifier.pushlogPressScale(source, enabled) else Modifier)
+                .then(if (scaleOnPress) Modifier.pushlogPressScale(source, enabled).pushlogFocusRing(source, shape) else Modifier)
                 .graphicsLayer { alpha = disabledAlpha }
                 .shapeFill(shape) { trackColor }
                 .padding(metrics.padding),

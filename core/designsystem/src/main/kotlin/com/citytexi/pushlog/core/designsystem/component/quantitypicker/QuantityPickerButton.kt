@@ -56,6 +56,7 @@ internal fun QuantityPickerButton(
         loading = showsLoading,
         readOnly = readOnly,
         scaleScope = PressScaleScope.SELF,
+        focusRingInset = (metrics.touchSize - metrics.height) / 2,
         interactionSource = source,
     ) {
         Box(
@@ -67,6 +68,7 @@ internal fun QuantityPickerButton(
                     shape = shape,
                     enabled = enabled && !readOnly,
                     scale = false,
+                    focusRing = false,
                 ),
             contentAlignment = Alignment.Center,
         ) {
