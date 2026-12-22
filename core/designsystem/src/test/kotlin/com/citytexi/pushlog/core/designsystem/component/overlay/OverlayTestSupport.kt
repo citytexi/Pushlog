@@ -148,12 +148,13 @@ internal fun ComposeTestRule.dispatchInsets(
     ime: Int = 0,
     cutoutLeft: Int = 0,
     navigationBarLeft: Int = 0,
+    navigationBarRight: Int = 0,
 ) {
     val insets =
         WindowInsetsCompat
             .Builder()
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBar, 0, 0))
-            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(navigationBarLeft, 0, 0, navigationBar))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(navigationBarLeft, 0, navigationBarRight, navigationBar))
             .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(cutoutLeft, 0, 0, 0))
             .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, ime))
             .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)

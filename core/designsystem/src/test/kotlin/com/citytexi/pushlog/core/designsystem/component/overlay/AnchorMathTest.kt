@@ -150,6 +150,15 @@ class AnchorMathTest {
     }
 
     @Test
+    fun sidewaysOffscreenAnchorIsFollowed() {
+        val left = position(PushlogPlacement.BOTTOM, anchor = IntRect(-300, 480, -200, 520))
+        val right = position(PushlogPlacement.BOTTOM, anchor = IntRect(1200, 480, 1300, 520))
+
+        assertEquals("starts where the anchor ends", -200, left.offset.x)
+        assertEquals("ends where the anchor starts", 1200 - content.width, right.offset.x)
+    }
+
+    @Test
     fun anchorHiddenByKeyboardIsLifted() {
         assertEquals(IntRect(450, 444, 550, 484), aboveKeyboard(IntRect(450, 600, 550, 640)))
         assertEquals("above the keyboard", IntRect(450, 300, 550, 340), aboveKeyboard(IntRect(450, 300, 550, 340)))

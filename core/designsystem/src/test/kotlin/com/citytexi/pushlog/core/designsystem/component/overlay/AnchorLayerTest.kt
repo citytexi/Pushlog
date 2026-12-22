@@ -181,6 +181,20 @@ class AnchorLayerTest {
         assertEquals("pushed in from the side", 16.dp, pane().left)
     }
 
+    // 가로로 든 폰: 왼쪽에 컷아웃, 오른쪽에 내비게이션 바가 있다.
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-mdpi")
+    fun sideSafeAreaIsAvoided() {
+        anchor = IntRect(IntOffset(40, 100), IntSize(40, 40))
+        setLayer(paneModifier = Modifier.height(50.dp))
+        open()
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0, cutoutLeft = 40, navigationBarRight = 48)
+        assertEquals("beside the cutout", (40 + 16).dp, pane().left)
+        anchor = IntRect(IntOffset(712, 100), IntSize(40, 40))
+        composeRule.waitForIdle()
+        assertEquals("beside the navigation bar", (800 - 48 - 16).dp, pane().right)
+    }
+
     @Test
     fun keyboardMovesContentAboveIt() {
         openLayer()
@@ -288,6 +302,19 @@ class AnchorLayerTest {
         assertEquals(anchor.top - 8f, above.bottom.value, 1f)
         finishMotion()
         assertEquals(anchor.top.dp - GUTTER, pane().bottom)
+    }
+
+    // 앵커가 창의 가운데가 아니어야 가로 기준점이 앵커 쪽인지 드러난다.
+    @Test
+    fun enterScalesFromAlignedEdge() {
+        anchor = IntRect(IntOffset(30, 100), IntSize(40, 40))
+        composeRule.setContent { Page(placement = PushlogPlacement.BOTTOM_START) }
+        composeRule.waitForIdle()
+        openHalfway()
+        assertScaledWithProgress(pane())
+        assertEquals(anchor.left.toFloat(), pane().left.value, 0.5f)
+        finishMotion()
+        assertEquals(anchor.left.dp, pane().left)
     }
 
     @Test
