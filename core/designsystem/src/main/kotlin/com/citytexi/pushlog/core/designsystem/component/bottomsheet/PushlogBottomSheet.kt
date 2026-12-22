@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +14,7 @@ import androidx.compose.ui.Modifier
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayer
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalMotion
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
+import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPaneTitle
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
 /**
@@ -56,7 +56,7 @@ fun PushlogBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     require(!visible || description == null || title != null) { "description requires title" }
-    val paneTitle = sheetPaneTitle(visible, title ?: contentDescription)
+    val paneTitle = overlayPaneTitle(visible, title ?: contentDescription)
     val motion = sheetMotion()
     // 끌기 상태는 창 안에서 만들고 scrim은 창과 함께 그려진다. 여기서는 잇기만 하고 그리기에서만 읽는다.
     var drag by remember { mutableStateOf<SheetDragState?>(null) }
@@ -87,19 +87,6 @@ fun PushlogBottomSheet(
             modifier = modifier,
         )
     }
-}
-
-/** 닫혀 있거나 퇴장 중이면 [name]이 이미 비었을 수 있어 마지막으로 보여 준 이름을 돌려준다. 연 적이 없으면 빈 문자열이다. */
-@Composable
-internal fun sheetPaneTitle(
-    visible: Boolean,
-    name: String?,
-): String {
-    var lastShown by remember { mutableStateOf("") }
-    if (!visible) return lastShown
-    val current = requireNotNull(name) { "title or contentDescription is required" }
-    SideEffect { lastShown = current }
-    return current
 }
 
 @Composable

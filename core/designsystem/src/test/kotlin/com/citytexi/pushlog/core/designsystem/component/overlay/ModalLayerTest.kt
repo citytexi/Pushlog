@@ -28,14 +28,17 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -62,6 +65,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
@@ -111,6 +115,60 @@ class ModalLayerTest {
         openLayer(dismissOnOutsideTap = false)
         composeRule.tapOutside()
         assertEquals(emptyList<PushlogDismissReason>(), reasons)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun hiddenScrimDrawsNothingButTakesOutsideTap() {
+        var showScrim by mutableStateOf(true)
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) { TestModalLayer(visible, PANE, { reasons += it }, showScrim = showScrim) }
+        }
+        open()
+        // 대조군: scrim이 있으면 같은 픽셀에 색이 있다.
+        assertTrue("scrim alpha ${windowCornerAlpha()}", windowCornerAlpha() > 0f)
+
+        showScrim = false
+        composeRule.waitForIdle()
+        assertEquals(0f, windowCornerAlpha())
+        composeRule.tapOutside()
+        assertEquals(listOf(PushlogDismissReason.OUTSIDE), reasons)
+    }
+
+    @Test
+    fun hostContentLivesWithWindow() {
+        var composed = false
+        var hostView: View? = null
+        lateinit var outerView: View
+        composeRule.setContent {
+            outerView = LocalView.current
+            PushlogTheme(darkTheme = false) {
+                TestModalLayer(
+                    visible = visible,
+                    paneTag = PANE,
+                    onDismissRequest = {},
+                    hostContent = {
+                        hostView = LocalView.current
+                        DisposableEffect(Unit) {
+                            composed = true
+                            onDispose { composed = false }
+                        }
+                    },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        assertFalse("closed", composed)
+        open()
+        assertTrue("open", composed)
+        assertSame("composed in the host window", outerView, hostView)
+        commitWithPausedClock(false)
+        advance(EXIT_MILLIS - 1)
+        assertTrue(latestDialog().isShowing)
+        assertTrue("exiting", composed)
+        advance(FRAME_SLACK_MILLIS)
+        assertFalse(latestDialog().isShowing)
+        assertFalse("window gone", composed)
     }
 
     @Test
@@ -652,6 +710,13 @@ class ModalLayerTest {
         composeRule.runOnIdle { connection.commitText(text, 1) }
         composeRule.waitForIdle()
     }
+
+    private fun windowCornerAlpha(): Float =
+        composeRule
+            .onNode(isDialog())
+            .captureToImage()
+            .toPixelMap()[0, 0]
+            .alpha
 
     private fun windowViews(): Sequence<View> = (checkNotNull(latestDialog().window).decorView as ViewGroup).descendants
 

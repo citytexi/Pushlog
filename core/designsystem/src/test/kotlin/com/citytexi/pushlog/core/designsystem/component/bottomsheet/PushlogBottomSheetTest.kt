@@ -40,6 +40,7 @@ import com.citytexi.pushlog.core.designsystem.component.overlay.EXIT_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
 import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
+import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPaneTitle
 import com.citytexi.pushlog.core.designsystem.component.overlay.pressBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.sendBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.tapOutside
@@ -177,7 +178,7 @@ class PushlogBottomSheetTest {
         var name by mutableStateOf<String?>("첫째")
         var shown by mutableStateOf(true)
         val names = mutableListOf<String>()
-        composeRule.setContent { names += sheetPaneTitle(shown, name) }
+        composeRule.setContent { names += overlayPaneTitle(shown, name) }
         name = "둘째"
         composeRule.waitForIdle()
         composeRule.runOnUiThread {

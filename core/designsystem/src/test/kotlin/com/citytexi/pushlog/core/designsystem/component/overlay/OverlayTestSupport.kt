@@ -48,9 +48,19 @@ internal fun TestModalLayer(
     onDismissRequest: (PushlogDismissReason) -> Unit,
     dismissOnOutsideTap: Boolean = true,
     onExited: (() -> Unit)? = null,
+    showScrim: Boolean = true,
+    hostContent: @Composable () -> Unit = {},
     content: @Composable BoxScope.(ModalLayerState) -> Unit = {},
 ) {
-    ModalLayer(visible, onDismissRequest, testModalMotion(), dismissOnOutsideTap, onExited) { state ->
+    ModalLayer(
+        visible = visible,
+        onDismissRequest = onDismissRequest,
+        motion = testModalMotion(),
+        dismissOnOutsideTap = dismissOnOutsideTap,
+        onExited = onExited,
+        showScrim = showScrim,
+        hostContent = hostContent,
+    ) { state ->
         Box(
             Modifier
                 .align(Alignment.Center)
