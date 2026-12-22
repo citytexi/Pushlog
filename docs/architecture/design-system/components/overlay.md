@@ -8,7 +8,7 @@ verified: 2026-12-22
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
 tags: [architecture, design-system]
 ---
 
@@ -22,6 +22,13 @@ tags: [architecture, design-system]
 - `overlayPane`의 `onDismiss`는 안에서 이미 `request`를 거친다. 한 번 더 감싸면 안쪽 요청이 버려져 접근성 닫기가 아무 일도 하지 않는다.
 - Compose는 자식이 쓰지 않은 Esc와 뒤로 가기 키의 누름을 바깥 요소로 포커스를 옮기는 데 쓴다. `overlayPane`이 포커스를 받는 요소라 이 이동이 늘 성공하고, 누름을 보지 못한 `Dialog`는 뗌을 무시해 두 번 눌러야 닫힌다. `leaveCloseKeysToDialog`가 포커스 이동보다 먼저 누름을 받아 `Dialog`에 맡긴다. 뒤로 가기도 예측형 뒤로 가기를 쓰지 않는 버전에서는 키 이벤트로 와서 같은 문제가 있다. 요청은 누를 때가 아니라 뗄 때 나간다. 누를 때 닫으면 창이 사라진 뒤의 뗌이 아래 창으로 간다.
 - `PARENT_CLOSED`만 `request`를 거치지 않는다. 이것은 답을 기다리는 요청이 아니라 이미 정해진 일을 알리는 것이라 버려지면 안 된다. 같은 프레임의 다른 요청에 밀려 버려지면 자식의 `visible`이 `true`로 남고, 부모를 다시 열 때 자식도 함께 열린다.
+
+## 키보드로 스크롤
+
+- 스크롤 컨테이너는 안의 요소에 포커스가 있을 때만 Page 키를 받는다. 글만 있는 오버레이에서는 포커스가 컨테이너 바깥의 `overlayPane`에 있어 넘길 방법이 없다. 그래서 pane이 안의 요소가 쓰지 않은 키를 받아 `overlayKeyScroll`을 단 자리를 움직인다. 본문(`OverlayBody`)과 popover 헤더에 달려 있다. 포커스를 받는 자리를 새로 만들지 않아 Tab 순서는 그대로다.
+- Page 키는 포커스가 푸터나 닫기 버튼에 있어도 듣는다. 한 번에 보이는 높이에서 흐림 띠를 뺀 만큼 넘긴다. 다 넘기면 띠에 가렸던 줄을 읽지 못하고 지나친다. 본문 안의 요소에 포커스가 있으면 Compose의 스크롤 컨테이너가 먼저 받아 띠를 빼지 않고 넘긴다.
+- 위아래 방향키는 포커스가 pane에 있을 때만 40dp씩 움직인다. 아래 방향키는 본문에 포커스를 받을 요소가 있으면 스크롤하지 않고 그 안으로 들어간다. 스크롤을 먼저 하면 긴 목록을 끝까지 넘겨야 줄을 고를 수 있다.
+- popover 헤더가 줄어들어 스크롤될 때, 아래로는 헤더를 끝까지 넘긴 뒤 본문을 넘기고 위로는 본문부터 되돌린다.
 
 ## 퇴장과 겹침
 

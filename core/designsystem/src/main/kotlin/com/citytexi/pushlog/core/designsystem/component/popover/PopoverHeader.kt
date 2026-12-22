@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.citytexi.pushlog.core.designsystem.component.overlay.overlayKeyScroll
 import com.citytexi.pushlog.core.designsystem.component.overlay.scrollFog
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
@@ -25,6 +26,7 @@ internal fun PopoverHeader(
     Column(
         Modifier
             .scrollFog(scroll, dimension.x5, PushlogTheme.color.bg.layerFloating)
+            .overlayKeyScroll(scroll, dimension.x5)
             .verticalScroll(scroll)
             .padding(
                 start = dimension.x6,

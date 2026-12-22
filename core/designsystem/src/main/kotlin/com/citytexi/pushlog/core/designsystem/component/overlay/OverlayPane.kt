@@ -8,6 +8,8 @@ import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusRequesterModifierNode
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.requestFocus
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.semantics.dismiss
@@ -19,7 +21,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 오버레이의 내용 묶음. 열리면 포커스를 받고, 스크린 리더에 [paneTitle]로 읽히고, 접근성 닫기 동작이 [onDismiss]를 부른다.
- * 안의 요소가 먼저 포커스를 잡았으면 뺏지 않는다.
+ * 안의 요소가 먼저 포커스를 잡았으면 뺏지 않는다. Page 키와 방향키로 안의 [overlayKeyScroll]을 움직인다.
  * 퇴장이 시작되면 포커스를 묶음으로 옮겨 글자 입력을 끝내고, 키 입력과 닫기 동작을 받지 않는다.
  */
 internal fun Modifier.overlayPane(
@@ -40,8 +42,10 @@ private class PaneFocusNode(
     private var state: ModalLayerState,
 ) : Modifier.Node(),
     FocusEventModifierNode,
-    FocusRequesterModifierNode {
+    FocusRequesterModifierNode,
+    KeyInputModifierNode {
     private var hasFocus = false
+    private var isFocused = false
 
     override fun onAttach() {
         coroutineScope.launch {
@@ -56,7 +60,13 @@ private class PaneFocusNode(
 
     override fun onFocusEvent(focusState: FocusState) {
         hasFocus = focusState.hasFocus
+        isFocused = focusState.isFocused
     }
+
+    override fun onPreKeyEvent(event: KeyEvent): Boolean = false
+
+    // 안의 요소가 쓰지 않은 키만 여기까지 온다.
+    override fun onKeyEvent(event: KeyEvent): Boolean = scrollByKey(event, paneFocused = isFocused)
 
     data class Element(
         val state: ModalLayerState,

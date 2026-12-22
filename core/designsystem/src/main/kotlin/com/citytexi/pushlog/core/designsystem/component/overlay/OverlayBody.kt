@@ -55,6 +55,7 @@ internal fun OverlayBody(
             modifier
                 .then(divider)
                 .scrollFog(bodyState, fogHeight, fogColor)
+                .overlayKeyScroll(bodyState, fogHeight)
                 .recordLimit(limit)
                 .then(scroll)
                 .padding(padding),
