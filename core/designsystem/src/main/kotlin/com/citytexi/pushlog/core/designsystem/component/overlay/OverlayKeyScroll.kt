@@ -73,10 +73,15 @@ private class KeyScrollNode(
     FocusRequesterModifierNode {
     override val traverseKey: Any = TraverseKey
 
-    /** 띠에 가려 읽지 못한 줄이 다음 쪽에 다시 나오도록 띠만큼 덜 넘긴다. */
+    /**
+     * 띠에 가려 읽지 못한 줄이 다음 쪽에 다시 나오도록 띠만큼 덜 넘긴다. 띠의 높이는 본문이 정하지만 넘기는 거리는 스크롤되는 영역으로 잰다.
+     * 목록 위에 고정된 내용이 있으면 둘이 다르다. 띠가 그 영역을 다 덮으면 덜 넘길 줄이 없어 영역만큼 넘긴다.
+     */
     fun page(): Float {
         val height = requireLayoutCoordinates().size.height.toFloat()
-        return height - requireDensity().cappedFogHeight(fogHeight, height)
+        val viewport = state.viewportHeight()?.toFloat() ?: height
+        val clear = viewport - requireDensity().cappedFogHeight(fogHeight, height)
+        return if (clear > 0f) clear else viewport
     }
 
     fun arrowStep(): Float = minOf(with(requireDensity()) { ArrowStep.toPx() }, page())

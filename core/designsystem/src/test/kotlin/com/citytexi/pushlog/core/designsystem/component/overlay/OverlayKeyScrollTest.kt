@@ -3,6 +3,7 @@ package com.citytexi.pushlog.core.designsystem.component.overlay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,6 +102,22 @@ class OverlayKeyScrollTest {
         assertTrue("item ${list.firstVisibleItemIndex}", list.firstVisibleItemIndex > 5)
     }
 
+    // 본문 160dp에서 고정된 칸 60dp를 빼면 목록은 100dp이고, 그 아래 40dp를 띠가 덮는다.
+    @Test
+    fun pageOfListUnderFixedContentSkipsNoLine() {
+        val list = showListUnderFixedContent(fixed = 60)
+        press(Key.PageDown)
+        assertEquals(60, list.firstVisibleItemIndex * ROW + list.firstVisibleItemScrollOffset)
+    }
+
+    // 목록이 띠보다 낮아 온전히 보이는 줄이 없다. 그래도 멈추거나 거꾸로 가지 않는다.
+    @Test
+    fun pageOfListCoveredByFogStillMoves() {
+        val list = showListUnderFixedContent(fixed = 130)
+        press(Key.PageDown)
+        assertEquals(30, list.firstVisibleItemIndex * ROW + list.firstVisibleItemScrollOffset)
+    }
+
     @Test
     @Config(qualifiers = "w800dp-h360dp-mdpi")
     fun squeezedHeaderScrollsBeforeBodyAndAfterItOnTheWayBack() {
@@ -194,6 +211,27 @@ class OverlayKeyScrollTest {
         assertEquals(0f, bodyScroll(), 0f)
     }
 
+    private fun showListUnderFixedContent(fixed: Int): LazyListState {
+        val list = LazyListState()
+        composeRule.setContent {
+            OnAnchor {
+                PushlogPopover(
+                    visible = true,
+                    onDismissRequest = {},
+                    modifier = Modifier.height(160.dp),
+                    contentDescription = "이름",
+                    showCloseButton = false,
+                    bodyScrollableState = list,
+                ) {
+                    Spacer(Modifier.height(fixed.dp))
+                    LazyColumn(state = list) { items(50) { Text("줄 $it", Modifier.fillMaxWidth().height(ROW.dp)) } }
+                }
+            }
+        }
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0)
+        return list
+    }
+
     private fun showPopover(content: @Composable ColumnScope.() -> Unit) {
         composeRule.setContent {
             OnAnchor { PushlogPopover(true, {}, title = title, footer = { FooterButton() }, content = content) }
@@ -257,5 +295,6 @@ class OverlayKeyScrollTest {
     private companion object {
         const val TEXT = "text"
         const val FOOTER = "footer"
+        const val ROW = 20
     }
 }
