@@ -116,7 +116,7 @@ class PushlogPopoverLayoutTest {
     }
 
     @Test
-    fun closeButtonDrawsAndTouchesSeedSizes() {
+    fun closeButtonDrawsSeedSize() {
         show()
         val (x, y) = closeCenter()
         val pixels = windowPixels()
@@ -126,27 +126,38 @@ class PushlogPopoverLayoutTest {
             assertTrue("arm $dx $dy", pixels[x + dx * 7, y + dy * 7].green < 0.7f)
             assertColor(FLOATING, pixels[x + dx * 10, y + dy * 10])
         }
-        // 판정 영역은 위에서 1dp부터 아이콘 아래 끝인 49dp까지다. 가운데가 아이콘보다 13dp 위에 있다.
-        val inside = listOf(x to y - 36, x to y + 10, x - 25 to y, x + 25 to y)
+    }
+
+    @Test
+    fun closeButtonTouchAreaIsCentredOnIconUnderTitle() {
+        show()
+        assertCloseButtonTouchRows(first = 12, last = 63)
+    }
+
+    // 본문이 아이콘 바로 아래에서 시작한다. 본문 끝 쪽의 첫 줄을 누르다 popover가 닫히면 입력하던 것을 잃는다.
+    @Test
+    fun closeButtonTouchAreaEndsAboveBodyWithoutTitle() {
+        title = null
+        show()
+        assertCloseButtonTouchRows(first = 1, last = 48)
+        assertEquals(49.dp, bounds(BODY).top - popover().top)
+    }
+
+    /** 겉면의 위쪽 끝에서 [first]번째 줄부터 [last]번째 줄까지가 닫기 버튼이다. 가로로는 아이콘을 가운데에 둔 52dp다. */
+    private fun assertCloseButtonTouchRows(
+        first: Int,
+        last: Int,
+    ) {
+        val (x, y) = closeCenter()
+        val top = popover().top.value.toInt()
+        val inside = listOf(x to top + first, x to top + last, x - 26 to y, x + 25 to y)
         inside.forEachIndexed { index, (tapX, tapY) ->
             tap(tapX, tapY)
             assertEquals("tap $index", List(index + 1) { PushlogDismissReason.CLOSE_BUTTON }, reasons)
         }
         reasons.clear()
-        listOf(x to y - 38, x to y + 12, x - 28 to y, x + 28 to y).forEach { (tapX, tapY) -> tap(tapX, tapY) }
+        listOf(x to top + first - 1, x to top + last + 1, x - 27 to y, x + 26 to y).forEach { (tapX, tapY) -> tap(tapX, tapY) }
         assertEquals("outside the touch area", emptyList<PushlogDismissReason>(), reasons)
-    }
-
-    // 본문 끝 쪽의 첫 줄을 누르다 popover가 닫히면 입력하던 것을 잃는다.
-    @Test
-    fun closeButtonDoesNotCoverBodyWithoutTitle() {
-        title = null
-        show()
-        val body = bounds(BODY)
-        tap(closeCenter().first, body.top.value.toInt())
-        assertEquals(emptyList<PushlogDismissReason>(), reasons)
-        tap(closeCenter().first, body.top.value.toInt() - 1)
-        assertEquals(listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
     }
 
     @Test
@@ -353,18 +364,19 @@ class PushlogPopoverLayoutTest {
         assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
     }
 
-    // 입력 칸의 끝을 누르다 popover가 닫히면 입력하던 글자를 잃는다.
+    // 겉면 104dp에서 본문이 56dp까지 올라와 위쪽 8dp는 닫기 버튼이 받는다. 나머지를 누르다 닫히면 입력하던 글자를 잃는다.
     @Test
     @Config(qualifiers = "w640dp-h360dp-mdpi")
-    fun closeButtonDoesNotCoverBodyAboveKeyboard() {
+    fun closeButtonCoversOnlyTopOfBodyAboveKeyboard() {
         showInShortWindow()
         composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, ime = 200)
         val body = visibleBounds(BODY)
-        tap(popover().right.value.toInt() - 24, ((body.top + body.bottom).value / 2).toInt())
+        assertEquals(56.dp, body.top - popover().top)
+        val x = closeCenter().first
+        tap(x, body.top.value.toInt() + 8)
         assertEquals(emptyList<PushlogDismissReason>(), reasons)
-        val (x, y) = closeCenter()
-        tap(x, y)
-        assertEquals("the button still works", listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
+        tap(x, body.top.value.toInt() + 7)
+        assertEquals(listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
     }
 
     // 겉면 154dp에 헤더 67dp와 본문 48dp가 먼저 놓이고 푸터에는 위 여백 16dp를 뺀 23dp가 보인다.

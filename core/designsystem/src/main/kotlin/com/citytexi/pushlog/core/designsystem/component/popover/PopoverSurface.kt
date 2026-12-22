@@ -35,6 +35,7 @@ internal fun PopoverSurface(
     paneTitle: String,
     onClose: () -> Unit,
     showCloseButton: Boolean,
+    hasTitle: Boolean,
     header: @Composable () -> Unit,
     body: @Composable () -> Unit,
     footer: @Composable () -> Unit,
@@ -65,7 +66,11 @@ internal fun PopoverSurface(
         if (showCloseButton) {
             // 겉면이 넘기는 최소 너비를 버튼이 받지 않게 한 겹 둔다.
             Box(Modifier.matchParentSize()) {
-                PopoverCloseButton(onClick = { state.request(onClose) }, modifier = Modifier.align(Alignment.TopEnd))
+                PopoverCloseButton(
+                    onClick = { state.request(onClose) },
+                    bodyStartsBelowIcon = !hasTitle,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
             }
         }
     }

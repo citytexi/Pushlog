@@ -30,12 +30,13 @@ private val IconTop = 27.dp
 /**
  * 겉면의 위쪽 끝 모서리에 맞춰 놓는다. 여백은 아이콘 자리를 기준으로 스스로 준다.
  *
- * 판정 영역은 그리는 자리와 어긋나 있다. 눌림 배경은 SEED처럼 아이콘을 가운데에 두지만, 판정 영역은 아이콘 아래 끝에서 끝나고
- * 위로 48dp를 채운다. 가운데를 맞추면 [PopoverCloseButtonSpace] 바로 아래에서 시작하는 본문을 덮는다.
+ * 판정 영역은 눌림 배경과 같은 SEED 자리다. [bodyStartsBelowIcon]이면 아이콘 아래 끝에서 끝나고 위로 48dp를 채운다.
+ * 이때 SEED 자리를 쓰면 [PopoverCloseButtonSpace] 바로 아래에서 시작하는 본문을 덮는다. 눌림 배경은 옮기지 않는다.
  */
 @Composable
 internal fun PopoverCloseButton(
     onClick: () -> Unit,
+    bodyStartsBelowIcon: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val dimension = PushlogTheme.dimension
@@ -43,14 +44,15 @@ internal fun PopoverCloseButton(
     val label = stringResource(R.string.designsystem_close)
     val source = remember { MutableInteractionSource() }
     val pressedOverhang = (dimension.x13 - IconSize) / 2
-    val touchHeight = dimension.x12
+    val touchTop = if (bodyStartsBelowIcon) IconTop + IconSize - dimension.x12 else IconTop - pressedOverhang
+    val touchHeight = if (bodyStartsBelowIcon) dimension.x12 else dimension.x13
     Box(
         modifier
-            .padding(top = IconTop + IconSize - touchHeight, end = dimension.x6 - pressedOverhang)
+            .padding(top = touchTop, end = dimension.x6 - pressedOverhang)
             .size(width = dimension.x13, height = touchHeight)
             .pushlogClickArea(source, onClick)
             .semantics { contentDescription = label },
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = if (bodyStartsBelowIcon) Alignment.BottomCenter else Alignment.Center,
     ) {
         Box(
             Modifier

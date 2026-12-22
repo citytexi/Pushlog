@@ -92,6 +92,7 @@ fun PushlogPopover(
             paneTitle = paneTitle,
             onClose = { onDismissRequest(PushlogDismissReason.CLOSE_BUTTON) },
             showCloseButton = showCloseButton,
+            hasTitle = title != null,
             header = {
                 when {
                     title != null -> PopoverHeader(title, description, avoidsCloseButton = showCloseButton)
