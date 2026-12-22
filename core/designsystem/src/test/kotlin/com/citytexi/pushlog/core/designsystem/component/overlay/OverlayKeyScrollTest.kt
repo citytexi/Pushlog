@@ -165,6 +165,8 @@ class OverlayKeyScrollTest {
         press(Key.DirectionDown)
         composeRule.onNodeWithTag("first").assertIsFocused()
         assertEquals("caret moved, body did not", 0f, bodyScroll(), 0f)
+        press(Key.PageDown)
+        assertEquals("page key moved the caret only", 0f, bodyScroll(), 0f)
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).requestFocus()
         press(Key.PageDown)
         assertEquals(40f, value, 0.01f)
