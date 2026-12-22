@@ -41,12 +41,15 @@ private val MinHeightWhenCramped = 240.dp
  *
  * [placement] 쪽에 자리가 모자라면 반대쪽으로 뒤집히고, 양쪽 모두 좁으면 앵커 위로 겹친다.
  * 너비는 320dp와 480dp 사이에서 내용에 맞춘다. 내용이나 [footer]에 `fillMaxWidth`가 있으면 480dp까지 넓어진다. 창이 좁으면 그만큼 줄어든다.
+ * [placement]가 앵커 옆(`START`, `END`)이면 앵커 옆에 남은 자리에도 맞춰 줄어들고, 320dp 아래로는 줄지 않고 앵커 위로 겹친다.
+ * [modifier]로 준 너비도 이 범위 안에서만 듣는다. 320dp보다 좁게나 480dp보다 넓게는 만들 수 없다.
  * 낮은 창에서 키보드까지 올라와 자리가 모자라면 헤더와 본문을 먼저 남기고 [footer]는 키보드를 내릴 때까지 가려질 수 있다.
  * popover보다 좁은 [footer]는 자기 너비 안에서 정렬되므로 `fillMaxWidth`를 쓴다.
  *
  * 넘치지 않는 본문 아래에는 여백이 없다. [footer] 없이 쓸 때 더 띄우려면 [bodyPadding]으로 준다.
  * 내용에 `LazyColumn`처럼 스스로 스크롤하는 것을 넣으면 그 상태를 [bodyScrollableState]로 넘긴다. popover는 스크롤을 붙이지 않는다.
  * 이때는 넘친 본문 끝에 더하던 48dp 여백도 붙지 않으므로 목록의 `contentPadding`으로 준다. 없으면 마지막 줄이 푸터나 아래 모서리에 붙는다.
+ * 줄이나 목록에는 `fillMaxWidth`를 준다. 목록의 너비는 지금 보이는 줄에 맞춰지므로, 없으면 스크롤하는 동안 popover의 너비가 바뀐다.
  */
 @Composable
 fun PushlogPopover(
