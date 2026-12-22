@@ -147,8 +147,11 @@ private fun PlacementPicker() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(PushlogTheme.dimension.x2)) {
         PushlogPlacement.entries.forEach { PushlogChip(it.name, { placement = it }, selected = it == placement) }
     }
-    PopoverDemo("Open at the placement", Modifier.fillMaxWidth().padding(vertical = PushlogTheme.dimension.x16)) { visible, close ->
-        PushlogPopover(visible, { close() }, placement = placement, title = placement.name) { SheetText("Body") }
+    // fillMaxWidth on PopoverDemo itself would make the whole row the anchor.
+    Box(Modifier.fillMaxWidth().padding(vertical = PushlogTheme.dimension.x16), contentAlignment = Alignment.Center) {
+        PopoverDemo("Open at the placement") { visible, close ->
+            PushlogPopover(visible, { close() }, placement = placement, title = placement.name) { SheetText("Body") }
+        }
     }
 }
 
