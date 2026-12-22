@@ -307,17 +307,54 @@ class PushlogPopoverLayoutTest {
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-mdpi")
-    fun keyboardInShortWindowKeepsBodyBeforeFooter() {
+    fun keyboardInShortWindowKeepsHeaderAndBodyBeforeFooter() {
         footerHeight = 40
         showInShortWindow()
         composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, ime = 200)
         assertEquals("body", 48.dp, visibleBounds(BODY).height)
+        assertEquals("header", 56.dp, visibleBounds(BODY).top - popover().top)
         assertTrue("${popover()}", popover().top >= (24 + 16).dp && popover().bottom <= (360 - 200 - 16).dp)
         assertTrue("${visibleBounds(BODY)}", visibleBounds(BODY).bottom <= popover().bottom)
         assertEquals("footer keeps its height", footerHeight.dp, bounds(FOOTER).height)
         assertEquals("footer follows the body", bounds(BODY).bottom + 16.dp, bounds(FOOTER).top)
         composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
         assertEquals("footer returns", footerHeight.dp, visibleBounds(FOOTER).height)
+        assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
+    }
+
+    // 입력 칸의 끝을 누르다 popover가 닫히면 입력하던 글자를 잃는다.
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun closeButtonDoesNotCoverBodyAboveKeyboard() {
+        showInShortWindow()
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, ime = 200)
+        val body = visibleBounds(BODY)
+        tap(popover().right.value.toInt() - 24, ((body.top + body.bottom).value / 2).toInt())
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        val (x, y) = closeCenter()
+        tap(x, y)
+        assertEquals("the button still works", listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
+    }
+
+    // 겉면 154dp에 헤더 67dp와 본문 48dp가 먼저 놓이고 푸터에는 위 여백 16dp를 뺀 23dp가 보인다.
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun footerShowsPartlyAboveKeyboard() {
+        showInShortWindow()
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, ime = 150)
+        assertEquals(154.dp, popover().height)
+        assertEquals(67.dp, bounds(BODY).top - popover().top)
+        assertEquals(48.dp, visibleBounds(BODY).height)
+        assertEquals(23.dp, visibleBounds(FOOTER).height)
+    }
+
+    @Test
+    fun longBodyStillYieldsToFooterAboveKeyboard() {
+        bodyModifier = Modifier.fillMaxWidth().height(2000.dp)
+        showFooter = true
+        show()
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0, ime = 300)
+        assertEquals(FOOTER_HEIGHT.dp, visibleBounds(FOOTER).height)
         assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
     }
 
