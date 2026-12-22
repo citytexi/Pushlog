@@ -126,17 +126,31 @@ class PushlogPopoverLayoutTest {
             assertTrue("arm $dx $dy", pixels[x + dx * 7, y + dy * 7].green < 0.7f)
             assertColor(FLOATING, pixels[x + dx * 10, y + dy * 10])
         }
-        EDGES.forEachIndexed { index, (dx, dy) ->
-            tap(x + dx * 25, y + dy * 25)
+        // 판정 영역은 위에서 1dp부터 아이콘 아래 끝인 49dp까지다. 가운데가 아이콘보다 13dp 위에 있다.
+        val inside = listOf(x to y - 36, x to y + 10, x - 25 to y, x + 25 to y)
+        inside.forEachIndexed { index, (tapX, tapY) ->
+            tap(tapX, tapY)
             assertEquals("tap $index", List(index + 1) { PushlogDismissReason.CLOSE_BUTTON }, reasons)
         }
         reasons.clear()
-        EDGES.forEach { (dx, dy) -> tap(x + dx * 28, y + dy * 28) }
+        listOf(x to y - 38, x to y + 12, x - 28 to y, x + 28 to y).forEach { (tapX, tapY) -> tap(tapX, tapY) }
         assertEquals("outside the touch area", emptyList<PushlogDismissReason>(), reasons)
     }
 
+    // 본문 끝 쪽의 첫 줄을 누르다 popover가 닫히면 입력하던 것을 잃는다.
     @Test
-    fun closeButtonPressedBackgroundFillsTouchArea() {
+    fun closeButtonDoesNotCoverBodyWithoutTitle() {
+        title = null
+        show()
+        val body = bounds(BODY)
+        tap(closeCenter().first, body.top.value.toInt())
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        tap(closeCenter().first, body.top.value.toInt() - 1)
+        assertEquals(listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
+    }
+
+    @Test
+    fun closeButtonPressedBackgroundKeepsSeedSize() {
         show()
         val (x, y) = closeCenter()
         EDGES.forEach { (dx, dy) -> assertColor(FLOATING, windowPixels()[x + dx * 23, y + dy * 23], tolerance = 0.01f) }

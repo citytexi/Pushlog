@@ -4,11 +4,11 @@ title: 디자인 시스템 동작 컴포넌트 공통 규칙
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-21
+verified: 2026-12-22
 related_spec: [docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogPressableSurface, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea, pushlogInputBlocker, pushlogTouchObserver, overhang]
+related_code: [PushlogPressableSurface, pushlogClickArea, PressScaleScope, PressableSelectionMode, pushlogTapPositionArea, pushlogInputBlocker, pushlogTouchObserver, overhang]
 tags: [architecture, design-system]
 ---
 
@@ -33,10 +33,11 @@ tags: [architecture, design-system]
 
 | 부품 | 하는 일 | 쓰는 곳 |
 |---|---|---|
+| `pushlogClickArea` | 버튼 탭 영역, `Role.Button`. 판정 영역이 그리는 자리와 어긋날 때 쓴다 | `PushlogPopover` 닫기 버튼 |
 | `pushlogTriStateToggleArea` | 3상태 토글 탭 영역, `Role.Checkbox` | `PushlogCheckbox` |
 | `pushlogSelectableArea` | 단일 선택 탭 영역, `Role.RadioButton` | `PushlogRadio` |
 | `pushlogToggleableArea` | 켬·끔 탭 영역, 역할을 인자로 받음 | `PushlogSwitch`(`Role.Switch`) |
-| `pushlogPressIndication` | 탭 없이 눌림 색과 축소만 보임. 축소는 끌 수 있음 | `PushlogCheckmark`, `PushlogRadiomark` |
+| `pushlogPressIndication` | 탭 없이 눌림 색과 축소만 보임. 축소는 끌 수 있음 | `PushlogCheckmark`, `PushlogRadiomark`, `PushlogPopover` 닫기 버튼 |
 | `pushlogPressScale` | 눌림 색 없이 축소만 보임 | `PushlogSwitchmark` |
 | `PushlogPressableSurface`의 `scaleScope` | `SELF`는 표면 전체, `CONTENT`는 안의 내용만 줄임 | 세그먼트 항목, `PushlogSelectBox`(`CONTENT`) |
 | `PushlogPressableSurface`의 `selectionMode` | `TOGGLE`은 toggleable, `SINGLE`은 selectable(`Role.RadioButton`) | 세그먼트 항목(`SINGLE`), `PushlogSelectBox`(`SINGLE`/`TOGGLE`) |
@@ -46,7 +47,7 @@ tags: [architecture, design-system]
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
 | `pushlogInputBlocker` | 막는 동안 영역 안의 포인터 입력을 모두 소비함. 자식이 받던 누름과 끌기도 취소됨. 키와 접근성 조작은 막지 않음 | `ModalLayer`(퇴장 중) |
 | `pushlogTouchObserver` | 첫 손가락이 닿고 마지막 손가락이 떨어진 것을 소비하지 않고 알림. 마우스는 세지 않음 | `PushlogBottomSheet` 겉면 |
-| `overhang` | 부모에는 작게 알리고 판정 영역만 사방으로 넓혀 이웃 위로 겹침 | quantity-picker 버튼, `PushlogBottomSheet` 닫기 버튼, `PushlogPopover` 닫기 버튼 |
+| `overhang` | 부모에는 작게 알리고 판정 영역만 사방으로 넓혀 이웃 위로 겹침 | quantity-picker 버튼, `PushlogBottomSheet` 닫기 버튼, `PushlogPopover` 닫기 버튼(눌림 배경) |
 
 `pushlogTapPositionArea`의 터치 슬롭은 취소 조건이 아니다. 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않는다. 누르는 중 `enabled`가 바뀌면 `onPress` 코루틴이 취소되고, 노드가 떨어지면 코루틴이 취소되거나 `tryAwaitRelease`가 `false`를 돌려준다. 어느 쪽이든 `onTap`은 불리지 않고, 되돌릴 상태는 try/finally로 처리한다.
 
