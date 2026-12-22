@@ -76,7 +76,7 @@ description: Use when work in the Pushlog repo needs a GitHub issue that does no
 ```
 
 - "잘 동작한다"처럼 확인할 수 없는 문장은 쓰지 않는다. 테스트 이름, 파일 경로, 명령 출력으로 확인할 수 있어야 한다.
-- 모든 작업 이슈에 `./gradlew verifyStarter` 통과를 넣는다. 문서만 바꾸는 이슈도 같다.
+- 작업 이슈에는 `./gradlew verifyStarter` 통과를 넣는다. 바꿀 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`인 이슈에는 대신 `python3 docs/script/check_links.py docs`와 `python3 wiki/script/lint.py` 통과를 넣는다.
 
 ### 5. Confirm with the user
 
@@ -155,7 +155,7 @@ GraphQL 대안: `addSubIssue`, `removeSubIssue`, `reprioritizeSubIssue`, `addBlo
 - 부모는 하나뿐이다. 다른 부모로 옮길 때는 REST의 `replace_parent: true`를 쓴다.
 - REST로는 `blocked_by`만 걸 수 있다. "A가 B를 막는다"는 B에 `blocked_by A`로 건다.
 
-기존 이슈 중에는 본문 `참고 사항`에만 `상위: #<N>`, `선행: #<N>`을 적은 것이 있다(예: #48~#50). 그 이슈를 새로 연결해 달라는 요청을 받으면 위 명령으로 링크를 걸고, 본문 텍스트는 그대로 둔다.
+기존 이슈 중에는 본문 `참고 사항`에만 `상위: #<N>`, `선행: #<N>`을 적은 것이 있다(예: #34). 그 이슈를 새로 연결해 달라는 요청을 받으면 위 명령으로 링크를 걸고, 본문 텍스트는 그대로 둔다.
 
 ### 8. Verify and report
 

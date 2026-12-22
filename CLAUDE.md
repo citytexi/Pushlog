@@ -12,7 +12,7 @@ Claude Code가 이 프로젝트에서 지킬 규칙이다. 매 세션 읽히므�
 - 사용자 응답, 이 레포의 문서(`docs/`, `wiki/`, 이슈·PR 본문): **한국어**
 - 코드, 식별자, 파일명, PR 제목: **영어**
 - 커밋 메시지: `type: 한국어 설명` (예: `docs: 위키 골격 추가`). 본문에 `의도:` 줄이 필수고 `배경:`, `버린 안:`은 선택이다. 형식과 예외는 `git-flow` 스킬의 `Message format`을 따른다.
-- skill 파일(`SKILL.md`)은 영어로 쓴다. 고정 구조(헤딩, 프론트매터 키)는 영어로 두고 **내용**만 한국어로 쓴다.
+- `SKILL.md`는 본문을 한국어로 쓴다. 프론트매터와 헤딩은 영어로 쓰고, `description`에는 사용자가 쓸 한국어 표현을 함께 넣는다. 영어로 쓴 기존 `wiki-*` 스킬은 그대로 둔다.
 
 ## 작업별 진입점
 
@@ -45,6 +45,13 @@ Claude Code가 이 프로젝트에서 지킬 규칙이다. 매 세션 읽히므�
 ./gradlew verifyStarter
 ```
 
+문서만 바꾼 변경은 `verifyStarter`를 돌리지 않고 아래 둘을 돌린다. 바뀐 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`일 때만 해당한다. CI의 `.github/actions/detect-code-changes`와 같은 범위다.
+
+```bash
+python3 docs/script/check_links.py docs
+python3 wiki/script/lint.py
+```
+
 작업 중에는 `./gradlew testStarter`(유닛 테스트, Konsist, `ModuleRulesTest`, detekt, ktlint)를 돌린다. 포맷 오류는 `./gradlew ktlintFormat`으로 고친다. 상세는 [`build-and-release.md`](docs/architecture/build-and-release.md).
 
 ## 금지 사항
@@ -56,6 +63,6 @@ Claude Code가 이 프로젝트에서 지킬 규칙이다. 매 세션 읽히므�
 - 비밀값(토큰, 키스토어 비밀번호, API 키)을 코드, `gradle.properties`, 커밋에 넣지 않는다. 키스토어 값은 `local.properties` 또는 환경변수로만 준다.
 - 토큰 같은 민감 값을 평문 DataStore나 SharedPreferences에 저장하지 않는다. `SecureStore`를 쓴다.
 - 기준 스크린샷과 `local.properties`, 키스토어 파일을 커밋하지 않는다.
-- `verifyStarter`를 건너뛰고 완료를 선언하지 않는다. 일부 모듈만 돌려서는 모듈 간 규칙 위반을 놓친다.
+- `verifyStarter`를 건너뛰고 완료를 선언하지 않는다. 일부 모듈만 돌려서는 모듈 간 규칙 위반을 놓친다. 문서만 바꾼 변경은 예외이며 `검증` 절의 문서 검사를 돌린다.
 - 알림 원문·발신자·대화방 이름을 로그, 예외 메시지, Crashlytics, Analytics에 넣지 않는다. 사용자 약속은 "알림 내용은 폰 밖으로 나가지 않는다"이다.
 - `main`이나 `develop`에 직접 커밋·푸시하지 않는다. 모든 변경은 작업 브랜치에서 PR로 들어간다.

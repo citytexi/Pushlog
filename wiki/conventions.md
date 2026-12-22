@@ -168,7 +168,8 @@ wiki/
 ## 10. raw/ 규칙
 
 - `wiki/raw/`의 **기존 파일은 불변**이다. 수정·삭제하지 않는다.
-- **추가는 Deep Research 산출물에 한한다.** `wiki/raw/research/`에만 쓰고, 파일
+- **추가는 사용자가 준 소스와 Deep Research 산출물에 한한다.** 사용자가 준 소스는
+  `wiki/raw/`에 쓴다. Deep Research 산출물은 `wiki/raw/research/`에 쓰고, 파일
   앞부분에 취득 일자·질의어·URL을 기록한다.
 - LLM은 `wiki/raw/`의 어떤 파일도 삭제하지 않는다. 삭제는 사람이 한다.
 - `wiki/raw/**/X.md`와 `wiki/pages/sources/src-X.md`는 stem 하나로 1:1 대응한다 —

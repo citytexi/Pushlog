@@ -16,7 +16,7 @@ paths:
 - SEED px 값은 같은 크기의 토큰으로 옮기고, 토큰이 없을 때만 `private` 상수에 SEED 출처 주석을 단다.
 - 크기·레이아웃 스크린샷은 `app-preview`의 섹션별 `@PushlogPreview`가 찍는다. 새 크기나 레이아웃을 추가하면 그 `@PushlogPreview`를 하나 더 만든다.
 - 공개 `@Composable`을 추가하면 `app-preview`에 `<함수>PreviewKey`·`<함수>PreviewScreen.kt`를 만든다(Konsist가 막는다).
-- 레이아웃을 옮기는 리팩터링은 바꾸기 전 커밋에서 `recordRoborazziDebug`, 바꾼 뒤 `verifyRoborazziDebug`로 픽셀 차이가 없는지 확인한다. 새 파일이 있으면 `git stash -u`로 되돌린다.
+- 레이아웃을 옮기는 리팩터링은 코드를 고치기 전에 `recordRoborazziDebug`, 고친 뒤 `verifyRoborazziDebug`로 픽셀 차이가 없는지 확인한다. 이미 고쳤으면 작업 브랜치에 커밋하고 `git switch --detach <바꾸기 전 커밋>`에서 기록한 뒤 `git switch -`로 돌아와 비교한다. 스크린샷은 git이 무시하는 `build/`에 있어 전환해도 남는다. `verifyStarter`는 기록을 새로 덮어쓰므로 비교를 마친 뒤에 돌린다.
 - 주석은 [`docs/code-conventions.md`](../../docs/code-conventions.md)를 따른다. 코드가 이미 말하는 것은 쓰지 않는다.
 - 그룹이 자식 기본값을 줄 때는 `internal` `CompositionLocal`로 주고 자식 인자가 덮어쓴다.
 - 주석·KDoc에서 탭 콜백 이름 뒤에 괄호를 붙이지 않는다(`onClick()`이 아니라 `onClick`·[onClick]).

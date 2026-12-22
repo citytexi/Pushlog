@@ -26,6 +26,13 @@ Windows에서는 `gradlew.bat`을 쓴다. Android Studio에서는 프로젝트�
 
 모든 모듈의 빌드, 단위 테스트, 아키텍처 규칙(Konsist), detekt, ktlint, 스크린샷 렌더링을 한 번에 실행한다. PR을 올리기 전에 통과시킨다.
 
+바뀐 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`이면 대신 아래 둘을 통과시킨다.
+
+```bash
+python3 docs/script/check_links.py docs
+python3 wiki/script/lint.py
+```
+
 작업 중 빠르게 확인할 때는 `./gradlew testStarter`를 쓴다(Gradle configuration cache가 켜져 있어 두 번째 실행부터 빨라진다). 단위 테스트, 계측 테스트 컴파일, Konsist, `build-logic`의 `ModuleRulesTest`, detekt, ktlint만 돌린다(release 빌드와 스크린샷 제외). CI의 `test` workflow가 이것을 실행한다.
 
 ## release 서명

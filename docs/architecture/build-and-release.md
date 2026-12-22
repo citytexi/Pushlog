@@ -24,7 +24,14 @@ tags: [architecture, build]
 ./gradlew verifyStarter
 ```
 
-task는 두 개다. 모듈에 없는 task는 건너뛴다.
+문서만 바꾼 변경은 `verifyStarter`를 돌리지 않고 아래 둘을 돌린다. 바뀐 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`일 때만 해당한다. CI도 같은 범위(`.github/actions/detect-code-changes`)에서 빌드를 건너뛴다.
+
+```bash
+python3 docs/script/check_links.py docs
+python3 wiki/script/lint.py
+```
+
+Gradle task는 두 개다. 모듈에 없는 task는 건너뛴다.
 
 - `testStarter`: 작업 중 자주 돌리는 빠른 검사. CI의 `test` workflow가 이것을 돌린다.
   - Android: `testDebugUnitTest`, `assembleDebugAndroidTest`(컴파일만)
