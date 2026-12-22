@@ -37,6 +37,7 @@ import androidx.compose.ui.util.lerp
  *
  * [placement] 쪽에 [gutter]만큼 띄워 놓고, 안전 영역에서 [overflowPadding]만큼 안쪽을 넘으면 뒤집거나 민다.
  * [width]와 [maxHeight]는 남은 자리가 모자라면 줄어든다.
+ * 단, [AnchorWidth.MatchAnchor]의 너비는 앵커 옆에 놓여도 그 자리에 맞춰 줄지 않고 안전 영역까지만 준다. 옆이 좁으면 앵커를 덮는다.
  * 앵커 양쪽이 모두 좁으면 앵커 위로 겹쳐서라도 [minHeightWhenCramped]만큼의 높이를 지킨다. 안전 영역이 더 낮으면 그 높이까지다.
  * 입장할 때 앵커 쪽을 기준으로 [hiddenScale]에서 1까지 커지며 나타난다.
  *

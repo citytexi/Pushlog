@@ -12,6 +12,6 @@ internal sealed interface AnchorWidth {
         val max: Dp,
     ) : AnchorWidth
 
-    /** 화면에 보이는 앵커의 너비와 같다. 열려 있는 동안 앵커의 너비가 바뀌면 따라간다. */
+    /** 앵커 전체의 너비와 같다. 확대하거나 돌린 앵커는 화면에 그려진 크기로 재고, 스크롤로 잘린 부분도 넣는다. 열려 있는 동안 앵커의 너비가 바뀌면 따라간다. */
     data object MatchAnchor : AnchorWidth
 }
