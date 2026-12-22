@@ -4,17 +4,17 @@ title: 디자인 시스템 오버레이
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-21
+verified: 2026-12-22
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 오버레이
 
-열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 앵커 레이어(`AnchorLayer`), `PushlogPopover`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
 
 ## 닫기 요청
 
@@ -52,6 +52,36 @@ tags: [architecture, design-system]
 - 헤더와 푸터는 고정이고 본문만 줄어든다. 가로로 든 폰에 키보드까지 올라오면 헤더와 푸터만으로 자리가 다 찰 수 있다. 이때는 본문 48dp를 지키고 푸터를 줄이지 않은 채 키보드 뒤로 내려보낸다. 입력 중인 글자가 보이는 것이 먼저이고, 푸터는 키보드를 내리면 다시 보인다. 키보드가 없을 때는 내려보내지 않고 본문을 48dp보다 작게도 줄인다. 치울 키보드가 없어 푸터를 다시 볼 방법이 없기 때문이다. 키보드가 있어도 푸터는 내비게이션 바 위까지만 내려가고, 그래도 모자라면 본문이 48dp보다 작아진다. 소프트 키보드가 떠 있는 동안만 가려지므로 포커스 순서는 바꾸지 않는다.
 - 본문 아래의 흐림 띠(`scrollFog`)는 SEED처럼 내용을 마스크로 지우지 않고 바탕색 그라데이션을 덧그린다. 마스크는 본문을 따로 그려 둘 버퍼가 필요하다. 덧그리기는 바탕이 한 색일 때만 같은 모습이므로, 그림이나 그라데이션 바탕 위에서는 쓰지 않는다.
 
+## 앵커 레이어
+
+`AnchorLayer`는 `ModalLayer`의 창, 닫기 요청, 겹침을 그대로 쓰고 scrim만 그리지 않는다.
+
+### 앵커 위치
+
+- 앵커 위치를 재는 크기 0 노드는 `ModalLayer`의 `hostContent`에 둔다. 창이 있는 동안만 바깥 창에 조합되므로, 닫혀 있을 때 아무것도 만들지 않는 계약을 지키고 `spacedBy` 간격도 늘리지 않는다.
+- 앵커는 부모 레이아웃의 안쪽 영역이다. 부모 자신의 padding은 앵커에 들어가지 않는다.
+- 앵커와 레이어는 다른 창에 있어 둘 다 화면 좌표로 알린 뒤 레이어 좌표로 바꾼다. 레이어의 위치를 받는 바깥 노드와 내용을 놓는 노드는 합치면 안 된다. 앵커를 모르면 내용을 놓지 않는데, 내용을 놓지 않은 노드에는 위치가 오지 않아 끝내 놓이지 못한다.
+- 분할 화면처럼 창이 화면 원점에 있지 않은 경우는 Robolectric으로 검사할 수 없다. 창이 모두 (0,0)에 놓인다. 좌표 변환을 고치면 기기에서 확인한다.
+
+### 크기와 자리
+
+- 내용은 한 번만 잰다. 최대 높이(`START`·`END`는 너비)를 양쪽 가운데 넓은 쪽으로 주고 잰 뒤 방향을 정한다. 원하는 쪽에 안 들어가는 크기는 반대쪽에 들어가므로 다시 잴 일이 없다. intrinsic으로 미리 재면 `LazyColumn` 본문에서 예외가 난다.
+- 양쪽 모두 좁으면 앵커 위로 겹치고, 높이는 240dp(경계가 더 낮으면 경계 높이)까지 지킨다. SEED는 남은 만큼 계속 줄여서, 가로로 든 폰이나 화면만 한 앵커에서는 본문이 사라진다. 240dp는 글자 크기에 비례해 커진다. 그대로 두면 큰 글자에서 헤더와 푸터가 이 높이를 다 써 본문이 안 보인다. 그 대신 글자 크기 200%에서는 긴 popover가 앵커를 더 일찍 덮는다. `START`·`END`의 너비도 `minWidth`까지 지킨다.
+- 경계 안으로 미는 것은 앵커에 닿아 있는 범위까지만이다(floating-ui `limitShift`). 앵커가 화면 밖으로 나가면 따라 나간다.
+- 안전 영역은 `safeDrawing`이라 키보드도 경계에서 빠진다. popover 안 입력이 가려지지 않는다.
+- 키보드가 앵커를 가리면 위의 두 규칙이 부딪힌다. 앵커를 따라가면 popover도 키보드 뒤로 간다. 그래서 앵커가 키보드 바로 위로 올라온 것으로 본다(`anchorAboveKeyboard`). 올리는 양은 키보드가 더한 높이를 넘지 않는다. 스크롤로 창을 벗어난 앵커는 계속 따라가고, 키보드가 움직이는 동안 자리가 튀지 않는다.
+
+### 모션
+
+입장·퇴장의 `graphicsLayer`는 내용이 아니라 창 전체 크기의 노드에 건다. 투명도가 1보다 작은 층은 자기 크기로 잘라서, 내용에 바로 걸면 그림자가 잘린다. 확대 기준점도 그 노드에 대한 비율로 바꿔 준다.
+
+## popover 배치
+
+- 높이가 모자라면 `PopoverColumn`은 푸터에 제 높이를 먼저 주고, 남은 자리에서 본문 48dp를 지키며, 헤더는 나머지에서 스크롤하며 흐림 띠를 보인다. 본문이 48dp보다 짧으면 남은 자리는 헤더가 쓴다. 크기는 헤더에만 미리 묻는다. 본문의 `LazyColumn`은 intrinsic을 물으면 예외를 던진다.
+- 키보드가 올라와 있으면 시트와 같은 이유([시트의 배치](#시트의-배치))로 헤더와 본문이 푸터보다 먼저이고, 넘친 푸터는 잘린다. 키보드가 없을 때는 푸터를 남긴다. 내려서 다시 볼 키보드가 없다.
+- 헤더와 본문이 나눠 쓰는 높이가 약 112dp보다 낮으면 닫기 버튼의 터치 영역이 본문 윗부분을 덮는다.
+- 본문이 넘칠 때만 끝에 더하는 여백(`OverlayBody`의 `overflowPadding`)은 넘침 판정과 여백 추가를 같은 노드에서 한다. 상태로 옮기면 판정이 옛 값을 읽어 경계 높이에서 여백이 깜빡일 수 있다. 비교하는 높이에는 여백을 넣지 않는다. 넣으면 다 들어가는 내용도 넘친 것이 된다.
+
 ## SEED와 다르게 한 것
 
 - 위로 끌 때의 고무줄 효과가 없다. 시트가 위로 늘어나면 아래에 빈틈이 보일 수 있다.
@@ -59,8 +89,9 @@ tags: [architecture, design-system]
 
 ## 다음 컴포넌트가 이어 쓸 자리
 
-- **앵커 레이어와 popover(#77):** 포커스를 받는 앵커 오버레이는 `ModalLayer`의 창, 닫기 요청, 겹침을 그대로 쓴다. 지금 레이어는 scrim을 늘 그리므로 그리지 않는 방법을 이때 정한다.
-- **dialog(#78):** `ModalLayer`에 자기 `ModalMotion`과 `overlayPane`을 준다. 본문은 `OverlayBody`에 띠 높이만 바꿔 쓴다. 본문이 넘칠 때만 더하는 아래 여백과 헤더 구분선은 아직 없어 popover와 dialog 중 먼저 만드는 쪽이 더한다.
+- **dialog(#78):** `ModalLayer`에 자기 `ModalMotion`과 `overlayPane`을 준다. 본문은 `OverlayBody`에 자기 띠 높이를 주고 `overflowPadding`과 `dividerColor`를 쓴다.
+- **help-bubble(#80):** 위치 계산(`AnchorMath.kt`)만 함께 쓴다. `AnchorLayer`는 포커스를 가져가는 `Dialog`라 쓰지 않고, `Popup` 창과 화살표를 더한다.
+- **select(#38), menu(#22):** `PushlogPopover`가 아니라 `AnchorLayer`를 쓴다. 너비, 최대 높이, 간격, 모션은 인자로 준다.
 - **멈춤 높이(#79):** `SheetDragState`는 열림 자리를 목록으로 받는다. 지금은 자리가 하나뿐이다. 자리가 여럿이 되면 다음을 함께 고친다.
   - 본문을 끌어 다 펼친 자리에 정확히 맞춰 놓으면 놓은 뒤의 처리가 돌지 않아(`SheetNestedScroll`은 오프셋이 0이면 놓을 것이 없다고 본다) 마지막으로 멈춘 자리(`settledValue`)가 옛것으로 남는다. 그 뒤 끌어서 닫기가 거부되면 시트가 옛 자리로 돌아간다.
   - `reset`은 늘 목록의 첫 자리로 돌린다.
