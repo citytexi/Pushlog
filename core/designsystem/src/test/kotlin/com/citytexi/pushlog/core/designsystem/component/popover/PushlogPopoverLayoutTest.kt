@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
@@ -332,8 +333,7 @@ class PushlogPopoverLayoutTest {
         assertEquals("header", 56.dp, visibleBounds(BODY).top - popover().top)
         assertTrue("${popover()}", popover().top >= (24 + 16).dp && popover().bottom <= (360 - 200 - 16).dp)
         assertTrue("${visibleBounds(BODY)}", visibleBounds(BODY).bottom <= popover().bottom)
-        assertEquals("footer keeps its height", footerHeight.dp, bounds(FOOTER).height)
-        assertEquals("footer follows the body", bounds(BODY).bottom + 16.dp, bounds(FOOTER).top)
+        composeRule.onNodeWithTag(FOOTER).assertIsNotDisplayed()
         composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
         assertEquals("footer returns", footerHeight.dp, visibleBounds(FOOTER).height)
         assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
@@ -363,6 +363,8 @@ class PushlogPopoverLayoutTest {
         assertEquals(67.dp, bounds(BODY).top - popover().top)
         assertEquals(48.dp, visibleBounds(BODY).height)
         assertEquals(23.dp, visibleBounds(FOOTER).height)
+        assertEquals("footer keeps its height", FOOTER_HEIGHT.dp, bounds(FOOTER).height)
+        assertEquals("footer follows the body", bounds(BODY).bottom + 16.dp, bounds(FOOTER).top)
     }
 
     @Test

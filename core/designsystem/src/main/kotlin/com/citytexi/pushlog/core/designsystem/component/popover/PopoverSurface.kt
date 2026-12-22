@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
 import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayBody
 import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPane
@@ -53,6 +55,7 @@ internal fun PopoverSurface(
             header = header,
             body = body,
             footer = footer,
+            footerPaddingTop = footerPaddingTop(),
             modifier =
                 Modifier
                     .clip(shape)
@@ -91,7 +94,11 @@ internal fun PopoverBody(
 internal fun PopoverFooter(content: @Composable ColumnScope.() -> Unit) {
     val dimension = PushlogTheme.dimension
     Column(
-        Modifier.padding(start = dimension.x6, top = dimension.x4, end = dimension.x6, bottom = dimension.x6),
+        Modifier.padding(start = dimension.x6, top = footerPaddingTop(), end = dimension.x6, bottom = dimension.x6),
         content = content,
     )
 }
+
+@Composable
+@ReadOnlyComposable
+private fun footerPaddingTop(): Dp = PushlogTheme.dimension.x4
