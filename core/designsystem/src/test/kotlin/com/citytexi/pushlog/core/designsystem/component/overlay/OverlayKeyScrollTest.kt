@@ -113,9 +113,17 @@ class OverlayKeyScrollTest {
     // 목록이 띠보다 낮아 온전히 보이는 줄이 없다. 그래도 멈추거나 거꾸로 가지 않는다.
     @Test
     fun pageOfListCoveredByFogStillMoves() {
-        val list = showListUnderFixedContent(fixed = 130)
+        val list = showListUnderFixedContent(fixed = 128)
         press(Key.PageDown)
-        assertEquals(30, list.firstVisibleItemIndex * ROW + list.firstVisibleItemScrollOffset)
+        assertEquals("three quarters of 32", 24, list.firstVisibleItemIndex * ROW + list.firstVisibleItemScrollOffset)
+    }
+
+    // 띠 40dp를 빼면 4dp만 남는다.
+    @Test
+    fun pageOfListJustTallerThanFogMovesUsefully() {
+        val list = showListUnderFixedContent(fixed = 116)
+        press(Key.PageDown)
+        assertEquals("three quarters of 44", 33, list.firstVisibleItemIndex * ROW + list.firstVisibleItemScrollOffset)
     }
 
     @Test

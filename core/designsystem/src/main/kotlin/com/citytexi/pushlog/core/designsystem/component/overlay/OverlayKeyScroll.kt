@@ -27,6 +27,9 @@ import kotlinx.coroutines.launch
 // 방향키 한 번에 움직이는 거리. SEED에는 없는 값이고 브라우저와 같다.
 private val ArrowStep = 40.dp
 
+// 띠는 본문의 4분의 1을 넘지 않는다(cappedFogHeight). 영역이 본문과 같으면 띠를 뺀 높이가 늘 이 이상이다.
+private const val MIN_PAGE_FRACTION = 0.75f
+
 /**
  * [overlayPane]이 받은 키로 [state]를 움직이게 한다. 스크롤 컨테이너는 안에 포커스가 있을 때만 키를 받아, 글만 있으면 키보드로 넘길 수 없다.
  * 포커스를 받는 자리를 더하지 않으므로 Tab 순서는 그대로다. [fogHeight]는 아래쪽 흐림 띠의 높이다.
@@ -75,13 +78,15 @@ private class KeyScrollNode(
 
     /**
      * 띠에 가려 읽지 못한 줄이 다음 쪽에 다시 나오도록 띠만큼 덜 넘긴다. 띠의 높이는 본문이 정하지만 넘기는 거리는 스크롤되는 영역으로 잰다.
-     * 목록 위에 고정된 내용이 있으면 둘이 다르다. 띠가 그 영역을 다 덮으면 덜 넘길 줄이 없어 영역만큼 넘긴다.
+     * 목록 위에 고정된 내용이 있으면 둘이 다르다. 띠가 그 영역을 거의 덮으면 키를 눌러도 움직이지 않는 것처럼 보여,
+     * [ArrowStep]과 영역의 4분의 3 가운데 작은 쪽보다 덜 넘기지 않는다. 이때는 띠에 가렸던 줄을 지나칠 수 있다.
      */
     fun page(): Float {
         val height = requireLayoutCoordinates().size.height.toFloat()
         val viewport = state.viewportHeight()?.toFloat() ?: height
-        val clear = viewport - requireDensity().cappedFogHeight(fogHeight, height)
-        return if (clear > 0f) clear else viewport
+        val density = requireDensity()
+        val clear = viewport - density.cappedFogHeight(fogHeight, height)
+        return maxOf(clear, minOf(with(density) { ArrowStep.toPx() }, viewport * MIN_PAGE_FRACTION))
     }
 
     fun arrowStep(): Float = minOf(with(requireDensity()) { ArrowStep.toPx() }, page())
