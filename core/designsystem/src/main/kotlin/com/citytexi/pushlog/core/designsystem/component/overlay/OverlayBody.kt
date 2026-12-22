@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.citytexi.pushlog.core.designsystem.component.pressable.focusRingExtent
+import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import kotlin.math.roundToInt
 
 /**
@@ -80,9 +82,14 @@ private fun rememberFogBringIntoViewSpec(
 ): BringIntoViewSpec {
     val outer = LocalBringIntoViewSpec.current
     val density = LocalDensity.current
-    return remember(state, outer, density, limit, fogHeight) {
+    val ringExtent = PushlogTheme.dimension.focusRingExtent
+    return remember(state, outer, density, limit, fogHeight, ringExtent) {
         // 띠가 보일 때 본문의 높이는 제한과 같다. 목록 위에 고정된 내용이 있으면 목록은 그보다 낮다.
-        FogBringIntoViewSpec(state, outer) { density.cappedFogHeight(fogHeight, limit.maxHeight.toFloat()) }
+        FogBringIntoViewSpec(
+            state,
+            outer,
+            with(density) { ringExtent.toPx() },
+        ) { density.cappedFogHeight(fogHeight, limit.maxHeight.toFloat()) }
     }
 }
 

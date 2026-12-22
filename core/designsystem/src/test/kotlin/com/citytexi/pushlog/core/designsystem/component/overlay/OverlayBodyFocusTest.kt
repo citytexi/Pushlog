@@ -175,6 +175,57 @@ class OverlayBodyFocusTest {
         assertEquals((160 - 40).dp, bottomInBody("2"))
     }
 
+    // 고리는 요소 밖 4dp까지 그려지고 본문은 위쪽 끝에서 자른다.
+    @Test
+    fun focusMovingBackLeavesRoomForRingAtTop() {
+        composeRule.setContent { Body { repeat(10) { Field(it) } } }
+        focus(9)
+        focus(3)
+        assertEquals(4.dp, topInBody("3"))
+        focus(0)
+        assertEquals("nothing above the first field", 0.dp, topInBody("0"))
+    }
+
+    @Test
+    fun focusMovingBackInCallersListLeavesRoomForRingAtTop() {
+        composeRule.setContent { ListBody() }
+        (0..9).forEach { focus(it) }
+        focus(6)
+        assertEquals(4.dp, topInBody("6"))
+    }
+
+    // 본문 끝에서는 띠가 사라져 빈 자리가 넓어진다. 두 자리의 답이 어긋나면 스크롤이 끝나지 않는다.
+    @Test
+    fun fieldAboutAsTallAsClearAreaSettles() {
+        var height by mutableStateOf(140)
+        composeRule.setContent {
+            Body(overflowPadding = 0.dp) {
+                Field(0)
+                Box(
+                    Modifier
+                        .testTag("tall")
+                        .fillMaxWidth()
+                        .height(height.dp)
+                        .focusable(),
+                )
+                Spacer(Modifier.height((158 - height).dp))
+                Field(1)
+            }
+        }
+        (140..157).forEach {
+            height = it
+            composeRule.waitForIdle()
+            focus(1)
+            assertEquals("at the end", 2.dp, topInBody("tall"))
+            composeRule.onNodeWithTag("tall").requestFocus()
+            composeRule.waitForIdle()
+            val settled = topInBody("tall")
+            composeRule.mainClock.advanceTimeBy(1_000)
+            assertEquals("height $it", settled, topInBody("tall"))
+            assertEquals("height $it", (200 - 48 - it).coerceIn(2, 4).dp, settled)
+        }
+    }
+
     // 다 들어가는 본문은 스스로 스크롤하지 않지만 안의 가로 줄은 스크롤한다.
     @Test
     fun rowInsideFittingBodyScrollsToFocus() {

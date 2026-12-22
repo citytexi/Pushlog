@@ -11,7 +11,8 @@ import androidx.compose.runtime.snapshots.Snapshot
 
 /**
  * [state]의 스크롤 컨테이너가 포커스를 받은 요소나 커서 줄을 보이게 할 때 아래쪽 흐림 띠([fogHeight]px)를 비운다.
- * 비우고 남은 자리보다 큰 요소는 위쪽을 맞추고, 끝까지 남은 거리보다 멀리 요구하지 않는다.
+ * 비우고 남은 자리보다 큰 요소는 위쪽을 맞춘다. 위쪽에는 포커스 고리가 잘리지 않게 [ringExtent]px를 비우되, 요소가 커서 자리가
+ * 모자라면 남는 만큼만 비운다. 앞뒤로 남은 거리보다 멀리 요구하지 않는다.
  *
  * [state]의 지금 뷰포트로 묻는 물음만 고친다. 나머지는 [outer]의 답 그대로다. 이 확인이 걸러 내는 물음은 이렇다.
  * - 안쪽에 겹친 다른 스크롤 컨테이너. 컴포지션 로컬이라 함께 물려받는다. 크기로만 가려내므로, 물려받은 가로 줄의 너비가
@@ -25,6 +26,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 internal class FogBringIntoViewSpec(
     private val state: ScrollableState,
     val outer: BringIntoViewSpec,
+    private val ringExtent: Float,
     private val fogHeight: () -> Float,
 ) : BringIntoViewSpec {
     // 재는 도중에도 불린다. 관찰하면 스크롤할 때마다 본문을 다시 잰다.
@@ -46,9 +48,12 @@ internal class FogBringIntoViewSpec(
         size: Float,
         viewport: Float,
     ): Float {
-        val clear = if (state.canScrollForward) viewport - fogHeight().coerceAtMost(viewport) else viewport
-        val distance = if (size > clear && size <= viewport) offset else outer.calculateScrollDistance(offset, size, clear)
-        return distance.coerceAtMost(state.remainingScroll())
+        val clearWithFog = viewport - fogHeight().coerceAtMost(viewport)
+        val clear = if (state.canScrollForward) clearWithFog else viewport
+        // 띠가 없는 끝에서도 띠가 있을 때의 자리로 정한다. 끝에서만 더 비우면 띠가 생기고 사라지며 두 자리를 오간다.
+        val top = (clearWithFog - size).coerceIn(0f, ringExtent)
+        val distance = if (size > clear && size <= viewport) offset else outer.calculateScrollDistance(offset - top, size, clear - top)
+        return distance.coerceIn(-state.remainingScrollBack(), state.remainingScroll())
     }
 }
 
@@ -68,3 +73,11 @@ internal fun ScrollableState.viewportHeight(): Int? =
 
 /** 끝까지 남은 거리. 넘겨 요구하면 스크롤이 도중에 취소되고 기다리던 호출도 함께 취소된다. */
 private fun ScrollableState.remainingScroll(): Float = if (this is ScrollState) (maxValue - value).toFloat() else Float.POSITIVE_INFINITY
+
+private fun ScrollableState.remainingScrollBack(): Float =
+    when {
+        !canScrollBackward -> 0f
+        this is ScrollState -> value.toFloat()
+        this is LazyListState && firstVisibleItemIndex == 0 -> firstVisibleItemScrollOffset.toFloat()
+        else -> Float.POSITIVE_INFINITY
+    }

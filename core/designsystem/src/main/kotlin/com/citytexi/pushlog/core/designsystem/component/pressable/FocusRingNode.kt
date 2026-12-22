@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.theme.LocalPushlogColors
 import com.citytexi.pushlog.core.designsystem.theme.LocalPushlogDimension
 import com.citytexi.pushlog.core.designsystem.theme.LocalPushlogMotion
+import com.citytexi.pushlog.core.designsystem.theme.dimension.PushlogDimension
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -33,6 +34,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+
+/** 고리가 표면 밖으로 나가는 거리. 띄운 자리와 선의 두께를 더한 값이다. */
+internal val PushlogDimension.focusRingExtent: Dp
+    get() = x0Half * 2
 
 /**
  * 키보드나 D-pad로 포커스를 받은 동안 [shape] 바깥에 고리를 그린다. 터치로 바뀌면 포커스가 남아 있어도 사라진다.
