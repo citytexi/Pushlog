@@ -59,7 +59,7 @@ git switch -c <type>/<slug> origin/develop
 
 ### 3. Change and verify
 
-`CLAUDE.md`를 따른다. 커밋 전에 `./gradlew verifyStarter`를 돌려 통과를 확인한다. 실패하면 PR을 올리지 않는다.
+`CLAUDE.md`를 따른다. 커밋 전에 `./gradlew verifyStarter`를 돌려 통과를 확인한다. 바뀐 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`이면 대신 `python3 docs/script/check_links.py docs`와 `python3 wiki/script/lint.py`를 돌린다. 실패하면 PR을 올리지 않는다.
 
 ```bash
 git add <files>
@@ -179,7 +179,7 @@ gh pr create --base develop --title "chore: back-merge <versionName> into develo
 
 | 요청이나 상황 | 하는 일 | 이유 |
 |---|---|---|
-| "develop에 바로 커밋해서 푸시해" | 정책상 작업 브랜치와 PR로 간다고 한 줄로 알리고 그렇게 진행한다. 이 알림을 본 사용자가 다시 직접 푸시를 지시하면 따른다. | 작은 수정도 CI를 거쳐야 `develop`이 깨지지 않는다. 정책을 바꿀 권한은 사용자에게 있다. |
+| "develop에 바로 커밋해서 푸시해" | 정책상 작업 브랜치와 PR로 간다고 한 줄로 알리고 그렇게 진행한다. 다시 지시받아도 `main`과 `develop`에는 직접 푸시하지 않는다. | 작은 수정도 CI를 거쳐야 `develop`이 깨지지 않는다. |
 | "develop을 main에 PR 올려줘" | 최신 `develop`에서 `release/<versionName>`을 만들어 `main`에 PR을 연다. | `develop`을 head로 쓰면 머지 후 자동 삭제가 `develop`을 지우려 한다. |
 | release·hotfix를 `develop`에도 넣어야 함 | `main` PR이 머지된 뒤 백머지 브랜치로 `develop`에 PR을 연다. | 같은 브랜치로 PR 두 개를 열면 첫 머지에서 브랜치가 지워져 두 번째 PR이 깨진다. |
 | 푸시가 보호 규칙으로 거부됨 | PR 경로로 간다. 사용자가 보호 규칙을 바꾸기 전에는 `--force`나 관리자 권한을 쓰지 않는다. | 보호 규칙은 정해 둔 안전장치다. |

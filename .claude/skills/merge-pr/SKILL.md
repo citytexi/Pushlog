@@ -91,7 +91,7 @@ gh issue view <상위 이슈> -R citytexi/Pushlog --json subIssues,blocking \
   --jq '(.subIssues.nodes[] | "\(.number) \(.state) \(.title)"), "blocking: \([.blocking.nodes[].number])"'
 ```
 
-링크가 없는 기존 이슈(예: #48~#50)는 본문 `참고 사항`의 `상위: #<N>`, `선행: #<N>` 줄을 대신 본다.
+링크 없이 본문에만 관계를 적은 기존 이슈(예: #38의 `선행: #21`)는 본문 `참고 사항`의 `상위: #<N>`, `선행: #<N>` 줄을 대신 본다.
 
 ```bash
 gh issue view <닫힌 이슈> -R citytexi/Pushlog --json body --jq .body | grep -E '상위|선행'
