@@ -8,7 +8,7 @@ verified: 2026-12-22
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
 tags: [architecture, design-system]
 ---
 
@@ -50,7 +50,7 @@ tags: [architecture, design-system]
 - 시트 겉면에는 포인터 입력을 받는 노드가 늘 하나는 있어야 한다. 없으면 빈 곳을 누른 탭이 뒤의 scrim으로 새어 시트가 닫힌다. 지금은 `dismissOnDrag`와 상관없이 붙어 있는 터치 관찰과 끌기 modifier가 이 일을 함께 한다. 둘 다 떼거나 조건부로 붙이려면 탭을 막을 것을 따로 둔다.
 - 손잡이의 터치 영역 44dp는 시트 위로 14dp 나간다. SEED 정의대로 막대를 터치 영역 가운데에 두면 그렇게 된다. 나간 부분을 눌러도 바깥 탭이 되지 않고, 거기서도 끌 수 있게 손잡이에 끌기를 따로 단다. 끌기가 시작되면 누름이 취소되어 눌림 색이 돌아온다.
 - 헤더와 푸터는 고정이고 본문만 줄어든다. 가로로 든 폰에 키보드까지 올라오면 헤더와 푸터만으로 자리가 다 찰 수 있다. 이때는 본문 48dp를 지키고 푸터를 줄이지 않은 채 키보드 뒤로 내려보낸다. 입력 중인 글자가 보이는 것이 먼저이고, 푸터는 키보드를 내리면 다시 보인다. 키보드가 없을 때는 내려보내지 않고 본문을 48dp보다 작게도 줄인다. 치울 키보드가 없어 푸터를 다시 볼 방법이 없기 때문이다. 키보드가 있어도 푸터는 내비게이션 바 위까지만 내려가고, 그래도 모자라면 본문이 48dp보다 작아진다. 소프트 키보드가 떠 있는 동안만 가려지므로 포커스 순서는 바꾸지 않는다.
-- 본문 아래의 흐림 띠(`scrollFog`)는 SEED처럼 내용을 마스크로 지우지 않고 바탕색 그라데이션을 덧그린다. 마스크는 본문을 따로 그려 둘 버퍼가 필요하다. 덧그리기는 바탕이 한 색일 때만 같은 모습이므로, 그림이나 그라데이션 바탕 위에서는 쓰지 않는다.
+- 본문 아래의 흐림 띠(`scrollFog`)는 SEED처럼 내용을 마스크로 지우지 않고 바탕색 그라데이션을 덧그린다. 마스크는 본문을 따로 그려 둘 버퍼가 필요하다. 덧그리기는 바탕이 한 색일 때만 같은 모습이므로, 그림이나 그라데이션 바탕 위에서는 쓰지 않는다. 낮은 본문에서는 띠도 낮아진다([popover 배치](#popover-배치)).
 
 ## 앵커 레이어
 
@@ -81,6 +81,7 @@ tags: [architecture, design-system]
 - 키보드가 올라와 있으면 시트와 같은 이유([시트의 배치](#시트의-배치))로 헤더와 본문이 푸터보다 먼저이고, 넘친 푸터는 잘린다. 키보드가 없을 때는 푸터를 남긴다. 내려서 다시 볼 키보드가 없다.
 - 닫기 버튼의 터치 영역은 위에서 12dp부터 64dp까지다. 제목이 있으면 헤더와 본문이 나눠 쓰는 높이가 약 112dp보다 낮을 때 본문 윗부분을 덮는다. 제목이 없으면 본문이 49dp에서 시작하므로 높이와 상관없이 끝 쪽에서 본문 위 15dp를 덮는다.
 - 본문이 넘칠 때만 끝에 더하는 여백(`OverlayBody`의 `overflowPadding`)은 넘침 판정과 여백 추가를 같은 노드에서 한다. 상태로 옮기면 판정이 옛 값을 읽어 경계 높이에서 여백이 깜빡일 수 있다. 비교하는 높이에는 여백을 넣지 않는다. 넣으면 다 들어가는 내용도 넘친 것이 된다.
+- 흐림 띠와 넘침 여백은 보이는 높이의 4분의 1을 넘지 않는다(`cappedFogHeight`). popover 본문의 토큰 값 48dp를 48dp까지 줄어든 본문에 그대로 쓰면 띠가 본문을 통째로 덮어 입력한 글자가 흐려지고, 끝까지 스크롤하면 빈 여백만 보인다. 그러면 본문 48dp를 지키는 의미가 없다. 띠와 여백은 같은 함수로 계산해 서로 어긋나지 않게 한다. popover 본문은 192dp부터, 띠가 20dp인 popover 헤더와 시트 본문은 80dp부터 토큰 값 그대로다. SEED에는 없는 규칙이다.
 
 ## SEED와 다르게 한 것
 

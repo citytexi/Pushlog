@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * 오버레이 본문. 아래로 더 스크롤할 수 있을 때 [fogColor] 띠가 아래쪽 [fogHeight]에 보인다.
@@ -23,7 +24,7 @@ import androidx.compose.ui.unit.dp
  * [scrollableState]가 null이면 스스로 세로 스크롤한다. 넘기면 스크롤은 [content] 안의 스크롤 컨테이너 몫이고
  * 띠와 구분선만 그 상태를 따른다. [padding]은 두 경우 모두 내용 둘레에 준다.
  *
- * [overflowPadding]은 스스로 스크롤하고 내용이 넘칠 때만 내용 끝에 더한다.
+ * [overflowPadding]은 스스로 스크롤하고 내용이 넘칠 때만 내용 끝에 더한다. 낮은 본문에서는 띠와 함께 [cappedFogHeight]로 줄어든다.
  * [dividerColor]를 주면 본문이 맨 위가 아닐 때 위쪽에 구분선이 보인다.
  */
 @Composable
@@ -70,7 +71,14 @@ private fun Modifier.verticalScrollWithOverflowPadding(
         }.verticalScroll(state)
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            val extra = if (placeable.height > viewport.maxHeight) overflowPadding.roundToPx() else 0
+            val extra =
+                if (placeable.height >
+                    viewport.maxHeight
+                ) {
+                    cappedFogHeight(overflowPadding, viewport.maxHeight.toFloat()).roundToInt()
+                } else {
+                    0
+                }
             layout(placeable.width, placeable.height + extra) { placeable.place(0, 0) }
         }
 }

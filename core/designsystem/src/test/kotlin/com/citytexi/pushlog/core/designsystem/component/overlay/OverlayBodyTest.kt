@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -191,6 +192,65 @@ class OverlayBodyTest {
         assertColor(DIVIDER, topPixel())
     }
 
+    @Test
+    fun shortBodyKeepsContentReadable() {
+        showColoredBody(viewport = 48, contentHeight = 52)
+        assertColor(CONTENT, composeRule.bodyImage(BODY).fromBottom(26, 48))
+
+        scrollToEnd()
+        val image = composeRule.bodyImage(BODY)
+        listOf(47, 26, 13).forEach { assertColor(CONTENT, image.fromBottom(it, 48)) }
+    }
+
+    @Test
+    fun fogAndOverflowPaddingShareViewportLimit() {
+        var viewport by mutableStateOf(48)
+        composeRule.setContent { ColoredBody(viewport, contentHeight = 1000) }
+        // 192dp가 48dp의 네 배다. 그 위로는 토큰 값 그대로다.
+        for ((height, expected) in listOf(48 to 12, 120 to 30, 188 to 47, 192 to 48, 400 to 48)) {
+            viewport = height
+            composeRule.waitForIdle()
+            val image = composeRule.bodyImage(BODY)
+            assertColor(CONTENT, image.fromBottom(expected + 1, height))
+            assertTrue("band at $height", image.fromBottom(expected / 2, height).blue > 0.3f)
+            assertEquals("padding at $height", with(composeRule.density) { (1000 - height + expected).dp.toPx() }, maxScroll())
+        }
+    }
+
+    @Test
+    fun shortBodyAtBoundaryDoesNotScroll() {
+        showColoredBody(viewport = 48, contentHeight = 48)
+        assertEquals(0f, maxScroll())
+        assertColor(CONTENT, composeRule.bodyImage(BODY).fromBottom(1, 48))
+    }
+
+    private fun showColoredBody(
+        viewport: Int,
+        contentHeight: Int,
+    ) = composeRule.setContent { ColoredBody(viewport, contentHeight) }
+
+    @Composable
+    private fun ColoredBody(
+        viewport: Int,
+        contentHeight: Int,
+    ) {
+        OverlayBody(
+            padding = PaddingValues(0.dp),
+            scrollableState = null,
+            fogHeight = 48.dp,
+            fogColor = FOG,
+            modifier = Modifier.testTag(BODY).width(BODY_SIZE.dp).heightIn(max = viewport.dp),
+            overflowPadding = 48.dp,
+        ) {
+            Box(Modifier.fillMaxWidth().height(contentHeight.dp).background(CONTENT))
+        }
+    }
+
+    private fun scrollToEnd() {
+        composeRule.onNodeWithTag(BODY).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, maxScroll()) }
+        composeRule.waitForIdle()
+    }
+
     @Composable
     private fun Body(
         padding: PaddingValues,
@@ -238,7 +298,9 @@ class OverlayBodyTest {
         const val ITEMS = 30
         const val SWIPES = 6
         const val PADDING = 16
-        const val OVERFLOW_PADDING = 48
+
+        // 본문 높이의 4분의 1보다 작아 줄어들지 않는다.
+        const val OVERFLOW_PADDING = 24
         const val SETTLE_MILLIS = 200L
         val CONTENT = Color.Red
         val FOG = Color.Blue
