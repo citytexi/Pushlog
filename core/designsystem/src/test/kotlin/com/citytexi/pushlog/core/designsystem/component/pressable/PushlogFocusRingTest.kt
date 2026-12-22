@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
@@ -32,9 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.citytexi.pushlog.core.designsystem.component.bottomsheet.BottomSheetCloseButton
 import com.citytexi.pushlog.core.designsystem.component.checkbox.PushlogCheckbox
+import com.citytexi.pushlog.core.designsystem.component.inputbutton.PushlogInputButton
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
 import com.citytexi.pushlog.core.designsystem.component.overlay.bodyImage
 import com.citytexi.pushlog.core.designsystem.component.quantitypicker.PushlogQuantityPicker
+import com.citytexi.pushlog.core.designsystem.component.searchinput.PushlogSearchInput
 import com.citytexi.pushlog.core.designsystem.component.selectbox.PushlogSelectBox
 import com.citytexi.pushlog.core.designsystem.component.selectbox.PushlogSelectBoxType
 import com.citytexi.pushlog.core.designsystem.component.switches.PushlogSwitch
@@ -171,6 +175,24 @@ class PushlogFocusRingTest {
         composeRule.onNode(hasClickAction()).requestFocus()
         // 보이는 원은 28dp, 판정 영역은 44dp다.
         assertEquals(20 - 4..47 + 4, ringBounds().first)
+    }
+
+    // 지우기 아이콘은 20dp, 판정 영역은 44dp다. 입력 칸도 44dp 높이에서 자르므로 판정 영역을 따르면 위아래가 잘린다.
+    @Test
+    fun searchClearButtonRingSurroundsIcon() {
+        show { PushlogSearchInput(rememberTextFieldState("커피"), {}, Modifier.width(200.dp)) }
+        composeRule.onNodeWithContentDescription("지우기").requestFocus()
+        val (x, y) = ringBounds()
+        assertEquals(28 to 28, x.count() to y.count())
+        assertEquals("centred in the 44dp row", 20 + 8, y.first)
+    }
+
+    @Test
+    fun inputButtonClearRingSurroundsIcon() {
+        show { PushlogInputButton("커피", {}, Modifier.width(200.dp), onClear = {}, contentDescription = "음료") }
+        composeRule.onNodeWithContentDescription("지우기").requestFocus()
+        val (x, y) = ringBounds()
+        assertEquals(30 to 30, x.count() to y.count())
     }
 
     private fun showSurface(cornerRadius: Int = 0) =

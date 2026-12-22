@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
-/** 투명 표면에 지우기 아이콘을 그린다. 눌리면 자기만 줄어든다(SEED clearButton scaleScope: self). */
+/** 투명 표면에 지우기 아이콘을 그린다. 눌리면 자기만 줄어든다(SEED clearButton scaleScope: self). [touchPadding]은 아이콘 둘레로 넓힌 판정 영역이다. */
 @Composable
 internal fun ClearButton(
     onClick: () -> Unit,
@@ -32,6 +32,7 @@ internal fun ClearButton(
         enabled = true,
         onClick = onClick,
         modifier = modifier.semantics { this.contentDescription = contentDescription },
+        focusRingInset = touchPadding,
     ) {
         Box(Modifier.padding(touchPadding)) {
             Canvas(Modifier.size(iconSize)) { drawXmarkCircleIcon(color) }
