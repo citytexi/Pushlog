@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.R
 
 /**
@@ -26,6 +28,7 @@ import com.citytexi.pushlog.core.designsystem.R
  * 우선순위는 `enabled = false` > [readOnly] > [loading]이다. 비활성이면 [readOnly]를 무시하고, 읽기 전용이면 [loading]을 무시한다.
  * [scaleScope]는 눌렸을 때 표면 전체가 줄지, 표면은 두고 [content]만 줄지 정한다.
  * [pressedBorder]는 활성 상태에서 눌린 동안만 [border] 위에 그려진다.
+ * 키보드로 포커스를 받은 동안 [shape] 바깥에 고리를 그린다. 보이는 버튼이 표면보다 사방으로 작으면 그 차이를 [focusRingInset]으로 준다.
  * 크기와 접근성 이름은 [modifier]로 넘긴다. 로딩 중 진행 원은 [content]가 그린다.
  */
 @Composable
@@ -44,6 +47,7 @@ internal fun PushlogPressableSurface(
     border: BorderStroke? = null,
     pressedBorder: BorderStroke? = null,
     shadow: Modifier = Modifier,
+    focusRingInset: Dp = 0.dp,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
@@ -56,6 +60,8 @@ internal fun PushlogPressableSurface(
     val activeLoading = loading && !readOnlyActive
     // 읽기 전용은 밖에서 들어온 Press에도 눌림 테두리·내용 축소를 보이지 않는다.
     val showsPress = enabled && !readOnlyActive
+    // 그림자처럼 clip 바깥에 그리고 표면과 함께 줄어든다.
+    val outside = shadow.pushlogFocusRing(source, shape, focusRingInset)
     val surface =
         when {
             readOnlyActive ->
@@ -64,7 +70,7 @@ internal fun PushlogPressableSurface(
                     color,
                     pressedColor,
                     shape,
-                    shadow = shadow,
+                    shadow = outside,
                     scaleSelf = scaleSelf,
                 )
             selected == null ->
@@ -76,10 +82,10 @@ internal fun PushlogPressableSurface(
                     enabled,
                     loading,
                     onClick,
-                    shadow = shadow,
+                    shadow = outside,
                     scaleSelf = scaleSelf,
                 )
-            else -> selectionPressable(source, selected, selectionMode, color, pressedColor, shape, enabled, onClick, shadow, scaleSelf)
+            else -> selectionPressable(source, selected, selectionMode, color, pressedColor, shape, enabled, onClick, outside, scaleSelf)
         }
     val surfaceModifier =
         modifier

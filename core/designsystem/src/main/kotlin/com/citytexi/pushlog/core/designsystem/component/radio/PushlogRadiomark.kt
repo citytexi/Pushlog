@@ -28,7 +28,8 @@ private val StrokeWidth = 1.dp
  *
  * 단독으로 쓰면 호출하는 쪽이 줄에 `Modifier.selectable`을 `indication = null`로 붙이고
  * 같은 [interactionSource]를 넘긴다. 그러면 줄을 누를 때 마크만 눌림 색으로 바뀌고 줄어든다.
- * 감싸는 쪽이 이미 눌림 피드백을 주면 [scaleOnPress]를 false로 둔다.
+ * 줄이 키보드로 포커스를 받으면 마크에 고리가 보인다.
+ * 감싸는 쪽이 이미 눌림 피드백을 주면 [scaleOnPress]를 false로 둔다. 이때는 포커스 고리도 감싸는 쪽이 그린다.
  */
 @Composable
 fun PushlogRadiomark(
@@ -55,6 +56,7 @@ fun PushlogRadiomark(
                     shape = shape,
                     enabled = enabled,
                     scale = scaleOnPress,
+                    focusRing = scaleOnPress,
                 ).then(if (strokeColor != null) Modifier.border(StrokeWidth, strokeColor, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
