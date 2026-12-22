@@ -3,8 +3,11 @@ package com.citytexi.pushlog.core.designsystem.component.overlay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -67,6 +70,7 @@ internal fun AnchorLayer(
         hostContent = { AnchorProbe(anchorState) },
     ) { state ->
         val safeArea = WindowInsets.safeDrawing
+        val safeAreaWithoutKeyboard = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         Box(
             Modifier
                 // 아래 배치와 한 노드에 두면 안 된다. 앵커를 몰라 내용을 놓지 않은 노드에는 위치가 오지 않아 끝내 놓이지 못한다.
@@ -86,7 +90,8 @@ internal fun AnchorLayer(
                     .layout { measurable, constraints ->
                         val window = IntSize(constraints.maxWidth, constraints.maxHeight)
                         val boundary = safeBoundary(window, safeArea, overflowPadding)
-                        val anchor = anchorState.anchor
+                        val bottomWithoutKeyboard = safeBoundary(window, safeAreaWithoutKeyboard, overflowPadding).bottom
+                        val anchor = anchorState.anchor?.let { anchorAboveKeyboard(it, boundary, bottomWithoutKeyboard) }
                         val gutterPx = gutter.roundToPx()
                         val limits =
                             AnchorSizeLimits(

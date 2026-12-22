@@ -150,6 +150,20 @@ class AnchorMathTest {
     }
 
     @Test
+    fun anchorHiddenByKeyboardIsLifted() {
+        assertEquals(IntRect(450, 444, 550, 484), aboveKeyboard(IntRect(450, 600, 550, 640)))
+        assertEquals("above the keyboard", IntRect(450, 300, 550, 340), aboveKeyboard(IntRect(450, 300, 550, 340)))
+        // 키보드가 없어도 창 밖인 앵커는 키보드 높이만큼만 올라가 여전히 경계 밖이다.
+        assertEquals("outside the window", IntRect(450, 600, 550, 640), aboveKeyboard(IntRect(450, 900, 550, 940)))
+    }
+
+    @Test
+    fun anchorIsNotLiftedWithoutKeyboard() {
+        val anchor = IntRect(450, 600, 550, 640)
+        assertEquals(anchor, aboveKeyboard(anchor, boundaryBottomWithoutKeyboard = 484))
+    }
+
+    @Test
     fun originFacesAnchor() {
         assertEquals(TransformOrigin(0.5f, 0f), position(PushlogPlacement.BOTTOM).origin)
         assertEquals(TransformOrigin(0f, 1f), position(PushlogPlacement.TOP_START).origin)
@@ -253,4 +267,9 @@ class AnchorMathTest {
         anchor: IntRect = this.anchor,
         boundary: IntRect = this.boundary,
     ) = anchorConstraints(anchor, boundary, placement, gutter = 10, limits = limits)
+
+    private fun aboveKeyboard(
+        anchor: IntRect,
+        boundaryBottomWithoutKeyboard: Int = 784,
+    ): IntRect = anchorAboveKeyboard(anchor, IntRect(0, 0, 1000, 484), boundaryBottomWithoutKeyboard)
 }

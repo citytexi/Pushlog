@@ -12,6 +12,17 @@ private const val ALIGN_START = 0f
 private const val ALIGN_CENTER = 0.5f
 private const val ALIGN_END = 1f
 
+/** 키보드에 가린 만큼 앵커를 올린다. 키보드가 없어도 창 밖인 만큼은 올리지 않아 앵커를 계속 따라간다. */
+internal fun anchorAboveKeyboard(
+    anchor: IntRect,
+    boundary: IntRect,
+    boundaryBottomWithoutKeyboard: Int,
+): IntRect {
+    val keyboardHeight = (boundaryBottomWithoutKeyboard - boundary.bottom).coerceAtLeast(0)
+    val lift = (anchor.bottom - boundary.bottom).coerceIn(0, keyboardHeight)
+    return anchor.translate(0, -lift)
+}
+
 /** [boundary]는 안전 영역과 여백을 뺀 자리. 내용을 재는 제약을 돌려준다. */
 internal fun anchorConstraints(
     anchor: IntRect,

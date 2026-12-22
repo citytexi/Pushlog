@@ -166,6 +166,17 @@ class AnchorLayerTest {
     }
 
     @Test
+    fun keyboardOverAnchorMovesContentAboveIt() {
+        anchor = IntRect(IntOffset(180, 600), IntSize(40, 40))
+        openLayer()
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48, ime = 300)
+        assertTrue("${pane()}", pane().bottom <= (800 - 300 - 16).dp && pane().top >= (24 + 16).dp)
+        assertEquals("keeps its height", 200.dp, pane().height)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 48)
+        assertEquals("returns to the anchor when the keyboard hides", anchor.top.dp - GUTTER, pane().bottom)
+    }
+
+    @Test
     fun contentDoesNotPadSafeAreaAgain() {
         setLayer(paneModifier = Modifier.safeDrawingPadding()) { Box(Modifier.size(100.dp).testTag(CHILD)) }
         open()
