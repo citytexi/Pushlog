@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -72,6 +74,27 @@ class PushlogPopoverTest {
         composeRule.waitForIdle()
         assertEquals(listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
         composeRule.onNodeWithTag(POPOVER).assertExists()
+    }
+
+    @Test
+    fun accessibilityDismissSendsCloseButton() {
+        setPopover()
+        composeRule.onNodeWithTag(POPOVER).performSemanticsAction(SemanticsActions.Dismiss)
+        composeRule.waitForIdle()
+        assertEquals(listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
+    }
+
+    @Test
+    fun closeRequestsInOneFrameAreSentOnce() {
+        setPopover()
+        val close = composeRule.onNodeWithContentDescription(CLOSE).fetchSemanticsNode().config[SemanticsActions.OnClick]
+        composeRule.runOnUiThread { repeat(2) { close.action?.invoke() } }
+        composeRule.waitForIdle()
+        assertEquals(listOf(PushlogDismissReason.CLOSE_BUTTON), reasons)
+        // 거부한 답이 조합된 뒤의 요청은 다시 나간다.
+        composeRule.runOnUiThread { close.action?.invoke() }
+        composeRule.waitForIdle()
+        assertEquals(List(2) { PushlogDismissReason.CLOSE_BUTTON }, reasons)
     }
 
     @Test

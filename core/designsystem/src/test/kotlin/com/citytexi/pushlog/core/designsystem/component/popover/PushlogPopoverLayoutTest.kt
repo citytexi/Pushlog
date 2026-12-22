@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -76,6 +77,7 @@ class PushlogPopoverLayoutTest {
     private var footerHeight by mutableStateOf(FOOTER_HEIGHT)
     private var fontScale by mutableStateOf(1f)
     private var anchorTop by mutableStateOf(20)
+    private var bodyCompositions = 0
     private var bodyModifier by mutableStateOf(Modifier.fillMaxWidth().height(100.dp))
 
     @Test
@@ -267,7 +269,7 @@ class PushlogPopoverLayoutTest {
     // 헤더 아래 여백이 16dp라, 14dp를 남기고 스크롤하면 설명의 마지막 줄이 띠 안에 들어온다.
     @Test
     @Config(qualifiers = "w800dp-h360dp-mdpi")
-    fun headerFogShowsOnlyWhileHeaderCanScroll() {
+    fun headerFogFadesTextWhileHeaderCanScroll() {
         showSqueezedHeader()
         scrollHeaderBy(headerScrollRange() - 14f)
         val faded = darkestInLastLine()
@@ -301,6 +303,74 @@ class PushlogPopoverLayoutTest {
         assertEquals(20.dp, visibleBounds(BODY).height)
         assertEquals("header keeps its natural height", 67.dp, bounds(BODY).top - popover().top)
         assertEquals(0f, headerScrollRange())
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun keyboardInShortWindowKeepsBodyBeforeFooter() {
+        footerHeight = 40
+        showInShortWindow()
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, ime = 200)
+        assertEquals("body", 48.dp, visibleBounds(BODY).height)
+        assertTrue("${popover()}", popover().top >= (24 + 16).dp && popover().bottom <= (360 - 200 - 16).dp)
+        assertTrue("${visibleBounds(BODY)}", visibleBounds(BODY).bottom <= popover().bottom)
+        assertEquals("footer keeps its height", footerHeight.dp, bounds(FOOTER).height)
+        assertEquals("footer follows the body", bounds(BODY).bottom + 16.dp, bounds(FOOTER).top)
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
+        assertEquals("footer returns", footerHeight.dp, visibleBounds(FOOTER).height)
+        assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
+    }
+
+    // 겉면 180dp에서 푸터가 160dp를 먼저 받아 본문에는 20dp만 남는다.
+    @Test
+    @Config(qualifiers = "w640dp-h212dp-mdpi")
+    fun footerKeepsItsPlaceWithoutKeyboard() {
+        footerHeight = 120
+        showInShortWindow(anchorTop = 80)
+        assertEquals(180.dp, popover().height)
+        assertEquals(120.dp, visibleBounds(FOOTER).height)
+        assertEquals(popover().bottom - 24.dp, bounds(FOOTER).bottom)
+        assertEquals(20.dp, visibleBounds(BODY).height)
+    }
+
+    @Test
+    fun keyboardDoesNotChangeLayoutThatFits() {
+        showFooter = true
+        show()
+        val before = listOf(BODY, FOOTER).map { bounds(it).top - popover().top } + popover().height
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0, ime = 200)
+        assertEquals(before, listOf(BODY, FOOTER).map { bounds(it).top - popover().top } + popover().height)
+        assertEquals(0f, headerScrollRange())
+    }
+
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun keyboardDoesNotRecompose() {
+        showInShortWindow()
+        composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
+        val tracer = CountingTracer()
+        Composer.setTracer(tracer)
+        try {
+            // 대조군: 제목과 본문을 바꾸면 둘 다 센다. 0이면 아래 단언이 의미 없이 통과한다.
+            bodyCompositions = 0
+            title = LONG_TITLE
+            bodyModifier = Modifier.fillMaxWidth().height(50.dp)
+            composeRule.waitForIdle()
+            assertTrue("tracer counted ${tracer.compositions}", tracer.compositions > 0)
+            assertTrue("content counted $bodyCompositions", bodyCompositions > 0)
+            tracer.compositions = 0
+            bodyCompositions = 0
+            listOf(120, 160, 200).forEach { ime ->
+                composeRule.dispatchInsets(statusBar = 24, navigationBar = 0, ime = ime)
+                assertEquals("ime $ime reached the popover", (360 - ime - 16).dp, popover().bottom)
+            }
+            composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
+        } finally {
+            Composer.setTracer(null)
+        }
+        assertEquals("designsystem compositions", 0, tracer.compositions)
+        assertEquals("content compositions", 0, bodyCompositions)
     }
 
     @Test
@@ -361,7 +431,10 @@ class PushlogPopoverLayoutTest {
                             contentDescription = "이름",
                             showCloseButton = showCloseButton,
                             footer = if (showFooter) ({ Box(Modifier.fillMaxWidth().height(footerHeight.dp).testTag(FOOTER)) }) else null,
-                        ) { Box(bodyModifier.testTag(BODY)) }
+                        ) {
+                            SideEffect { bodyCompositions++ }
+                            Box(bodyModifier.testTag(BODY))
+                        }
                     }
                 }
             }
@@ -389,6 +462,14 @@ class PushlogPopoverLayoutTest {
         title = LONG_TITLE
         description = LONG_DESCRIPTION
         bodyModifier = Modifier.fillMaxWidth().height(2000.dp)
+        showFooter = true
+        show()
+    }
+
+    /** 푸터와 48dp 본문을 화면 가운데 앵커에서 연다. */
+    private fun showInShortWindow(anchorTop: Int = 160) {
+        this.anchorTop = anchorTop
+        bodyModifier = Modifier.fillMaxWidth().height(48.dp)
         showFooter = true
         show()
     }
