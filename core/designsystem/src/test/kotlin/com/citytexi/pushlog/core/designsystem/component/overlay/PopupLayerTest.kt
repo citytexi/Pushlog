@@ -3,9 +3,12 @@ package com.citytexi.pushlog.core.designsystem.component.overlay
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.InternalComposeTracingApi
@@ -24,6 +27,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -192,6 +196,28 @@ class PopupLayerTest {
         assertNull(state.anchor)
         resizeHostWindow()
         assertNull("the resize listener is removed", state.hostSize)
+    }
+
+    /**
+     * 키보드가 창을 통째로 밀면(adjustPan) `onGloballyPositioned`는 오지 않고, `Popup`이 매 프레임 자리를 살피다가 `calculatePosition`을 부른다.
+     * 테스트 규칙이 그 반복을 멈추므로 직접 부른다.
+     */
+    @Test
+    fun repositionReadsAnchorAgainAfterWindowPans() {
+        val state = PopupLayerState()
+        composeRule.setContent { Box(Modifier.offset(180.dp, 380.dp).size(40.dp)) { HostProbe(state) } }
+        composeRule.waitForIdle()
+        assertEquals("before the pan", IntRect(180, 380, 220, 420), state.anchor)
+        composeRule.runOnUiThread {
+            composeRule.activity
+                .findViewById<View>(android.R.id.content)
+                .translationY = -200f
+        }
+        composeRule.waitForIdle()
+        assertEquals("no callback for the pan", IntRect(180, 380, 220, 420), state.anchor)
+        val offset = composeRule.runOnUiThread { popupGeometry(state).reposition(IntSize(100, 68)) }
+        assertEquals(IntOffset(150, 108), offset)
+        assertEquals("flip and arrow read this", IntRect(180, 180, 220, 220), state.anchor)
     }
 
     @Test

@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogInputBlocker
@@ -202,9 +201,7 @@ internal fun HostProbe(state: PopupLayerState) {
     }
     Layout(
         Modifier.onGloballyPositioned { probe ->
-            probe.parentLayoutCoordinates?.let { anchor ->
-                state.onAnchorPositioned(anchor, anchor.enclosingBounds { localToWindow(it) }.roundToIntRect())
-            }
+            probe.parentLayoutCoordinates?.let(state::onAnchorPositioned)
         },
     ) { _, _ -> layout(0, 0) {} }
 }

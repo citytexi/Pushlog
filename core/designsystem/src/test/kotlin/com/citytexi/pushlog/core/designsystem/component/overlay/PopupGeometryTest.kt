@@ -1,32 +1,16 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PopupGeometryTest {
     private val state = PopupLayerState()
-    private val geometry =
-        PopupGeometry(
-            state = state,
-            density = Density(1f),
-            layoutDirection = LayoutDirection.Ltr,
-            safeArea = WindowInsets(0, 0, 0, 0),
-            safeAreaWithoutKeyboard = WindowInsets(0, 0, 0, 0),
-            placement = PushlogPlacement.TOP,
-            arrow = ArrowMetrics(width = 12.dp, height = 8.dp, cornerPadding = 14.dp, gutter = 4.dp),
-            overflowPadding = 16.dp,
-            maxWidth = 280.dp,
-            minWidthWhenCramped = 140.dp,
-        )
+    private val geometry = popupGeometry(state)
 
     @Test
     fun unknownAnchorOrWindowStaysAtOrigin() {
@@ -53,7 +37,7 @@ class PopupGeometryTest {
         assertNull(phase, geometry.bodyConstraints(Constraints()))
     }
 
-    private fun offset(content: IntSize): IntOffset = geometry.calculatePosition(ANCHOR, WINDOW, LayoutDirection.Ltr, content)
+    private fun offset(content: IntSize): IntOffset = geometry.reposition(content)
 
     private companion object {
         val ANCHOR = IntRect(180, 380, 220, 420)

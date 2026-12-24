@@ -12,6 +12,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.roundToIntRect
 
 /** 앵커와 부른 창의 자리, 그것으로 구한 배치. 앵커가 움직이는 동안 바뀌므로 배치·그리기에서만 읽는다. */
 @Stable
@@ -37,12 +38,15 @@ internal class PopupLayerState {
             return TransformOrigin(position.tip.x.toFloat() / width, position.tip.y.toFloat() / height)
         }
 
-    fun onAnchorPositioned(
-        coordinates: LayoutCoordinates,
-        inWindow: IntRect,
-    ) {
+    fun onAnchorPositioned(coordinates: LayoutCoordinates) {
         anchorCoordinates = coordinates
-        anchor = inWindow
+        remeasureAnchor()
+    }
+
+    /** 키보드가 창을 통째로 밀면(adjustPan) 앵커의 자리가 바뀌어도 `onGloballyPositioned`가 오지 않는다. */
+    fun remeasureAnchor() {
+        val coordinates = anchorCoordinates?.takeIf { it.isAttached } ?: return
+        anchor = coordinates.enclosingBounds { localToWindow(it) }.roundToIntRect()
     }
 
     fun onHostResized(size: IntSize) {

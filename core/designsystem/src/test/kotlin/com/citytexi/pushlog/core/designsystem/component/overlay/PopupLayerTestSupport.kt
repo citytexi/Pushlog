@@ -7,6 +7,7 @@ import android.view.inspector.WindowInspector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -24,10 +25,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.isPopupLayout
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
@@ -128,6 +131,25 @@ internal class PopupLayerHost {
         val PageButton = IntRect(left = 0, top = 300, right = 400, bottom = 376)
     }
 }
+
+/** inset이 없는 화면에서 `TOP`에 놓는 [PopupGeometry]. */
+internal fun popupGeometry(state: PopupLayerState) =
+    PopupGeometry(
+        state = state,
+        density = Density(1f),
+        layoutDirection = LayoutDirection.Ltr,
+        safeArea = WindowInsets(0, 0, 0, 0),
+        safeAreaWithoutKeyboard = WindowInsets(0, 0, 0, 0),
+        placement = PushlogPlacement.TOP,
+        arrow = TestArrow,
+        overflowPadding = 16.dp,
+        maxWidth = 280.dp,
+        minWidthWhenCramped = 140.dp,
+    )
+
+/** `Popup`이 자리를 다시 물을 때처럼 부른다. `Popup`이 주는 앵커와 창 크기는 [PopupGeometry]가 쓰지 않는다. */
+internal fun PopupGeometry.reposition(content: IntSize): IntOffset =
+    calculatePosition(IntRect.Zero, IntSize.Zero, LayoutDirection.Ltr, content)
 
 /** 떠 있는 `Popup`의 뿌리 뷰. 없으면 null. */
 internal fun ComposeTestRule.popupRoot(): View? =

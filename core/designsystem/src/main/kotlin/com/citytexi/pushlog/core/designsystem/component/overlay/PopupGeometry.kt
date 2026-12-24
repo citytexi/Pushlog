@@ -63,6 +63,8 @@ internal data class PopupGeometry(
     ): IntOffset {
         // 내용을 아직 재지 못해 크기가 0이어도 불린다.
         if (popupContentSize == IntSize.Zero) return IntOffset.Zero
+        // `Popup`은 창이 밀린 것을 매 프레임 살펴 여기로 알린다. 내용의 배치도 같은 앵커를 읽어야 뒤집기와 화살표가 맞는다.
+        state.remeasureAnchor()
         val strip = arrow.toSpec(density).height
         val body =
             if (placement.isVertical) {
