@@ -16,7 +16,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlin.math.abs
 
-// 키보드가 있는 동안의 자리. 다 펼친 자리 하나뿐인 것처럼 움직인다.
 private val TopOnly = listOf(0f)
 
 /**
@@ -39,6 +38,10 @@ internal class SheetDragState(
     private var visibleHeight by mutableFloatStateOf(0f)
     private var snaps by mutableStateOf(SheetSnaps(TopOnly))
     private var isKeyboardVisible by mutableStateOf(false)
+    private var position by mutableFloatStateOf(0f)
+
+    // 키보드가 나타난 뒤 시트가 가장 높이 올라간 오프셋. 0에서 닫는 거리를 재면 아직 올라가던 시트를 잡았다 놓기만 해도 닫힌다.
+    private var raisedOffset = 0f
 
     private val settling = SheetSettling(scope)
 
@@ -46,14 +49,25 @@ internal class SheetDragState(
 
     // 복원한 번호는 처음 재기 전까지 목록의 범위 밖일 수 있다.
     private val currentIndex: Int get() = current.intValue.coerceIn(snaps.offsets.indices)
-    private val activeOffsets: List<Float> get() = if (isKeyboardVisible) TopOnly else snaps.offsets
+
+    // 놓을 때 고를 자리. 키보드가 있으면 자리는 하나이고, 그 오프셋은 닫는 거리를 재는 데만 쓴다.
+    private val releaseOffsets: List<Float>
+        get() =
+            when {
+                !snaps.hasSnapPoints || !isKeyboardVisible -> snaps.offsets
+                else -> listOf(raisedOffset)
+            }
     private val isAtRest: Boolean get() = abs(offset - restingOffset) <= SNAP_EPSILON
     private val snapAbove: Int? get() = if (isKeyboardVisible) null else nextSnap(snaps.offsets, currentIndex, up = true)
     private val snapBelow: Int? get() = if (isKeyboardVisible) null else nextSnap(snaps.offsets, currentIndex, up = false)
 
     /** 아래가 +이고 0은 다 펼친 자리. 재기 전에는 0이다. 매 프레임 바뀌므로 배치·그리기에서만 읽는다. */
-    var offset by mutableFloatStateOf(0f)
-        private set
+    var offset: Float
+        get() = position
+        private set(value) {
+            position = value
+            raisedOffset = minOf(raisedOffset, value)
+        }
 
     /** scrim의 진하기(0~1). 그리기에서만 읽는다. */
     val scrimFade: Float get() = sheetScrimFade(offset, snaps.offsets, snaps.fadeFrom, visibleHeight)
@@ -81,7 +95,7 @@ internal class SheetDragState(
         isKeyboardVisible: Boolean = false,
     ) {
         Snapshot.withoutReadObservation {
-            val wasAtRest = !isMeasured || isAtRest
+            val wasAtRest = isAtRest
             val growth = height - this.height
             val keyboardChanged = isMeasured && snaps.hasSnapPoints && isKeyboardVisible != this.isKeyboardVisible
             current.intValue = snaps.indexAfter(if (isMeasured) this.snaps else null, current.intValue)
@@ -99,6 +113,7 @@ internal class SheetDragState(
                     else -> offset
                 }
             offset = next.coerceIn(0f, height)
+            if (keyboardChanged) raisedOffset = offset
             if (movesToRest) startMove()
         }
     }
@@ -109,7 +124,7 @@ internal class SheetDragState(
         settling.stop()
         val previous = offset
         // 끄는 도중 닫기가 막혀 이미 첫 자리 아래에 있으면 거기서 더 내려가지만 않게 한다.
-        val lowest = if (canDismiss()) height else maxOf(previous, activeOffsets.first())
+        val lowest = if (canDismiss()) height else maxOf(previous, releaseOffsets.first())
         offset = (previous + delta).coerceIn(0f, lowest)
         return offset - previous
     }
@@ -127,7 +142,7 @@ internal class SheetDragState(
         requestDismiss: () -> Unit,
     ) {
         if (!isMeasured || !isVisible()) return
-        val target = sheetReleaseTarget(offset, velocity, activeOffsets, visibleHeight, velocityThreshold)
+        val target = sheetReleaseTarget(offset, velocity, releaseOffsets, visibleHeight, velocityThreshold)
         if (target != SHEET_CLOSED || !mayDismiss || !canDismiss()) {
             select(target.coerceAtLeast(0))
             startMove().join()

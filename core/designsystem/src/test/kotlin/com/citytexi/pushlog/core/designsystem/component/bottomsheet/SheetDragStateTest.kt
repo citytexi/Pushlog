@@ -1,18 +1,12 @@
 package com.citytexi.pushlog.core.designsystem.component.bottomsheet
 
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.plus
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -21,27 +15,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val HEIGHT = 1000f
-private const val SNAP_HEIGHT = 720f
-private const val FRAME_NANOS = 16_000_000L
-private const val RETURN_MILLIS = 160
-
-// 모션 길이보다 넉넉한 프레임 수.
-private const val ENOUGH_FRAMES = 20
-
-private val SNAP_OFFSETS = listOf(640f, 320f, 0f)
-
 @OptIn(ExperimentalCoroutinesApi::class)
-class SheetDragStateTest {
-    private val testScope = TestScope()
-    private val clock = BroadcastFrameClock()
-    private val sheetScope = testScope.backgroundScope + clock
-    private var frameTime = 0L
-    private var visible = true
-    private var requests = 0
-    private var canDismiss = true
-    private var spec: AnimationSpec<Float> = tween(RETURN_MILLIS, easing = LinearEasing)
-
+class SheetDragStateTest : SheetDragStateTestBase() {
     @Test
     fun beforeMeasureNothingMoves() =
         testScope.runTest {
@@ -492,54 +467,6 @@ class SheetDragStateTest {
         assertTrue(state.isResting)
     }
 
-    @Test
-    fun keyboardMovesToTopWithoutJump() =
-        testScope.runTest {
-            val state = snapState(current = 1)
-            measureWithKeyboard(state, keyboard = 20f)
-            assertEquals("the sheet stays where it was on screen", 340f, state.offset)
-            frames(1)
-            assertEquals(340f, state.offset)
-            frames(4)
-            assertTrue("moving: ${state.offset}", state.offset > 0f && state.offset < 340f)
-
-            frames(ENOUGH_FRAMES)
-
-            assertEquals(0f, state.offset)
-        }
-
-    @Test
-    fun keyboardDuringMoveContinuesToTop() =
-        testScope.runTest {
-            val state = snapState()
-            state.step(up = true)
-            frames(4)
-            val moving = state.offset
-            measureWithKeyboard(state, keyboard = 20f)
-            assertEquals(moving + 20f, state.offset, 0.01f)
-            frames(ENOUGH_FRAMES)
-            assertEquals(0f, state.offset)
-
-            measure(state)
-            frames(ENOUGH_FRAMES)
-            assertEquals("the snap it was heading to", 320f, state.offset)
-        }
-
-    @Test
-    fun heightChangesDuringMoveDoNotRestartIt() =
-        testScope.runTest {
-            spec = tween(300, easing = LinearEasing)
-            val state = snapState(current = 1)
-            measureWithKeyboard(state, keyboard = 20f)
-            repeat(ENOUGH_FRAMES) {
-                frames(1)
-                measureWithKeyboard(state, keyboard = 20f * (it + 2))
-            }
-
-            assertEquals(0f, state.offset)
-            assertTrue(state.isResting)
-        }
-
     // 자리의 오프셋이 이동 중에 바뀌면 그 프레임의 값으로 간다.
     @Test
     fun moveEndsAtOffsetOfLastMeasure() =
@@ -552,80 +479,6 @@ class SheetDragStateTest {
 
             assertEquals(300f, state.offset)
         }
-
-    @Test
-    fun keyboardGoneReturnsToSnap() =
-        testScope.runTest {
-            val state = snapState(current = 1)
-            measureWithKeyboard(state, keyboard = 300f)
-            frames(ENOUGH_FRAMES)
-            assertFalse(state.step(up = false))
-            assertNull(state.expandFully())
-
-            measure(state)
-            assertEquals("starts from where the sheet is", 0f, state.offset)
-            frames(ENOUGH_FRAMES)
-
-            assertEquals(320f, state.offset)
-        }
-
-    @Test
-    fun keyboardDuringDragKeepsOffset() =
-        testScope.runTest {
-            val state = snapState(current = 1)
-            state.dragBy(50f)
-            measureWithKeyboard(state, keyboard = 300f)
-            frames(ENOUGH_FRAMES)
-            assertEquals(370f, state.offset)
-
-            settle(state, mayDismiss = false)
-            frames(ENOUGH_FRAMES)
-            assertEquals(0f, state.offset)
-
-            measure(state)
-            frames(ENOUGH_FRAMES)
-            assertEquals("the keyboard does not change the snap", 320f, state.offset)
-        }
-
-    @Test
-    fun keyboardWhileWaitingForAnswerStartsNoMove() =
-        testScope.runTest {
-            val state = snapState()
-            state.dragBy(70f)
-            settle(state)
-            measureWithKeyboard(state, keyboard = 300f)
-            frames(1)
-            assertEquals(710f, state.offset)
-
-            frames(ENOUGH_FRAMES)
-
-            assertEquals(1, requests)
-            assertEquals(0f, state.offset)
-        }
-
-    @Test
-    fun keyboardWhileClosingDoesNotMove() =
-        testScope.runTest {
-            val state = snapState(current = 1)
-            measureWithKeyboard(state, keyboard = 300f)
-            frames(ENOUGH_FRAMES)
-            visible = false
-            measure(state)
-            frames(ENOUGH_FRAMES)
-
-            assertEquals(0f, state.offset)
-        }
-
-    // 자리가 없는 시트는 내용 높이와 함께 키보드를 따라간다. 모션을 더하면 늦게 따라간다.
-    @Test
-    fun keyboardDoesNotMoveSheetWithoutSnapPoints() {
-        val state = openState()
-
-        state.onMeasured(height = 1200f, visibleHeight = 900f, isKeyboardVisible = true)
-
-        assertEquals(0f, state.offset)
-        assertFalse(state.isSettling)
-    }
 
     @Test
     fun dismissDisabledClampsAtFirstSnap() {
@@ -672,50 +525,5 @@ class SheetDragStateTest {
 
         measureWithKeyboard(state, keyboard = 300f)
         assertFalse(state.canExpand || state.canCollapse)
-    }
-
-    private fun newState(
-        current: Int = 0,
-        scope: CoroutineScope = sheetScope,
-    ) = SheetDragState(scope, mutableIntStateOf(current), { spec }, { visible }, { canDismiss })
-
-    private fun openState() = newState().apply { onMeasured(HEIGHT, HEIGHT) }
-
-    private fun snapState(current: Int = 0) = newState(current).also { measure(it) }
-
-    private fun measure(
-        state: SheetDragState,
-        snaps: SheetSnaps = SheetSnaps(SNAP_OFFSETS, hasSnapPoints = true),
-    ) = state.onMeasured(SNAP_HEIGHT, SNAP_HEIGHT, snaps)
-
-    private fun measureWithKeyboard(
-        state: SheetDragState,
-        keyboard: Float,
-    ) = state.onMeasured(
-        height = SNAP_HEIGHT + keyboard,
-        visibleHeight = SNAP_HEIGHT,
-        snaps = SheetSnaps(SNAP_OFFSETS.map { it + keyboard }, hasSnapPoints = true),
-        isKeyboardVisible = true,
-    )
-
-    private fun TestScope.settle(
-        state: SheetDragState,
-        mayDismiss: Boolean = true,
-    ): Job =
-        backgroundScope.launch {
-            state.settle(velocity = 0f, velocityThreshold = 400f, mayDismiss = mayDismiss) { requests++ }
-        }
-
-    private fun TestScope.reset(state: SheetDragState): Job = backgroundScope.launch { state.reset() }
-
-    private fun TestScope.frames(count: Int) {
-        runCurrent()
-        repeat(count) {
-            Snapshot.sendApplyNotifications()
-            runCurrent()
-            frameTime += FRAME_NANOS
-            clock.sendFrame(frameTime)
-            runCurrent()
-        }
     }
 }
