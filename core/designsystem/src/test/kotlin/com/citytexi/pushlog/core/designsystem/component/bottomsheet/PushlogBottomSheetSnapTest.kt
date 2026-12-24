@@ -307,12 +307,15 @@ class PushlogBottomSheetSnapTest {
         fadeFromIndex = 2
         setSheet()
         assertEquals(0f, scrimAlpha())
+        composeRule.sheetWindow().performTouchInput { click(Offset(SCRIM.toFloat(), SCRIM.toFloat())) }
+        composeRule.waitForIdle()
+        assertEquals("a clear scrim is still the outside", OUTSIDE_ONCE, reasons)
         flickUp()
         val middle = scrimAlpha()
         assertTrue("scrim is visible: $middle", middle > 0.1f)
         flickUp()
         assertEquals(middle, scrimAlpha())
-        assertEquals(NONE, reasons)
+        assertEquals(OUTSIDE_ONCE, reasons)
     }
 
     @Test
@@ -369,12 +372,23 @@ class PushlogBottomSheetSnapTest {
 
     @Test
     fun clearingSnapPointsWithVisibleKeepsExitHeight() {
+        fadeFromIndex = 2
         setSheet()
         sheetHeights.clear()
+        composeRule.mainClock.autoAdvance = false
         composeRule.runOnUiThread {
             visible = false
             snapPoints = null
+            fadeFromIndex = 5
         }
+        // 바꾼 값이 조합되고 다시 재지려면 프레임마다 메인 루퍼가 비워져야 한다.
+        repeat(3) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+        }
+        // scrim의 진하기는 그릴 때만 구한다. 그리지 않으면 범위 밖 번호를 받아도 드러나지 않는다.
+        composeRule.sheetWindow().captureToImage()
+        composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertFalse(latestDialog().isShowing)
         assertEquals("height never changed", emptyList<Int>(), sheetHeights)
@@ -546,6 +560,7 @@ class PushlogBottomSheetSnapTest {
         val THREE_SNAPS = fractions(0.3f, 0.6f, 0.9f)
         val NONE = emptyList<PushlogDismissReason>()
         val DRAG_ONCE = listOf(PushlogDismissReason.DRAG)
+        val OUTSIDE_ONCE = listOf(PushlogDismissReason.OUTSIDE)
 
         fun fractions(vararg values: Float): List<PushlogSheetSnapPoint> = values.map { PushlogSheetSnapPoint.Fraction(it) }
     }
