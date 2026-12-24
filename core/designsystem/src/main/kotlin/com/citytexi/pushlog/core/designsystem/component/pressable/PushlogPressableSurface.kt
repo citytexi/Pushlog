@@ -29,6 +29,8 @@ import com.citytexi.pushlog.core.designsystem.R
  * [scaleScope]는 눌렸을 때 표면 전체가 줄지, 표면은 두고 [content]만 줄지 정한다.
  * [pressedBorder]는 활성 상태에서 눌린 동안만 [border] 위에 그려진다.
  * 키보드로 포커스를 받은 동안 [shape] 바깥에 고리를 그린다. 보이는 버튼이 표면보다 사방으로 작으면 그 차이를 [focusRingInset]으로 준다.
+ * [focusRingColor]는 고리 색이다. 지정하지 않으면 `stroke.focusRing`이다.
+ * [gradient]가 있으면 [color]와 [pressedColor] 대신 그리고 눌림에 전환 없이 바뀐다. [selected]나 [readOnly]와 함께 쓰면 예외다.
  * 크기와 접근성 이름은 [modifier]로 넘긴다. 로딩 중 진행 원은 [content]가 그린다.
  */
 @Composable
@@ -48,11 +50,12 @@ internal fun PushlogPressableSurface(
     pressedBorder: BorderStroke? = null,
     shadow: Modifier = Modifier,
     focusRingInset: Dp = 0.dp,
+    focusRingColor: Color = Color.Unspecified,
+    gradient: PressableGradient? = null,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
-    require(selected == null || !loading) { "selection surfaces have no loading state" }
-    require(selected == null || !readOnly) { "selection surfaces have no read-only state" }
+    requireSupported(selected, loading, readOnly, gradient)
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val loadingDescription = stringResource(R.string.designsystem_loading)
     val scaleSelf = scaleScope == PressScaleScope.SELF
@@ -61,7 +64,7 @@ internal fun PushlogPressableSurface(
     // 읽기 전용은 밖에서 들어온 Press에도 눌림 테두리·내용 축소를 보이지 않는다.
     val showsPress = enabled && !readOnlyActive
     // 그림자처럼 clip 바깥에 그리고 표면과 함께 줄어든다.
-    val outside = shadow.pushlogFocusRing(source, shape, focusRingInset)
+    val outside = shadow.pushlogFocusRing(source, shape, focusRingInset, focusRingColor)
     val surface =
         when {
             readOnlyActive ->
@@ -84,6 +87,7 @@ internal fun PushlogPressableSurface(
                     onClick,
                     shadow = outside,
                     scaleSelf = scaleSelf,
+                    gradient = gradient,
                 )
             else -> selectionPressable(source, selected, selectionMode, color, pressedColor, shape, enabled, onClick, outside, scaleSelf)
         }
@@ -100,6 +104,18 @@ internal fun PushlogPressableSurface(
     } else {
         ContentScaledBox(surfaceModifier, source, showsPress, activeLoading, content)
     }
+}
+
+private fun requireSupported(
+    selected: Boolean?,
+    loading: Boolean,
+    readOnly: Boolean,
+    gradient: PressableGradient?,
+) {
+    require(selected == null || !loading) { "selection surfaces have no loading state" }
+    require(selected == null || !readOnly) { "selection surfaces have no read-only state" }
+    require(gradient == null || selected == null) { "selection surfaces have no gradient" }
+    require(gradient == null || !readOnly) { "read-only surfaces have no gradient" }
 }
 
 private fun selectionPressable(

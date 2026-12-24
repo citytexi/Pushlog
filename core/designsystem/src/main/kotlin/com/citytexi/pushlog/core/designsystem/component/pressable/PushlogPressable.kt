@@ -38,6 +38,7 @@ internal fun pressedScaleFactor(
  * 눌리면 배경이 [pressedColor]로 바뀌고 [pressedScaleFactor]만큼 줄어든다. ripple은 쓰지 않는다.
  * [shadow]는 clip 바깥에 그려지되 표면과 함께 줄어들 그림자다. 이 modifier 앞에 두면 줄지 않는다.
  * [scaleSelf]가 false면 표면은 줄지 않는다. 내용만 줄일 때 쓴다.
+ * [gradient]가 있으면 [color]와 [pressedColor] 대신 그린다.
  */
 internal fun Modifier.pushlogPressable(
     interactionSource: MutableInteractionSource,
@@ -50,6 +51,7 @@ internal fun Modifier.pushlogPressable(
     role: Role = Role.Button,
     shadow: Modifier = Modifier,
     scaleSelf: Boolean = true,
+    gradient: PressableGradient? = null,
 ): Modifier =
     clickable(
         interactionSource = interactionSource,
@@ -57,7 +59,7 @@ internal fun Modifier.pushlogPressable(
         enabled = enabled,
         role = role,
         onClick = { if (!loading) onClick() },
-    ).pressableSurface(interactionSource, color, pressedColor, shape, enabled, loading, shadow, scaleSelf)
+    ).pressableSurface(interactionSource, color, pressedColor, shape, enabled, loading, shadow, scaleSelf, gradient)
 
 /**
  * 읽기 전용 버튼 표면. 포커스는 받고 disabled 의미 정보를 붙이며, 누름을 받지 않아 눌림 색·축소가 없다. 색은 활성 그대로다.
@@ -142,12 +144,13 @@ private fun Modifier.pressableSurface(
     loading: Boolean,
     shadow: Modifier,
     scaleSelf: Boolean,
+    gradient: PressableGradient? = null,
 ): Modifier =
     this
         .then(if (scaleSelf) PressScaleNode.Element(interactionSource, enabled, loading) else Modifier)
         .then(shadow)
         .clip(shape)
-        .then(PressColorNode.Element(interactionSource, color, pressedColor, enabled, loading))
+        .then(PressColorNode.Element(interactionSource, color, pressedColor, enabled, loading, gradient))
 
 /** [source]의 눌림 여부가 바뀔 때마다 [onChange]를 부른다. `collectIsPressedAsState`와 같은 규칙이다. */
 internal fun CoroutineScope.launchPressTracking(
