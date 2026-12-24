@@ -20,6 +20,7 @@ tags: [architecture, design-system]
 
 - 토큰은 정지점만 담고 각도는 SEED처럼 그리는 컴포넌트가 정한다. 토큰을 `Brush`로 두면 각도마다 토큰이 늘고 정지점 값을 SEED와 대조할 수 없다.
 - 각도 계산은 `toBrush` 한 곳에 둔다. `toBrush`는 `internal`이라 토큰 값은 밖에서도 읽지만 그리는 일은 `core:designsystem` 컴포넌트만 한다. 화면이 직접 그려야 할 때 공개한다.
+- `Brush`는 컴포넌트가 `drawWithCache`나 `remember`로 갖고 그리기 람다에서 `toBrush`를 부르지 않는다. 부르면 매 프레임 셰이더를 새로 만든다.
 - callout과 page-banner(#83)는 `PushlogGradientColors`에 토큰을 더하고 `toBrush(88f)`로 그린다. 계산을 따로 만들지 않는다.
 
 ## progress-circle
