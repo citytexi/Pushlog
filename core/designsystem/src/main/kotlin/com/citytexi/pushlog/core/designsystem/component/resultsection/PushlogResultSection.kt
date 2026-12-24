@@ -1,6 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.resultsection
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,20 +44,25 @@ fun PushlogResultSection(
     secondaryAction: PushlogResultSectionAction? = null,
 ) {
     val dimension = PushlogTheme.dimension
-    Column(
+    // propagateMinConstraints가 없으면 fillMaxSize의 최소 높이가 Column에 닿지 않아 세로 가운데 정렬이 풀린다.
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .finiteMaxHeight()
-                .verticalScroll(rememberScrollState())
-                // 여백이 스크롤 안에 있어야 스크롤 영역이 버튼의 포커스 고리를 자르지 않는다.
-                .padding(horizontal = dimension.x12, vertical = dimension.x4),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+                .verticalScroll(rememberScrollState()),
+        propagateMinConstraints = true,
     ) {
-        asset?.invoke()
-        ResultSectionText(size.metrics(), title, description)
-        ResultSectionActions(primaryAction, secondaryAction)
+        // 여백이 스크롤 안에 있어야 포커스 고리가 잘리지 않는다. 스크롤 노드와 나눠야 viewport가 여백까지 잡힌다.
+        Column(
+            modifier = Modifier.padding(horizontal = dimension.x12, vertical = dimension.x4),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            asset?.invoke()
+            ResultSectionText(size.metrics(), title, description)
+            ResultSectionActions(primaryAction, secondaryAction)
+        }
     }
 }
 

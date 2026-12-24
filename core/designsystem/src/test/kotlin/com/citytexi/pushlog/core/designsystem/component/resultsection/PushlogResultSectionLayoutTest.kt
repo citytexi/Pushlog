@@ -18,12 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
@@ -134,10 +134,7 @@ class PushlogResultSectionLayoutTest {
             }
         }
 
-        composeRule.onNodeWithText(SECONDARY).assertIsNotDisplayed()
-        // performScrollTo는 쓰지 않는다. 여백 안쪽을 viewport로 삼아, 그 밖으로 걸친 둘째 버튼에서는 끝나지 않는다.
-        composeRule.onNodeWithTag(SECTION).performTouchInput { swipeUp() }
-        composeRule.onNodeWithText(SECONDARY).assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(SECONDARY).performScrollTo().performClick()
 
         assertEquals(1, clicks)
     }
