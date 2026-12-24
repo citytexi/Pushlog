@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -164,6 +165,45 @@ class PushlogNotificationBadgeBoxTest {
         showCount = true
         composeRule.waitForIdle()
         assertBadgeAt("switch", x = 16f, y = -4f)
+    }
+
+    @Test
+    fun switchingKindInsideWrapperMovesBadge() {
+        var showCount by mutableStateOf(false)
+        val badge: @Composable (Modifier) -> Unit = {
+            if (showCount) PushlogNotificationBadge(count = 3, it) else PushlogNotificationBadge(it)
+        }
+        setThemedContent {
+            Attached("box", ICON) { Box { badge(it) } }
+            Attached("animated", ICON) { AnimatedVisibility(visible = true) { badge(it) } }
+        }
+        listOf(false, true, false).forEach {
+            showCount = it
+            composeRule.waitForIdle()
+            listOf("box", "animated").forEach { id ->
+                if (it) assertBadgeAt(id, x = 16f, y = -4f) else assertBadgeAt(id, x = 17f, y = 1f)
+            }
+        }
+    }
+
+    @Test
+    fun sizeFollowsContent() {
+        val sizes = mutableMapOf<String, IntSize>()
+        setThemedContent {
+            PushlogNotificationBadgeBox(
+                badge = { PushlogNotificationBadge(count = 3) },
+                modifier = Modifier.sizeIn(minWidth = 10.dp, minHeight = 12.dp).onSizeChanged { sizes["empty"] = it },
+            ) {}
+            PushlogNotificationBadgeBox(
+                badge = { PushlogNotificationBadge(count = 3) },
+                modifier = Modifier.onSizeChanged { sizes["two"] = it },
+            ) {
+                Box(Modifier.size(width = 24.dp, height = 8.dp))
+                Box(Modifier.size(width = 8.dp, height = 30.dp))
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(mapOf("empty" to IntSize(20, 24), "two" to IntSize(48, 60)), sizes)
     }
 
     @Test

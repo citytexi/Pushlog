@@ -97,6 +97,7 @@ class PushlogNotificationBadgeTest {
             }
         }
         val children = composeRule.onNodeWithTag(TAG, useUnmergedTree = true).fetchSemanticsNode().children
+        assertEquals(2, children.size)
         children.forEach { child ->
             assertEquals(emptyList<Any>(), child.config.map { it.key })
             assertTrue(child.children.isEmpty())

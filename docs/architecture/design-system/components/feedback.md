@@ -8,13 +8,13 @@ verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogBadge, PushlogNotificationBadge, NotificationBadgeDotLine, PushlogNotificationBadgeBox, PushlogNotificationBadgeAttach, PushlogMannerTemp, PushlogMannerTempBadge, PushlogMannerTempLevel]
+related_code: [PushlogBadge, PushlogNotificationBadge, NotificationBadgeDotLine, NotificationBadgeCountLine, PushlogNotificationBadgeBox, PushlogNotificationBadgeAttach, PushlogMannerTemp, PushlogMannerTempBadge, PushlogMannerTempLevel]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 피드백 표시
 
-상태나 수를 보여 주기만 하고 누를 수 없는 컴포넌트를 다룬다. 안을 비교한 기록은 [피드백 컴포넌트 스펙 §7.7](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)의 `결정 기록 (#82)`에 있다.
+상태나 결과를 알리는 컴포넌트를 다룬다. 배지, 알림 배지, 매너온도의 안을 비교한 기록은 [피드백 컴포넌트 스펙 §7.7](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)의 `결정 기록 (#82)`에 있다.
 
 ## PushlogBadge
 
@@ -32,6 +32,7 @@ tags: [architecture, design-system]
 ## PushlogNotificationBadgeBox
 
 - 숫자와 점은 자리가 다르다. 점은 자기가 점이라는 것을 정렬선(`NotificationBadgeDotLine`)으로 알린다. parentData는 배지를 `AnimatedVisibility`나 `Box`로 감싸면 끊기지만 정렬선은 부모로 올라간다. 배지 슬롯에 다른 것을 넣으면 숫자의 자리에 놓인다.
+- 숫자 배지도 읽지 않는 정렬선(`NotificationBadgeCountLine`)을 내보낸다. Compose는 정렬선이 하나도 없는 배치로 바뀐 것을 조상에 알리지 않는다. 이 선을 빼면 감싼 배지가 점에서 숫자로 바뀔 때 숫자가 점의 자리에 놓인다.
 - 앵커의 기준선은 Compose가 그대로 올려 주므로 `layout`에 직접 넘기지 않는다. 아이콘처럼 기준선이 없는 앵커에서 `Unspecified`(`Int.MIN_VALUE`)를 넘기면, 바깥에서 가장 작은 값을 고를 때 옆 글자의 기준선까지 덮는다.
 - 부모에는 앵커 크기만 알린다. 배지가 나타나도 주변이 밀리지 않는 대신, 배지는 앵커 밖으로 나간다. `clip`이나 스크롤 컨테이너가 자기 경계로 자르면 배지도 잘리고, 끝 쪽 형제와 겹칠 수 있다. 자리를 비우는 일은 호출하는 쪽이 한다.
 

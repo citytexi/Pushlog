@@ -71,6 +71,10 @@ fun PushlogNotificationBadge(
     ) { _, constraints ->
         val width = maxOf(minSize.roundToPx(), label.size.width + paddingX.roundToPx() * 2)
         val height = maxOf(minSize.roundToPx(), label.size.height)
-        layout(constraints.constrainWidth(width), constraints.constrainHeight(height)) {}
+        layout(
+            width = constraints.constrainWidth(width),
+            height = constraints.constrainHeight(height),
+            alignmentLines = mapOf(NotificationBadgeCountLine to 0),
+        ) {}
     }
 }
