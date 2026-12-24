@@ -67,10 +67,16 @@ fun PushlogBottomSheet(
         motion = motion,
         dismissOnOutsideTap = dismissOnOutsideTap,
         onExited = onExited,
-        scrimFade = { 1f - (drag?.dragFraction ?: 0f) },
+        scrimFade = { drag?.scrimFade ?: 1f },
     ) { state ->
         val dragInput =
-            rememberSheetDragInput(state, dismissOnDrag, motion.contentEnter) { onDismissRequest(PushlogDismissReason.DRAG) }
+            rememberSheetDragInput(
+                layer = state,
+                canDrag = dismissOnDrag,
+                canDismiss = dismissOnDrag,
+                moveSpec = motion.contentEnter,
+                onDismiss = { onDismissRequest(PushlogDismissReason.DRAG) },
+            )
         DisposableEffect(dragInput) {
             drag = dragInput.drag
             onDispose { drag = null }

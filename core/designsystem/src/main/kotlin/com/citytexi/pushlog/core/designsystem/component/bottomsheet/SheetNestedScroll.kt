@@ -13,15 +13,15 @@ import kotlinx.coroutines.launch
  * 시트는 터치 중에만 움직인다. 페이지 키, 마우스 휠, 접근성 스크롤도 [NestedScrollSource.UserInput]으로 오고
  * 끝을 알리지 않는 것도 있어, 시트를 움직이면 중간에 남는다. 그래서 [onTouchStart]와 [onTouchEnd]를 반드시 불러야 한다.
  *
- * [settle]은 놓은 위치와 속도로 닫을지 정하고, [returnToOpen]은 닫기를 요청하지 않고 열림 자리로 돌린다.
- * [isVisible]이 false면 시트가 닫히는 중이라 둘 다 부르지 않는다.
+ * [settle]은 놓은 위치와 속도로 자리를 정한다. mayDismiss가 false면 닫기를 요청하지 않는다.
+ * [isVisible]이 false면 시트가 닫히는 중이라 부르지 않는다.
  */
 internal class SheetNestedScroll(
     private val drag: SheetDragState,
-    private val enabled: () -> Boolean,
+    private val canDrag: () -> Boolean,
+    private val canDismiss: () -> Boolean,
     private val isVisible: () -> Boolean,
-    private val settle: suspend (velocity: Float) -> Unit,
-    private val returnToOpen: suspend () -> Unit,
+    private val settle: suspend (velocity: Float, mayDismiss: Boolean) -> Unit,
 ) : NestedScrollConnection {
     private var touchCount = 0
     private var isTouchActive = false
@@ -60,7 +60,7 @@ internal class SheetNestedScroll(
         source: NestedScrollSource,
     ): Offset {
         val raisesSheet = isFinger(source) && available.y < 0f && drag.offset > 0f
-        return if (raisesSheet && enabled()) moveSheet(available.y) else Offset.Zero
+        return if (raisesSheet && canDrag()) moveSheet(available.y) else Offset.Zero
     }
 
     override fun onPostScroll(
@@ -71,10 +71,10 @@ internal class SheetNestedScroll(
         if (!isFinger(source)) return Offset.Zero
         if (consumed.y != 0f) bodyScrolled = true
         val lowersSheet = available.y > 0f && !bodyScrolled
-        return if (lowersSheet && enabled()) moveSheet(available.y) else Offset.Zero
+        return if (lowersSheet && canDrag()) moveSheet(available.y) else Offset.Zero
     }
 
-    /** 취소된 끌기도 속도 0으로 여기에 온다. 끄는 도중 [enabled]가 꺼졌으면 닫기를 요청하지 않고 되돌린다. */
+    /** 취소된 끌기도 속도 0으로 여기에 온다. 끄는 도중 [canDismiss]가 꺼졌으면 닫기를 요청하지 않는다. */
     override suspend fun onPreFling(available: Velocity): Velocity = if (isTouchActive && release(available.y)) available else Velocity.Zero
 
     private fun isFinger(source: NestedScrollSource): Boolean = isTouchActive && source == NestedScrollSource.UserInput
@@ -84,16 +84,28 @@ internal class SheetNestedScroll(
         return Offset(0f, drag.dragBy(delta))
     }
 
-    /** 놓을 시트가 있었으면 true. 이미 되돌아가거나 닫기 답을 기다리는 시트는 건드리지 않는다. */
-    private suspend fun release(velocity: Float): Boolean {
-        if (drag.offset <= 0f || drag.isSettling) return false
-        isReleased = true
+    /** 놓을 시트가 있었으면 true. 멈춰 있거나, 옮기는 중이거나, 닫기 답을 기다리는 시트는 건드리지 않는다. */
+    private suspend fun release(velocity: Float): Boolean =
         when {
-            !isVisible() -> Unit
-            // 본문을 스크롤한 터치는 시트를 내리지 못한다. 남은 거리는 앞선 터치의 복귀가 멈춘 것이라 닫기로 보지 않는다.
-            bodyScrolled || !enabled() -> returnToOpen()
-            else -> settle(velocity)
+            drag.isSettling -> false
+            drag.isResting -> {
+                // 여러 번 나눠 끈 거리의 소수점 오차가 남지 않게 맞춘다.
+                drag.dragBy(drag.restingOffset - drag.offset)
+                false
+            }
+            drag.offset <= 0f -> {
+                // 다 펼치고 이어서 튕긴 속도는 본문이 쓴다.
+                drag.adoptTop()
+                false
+            }
+            else -> {
+                isReleased = true
+                if (isVisible()) settleTouch(velocity)
+                true
+            }
         }
-        return true
-    }
+
+    // 본문을 스크롤한 터치는 시트를 내리지 못한다. 남은 거리는 앞선 터치의 이동이 멈춘 것이라 닫기로 보지 않는다.
+    private suspend fun settleTouch(velocity: Float) =
+        if (bodyScrolled) settle(velocity.coerceAtMost(0f), false) else settle(velocity, canDismiss())
 }

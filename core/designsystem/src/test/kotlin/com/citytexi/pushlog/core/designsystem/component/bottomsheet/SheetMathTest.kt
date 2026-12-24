@@ -74,6 +74,12 @@ class SheetMathTest {
     }
 
     @Test
+    fun flickSkipsSnapWithinHalfPixel() {
+        assertEquals(0, snapTarget(offset = 319.7f, velocity = 400.1f))
+        assertEquals(2, snapTarget(offset = 320.3f, velocity = -400.1f))
+    }
+
+    @Test
     fun flickDownFromHighDragOutOfFirstSnapDoesNotClose() {
         assertEquals(0, snapTarget(offset = 340f, velocity = 500f))
     }
