@@ -27,6 +27,7 @@ import com.citytexi.pushlog.preview.component.pushlogSegmentedControlPreviewEntr
 import com.citytexi.pushlog.preview.component.pushlogSelectBoxGroupPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSelectBoxPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSliderPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogSnackbarHostPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSwitchPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSwitchmarkPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogTextAreaPreviewEntry
@@ -84,5 +85,6 @@ fun previewEntryProvider(
         pushlogTimePickerPreviewEntry(onBack)
         pushlogBottomSheetPreviewEntry(onBack)
         pushlogPopoverPreviewEntry(onBack)
+        pushlogSnackbarHostPreviewEntry(onBack)
         loadingContentPreviewEntry(onBack)
     }
