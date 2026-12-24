@@ -102,8 +102,9 @@ class PushlogResultSectionLayoutTest {
     fun heightWrapsContent() {
         var scrollParent by mutableStateOf(false)
         show {
-            val parent = if (scrollParent) Modifier.verticalScroll(ScrollState(0)) else Modifier
-            Column(parent.height(800.dp)) { Section() }
+            val scroll = if (scrollParent) Modifier.verticalScroll(ScrollState(0)) else Modifier
+            // height가 앞이어야 verticalScroll이 section에 무한 높이를 넘긴다.
+            Column(Modifier.height(800.dp).then(scroll)) { Section() }
         }
         assertEquals(16.dp, node(TITLE).top - section().top)
         assertEquals(16.dp, section().bottom - node(PRIMARY).bottom)
