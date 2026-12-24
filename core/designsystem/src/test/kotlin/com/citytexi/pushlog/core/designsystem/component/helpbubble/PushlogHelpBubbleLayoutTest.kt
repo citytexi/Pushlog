@@ -47,6 +47,13 @@ class PushlogHelpBubbleLayoutTest {
         assertEquals(38f, composeRule.popupBody().height)
     }
 
+    // 화살표 8과 간격 4를 더한 값이다.
+    @Test
+    fun bodyIsTwelveAboveAnchor() {
+        open { host.Page() }
+        assertEquals(HelpBubbleHost.CenterAnchor.top - 12f, composeRule.popupBody().bottom)
+    }
+
     @Test
     fun maxWidthWrapsText() {
         open { host.Page(description = LongText) }

@@ -1,7 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -16,12 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -67,6 +69,17 @@ class PopupLayerTest {
         assertEquals(IntSize(100, 68), composeRule.popupWindow().size)
         assertEquals(host.anchor.top - 12f, composeRule.popupBody().bottom)
         assertEquals(1f, host.state.progress)
+    }
+
+    @Test
+    fun rtlPutsStartAtRight() {
+        // Popup은 방향을 뷰로 넘긴다. 라이브러리의 테스트 앱에는 supportsRtl이 없어 뷰가 이를 무시한다.
+        composeRule.activity.applicationInfo.run { flags = flags or ApplicationInfo.FLAG_SUPPORTS_RTL }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { host.Page(placement = PushlogPlacement.START) }
+        }
+        composeRule.show(host)
+        assertEquals(host.anchor.right + 12f, composeRule.popupBody().left)
     }
 
     @OptIn(InternalComposeTracingApi::class)
@@ -273,12 +286,7 @@ class PopupLayerTest {
 
     private fun bodyAlpha(): Float = (pixels().getPixel(50, 30) ushr 24) / 255f
 
-    private fun pixels(): Bitmap {
-        val root = checkNotNull(composeRule.popupRoot())
-        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-        composeRule.runOnUiThread { root.draw(Canvas(bitmap)) }
-        return bitmap
-    }
+    private fun pixels(): Bitmap = composeRule.popupPixels()
 
     private companion object {
         const val HALFWAY_MILLIS = 80L

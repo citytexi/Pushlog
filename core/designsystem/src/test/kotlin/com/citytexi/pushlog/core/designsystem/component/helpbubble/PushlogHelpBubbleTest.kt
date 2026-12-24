@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.round
 import com.citytexi.pushlog.core.designsystem.component.overlay.POPUP_BODY
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
@@ -74,6 +75,22 @@ class PushlogHelpBubbleTest {
     }
 
     @Test
+    fun outsideTapRequestsOutsideOnce() {
+        host.visible = true
+        composeRule.setContent { host.Page() }
+        composeRule.tapScreen(OUTSIDE)
+        assertEquals(listOf(PushlogDismissReason.OUTSIDE), host.reasons)
+    }
+
+    @Test
+    fun outsideTapDisabledSendsNothing() {
+        host.visible = true
+        composeRule.setContent { host.Page(dismissOnOutsideTap = false) }
+        composeRule.tapScreen(OUTSIDE)
+        assertEquals(NONE, host.reasons)
+    }
+
+    @Test
     fun announcesOnAppear() {
         host.visible = true
         composeRule.setContent { host.Page() }
@@ -124,6 +141,7 @@ class PushlogHelpBubbleTest {
     }
 
     private companion object {
+        val OUTSIDE = IntOffset(20, 700)
         val NONE = emptyList<PushlogDismissReason>()
         val CLOSE_ONCE = listOf(PushlogDismissReason.CLOSE_BUTTON)
         const val MIN_BODY_LENGTH = 40f

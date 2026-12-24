@@ -1,5 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.view.inspector.WindowInspector
 import androidx.compose.foundation.background
@@ -138,6 +140,15 @@ internal fun ComposeTestRule.popupWindow(): IntRect {
     return IntRect(IntOffset(location[0], location[1]), IntSize(root.width, root.height))
 }
 
+/** `Popup` 창을 [scale]배로 키워 그린다. */
+internal fun ComposeTestRule.popupPixels(scale: Int = 1): Bitmap {
+    val root = checkNotNull(popupRoot())
+    val bitmap = Bitmap.createBitmap(root.width * scale, root.height * scale, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap).apply { scale(scale.toFloat(), scale.toFloat()) }
+    runOnUiThread { root.draw(canvas) }
+    return bitmap
+}
+
 /** 몸통의 자리. 화면 좌표이고 모션의 배율까지 적용된 값이다. */
 internal fun ComposeTestRule.popupBody(): Rect {
     val coordinates = onNodeWithTag(POPUP_BODY).fetchSemanticsNode().layoutInfo.coordinates
@@ -154,10 +165,16 @@ internal fun ComposeTestRule.changePaused(
     host: PopupLayerHost,
     visible: Boolean,
     millis: Long,
+) = changePaused(millis) { host.visible = visible }
+
+/** 시계를 멈추고 [change]로 상태를 바꾼 뒤 [millis]만큼 보낸다. */
+internal fun ComposeTestRule.changePaused(
+    millis: Long,
+    change: () -> Unit,
 ) {
     mainClock.autoAdvance = false
     runOnUiThread {
-        host.visible = visible
+        change()
         Snapshot.sendApplyNotifications()
     }
     mainClock.advanceTimeByFrame()

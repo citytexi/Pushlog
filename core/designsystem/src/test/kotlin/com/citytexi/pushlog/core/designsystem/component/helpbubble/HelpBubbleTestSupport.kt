@@ -47,6 +47,7 @@ internal class HelpBubbleHost {
         anchor: IntRect = CenterAnchor,
         description: String? = null,
         showCloseButton: Boolean = false,
+        dismissOnOutsideTap: Boolean = true,
         maxWidth: Dp = PushlogHelpBubbleDefaults.MaxWidth,
         fontScale: Float = 1f,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
@@ -65,6 +66,7 @@ internal class HelpBubbleHost {
                             description = description,
                             placement = placement,
                             showCloseButton = showCloseButton,
+                            dismissOnOutsideTap = dismissOnOutsideTap,
                             maxWidth = maxWidth,
                             onExited = { exits++ },
                         )
