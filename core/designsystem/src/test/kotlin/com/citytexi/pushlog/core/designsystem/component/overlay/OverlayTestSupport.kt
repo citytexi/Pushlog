@@ -1,7 +1,10 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.app.Dialog
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -17,10 +20,12 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.test.platform.app.InstrumentationRegistry
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.robolectric.shadows.ShadowDialog
 
@@ -137,6 +142,19 @@ internal fun ComposeTestRule.tapOutside() {
     onNode(isDialog()).performTouchInput {
         down(Offset(1f, 1f))
         up()
+    }
+    waitForIdle()
+}
+
+/** 실제 입력처럼 그 자리의 맨 위 창이 받게 한다. 노드에 보내는 탭은 창을 고르지 않아 뒤 화면에 새는지 알 수 없다. */
+internal fun ComposeTestRule.tapScreen(point: IntOffset) {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    val time = SystemClock.uptimeMillis()
+    listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+        val event = MotionEvent.obtain(time, time, action, point.x.toFloat(), point.y.toFloat(), 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        automation.injectInputEvent(event, true)
+        event.recycle()
     }
     waitForIdle()
 }

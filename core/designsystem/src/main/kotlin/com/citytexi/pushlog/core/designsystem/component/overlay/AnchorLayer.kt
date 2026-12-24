@@ -13,12 +13,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
@@ -91,8 +89,9 @@ internal fun AnchorLayer(
                         val window = IntSize(constraints.maxWidth, constraints.maxHeight)
                         // 앵커를 알기 전에는 재지도 않는다. 마지막보다 높은 자리로 한 번이라도 재면 본문의 스크롤 상태가 낮아지고 돌아오지 않는다.
                         val anchorInLayer = anchorState.anchor ?: return@layout layout(window.width, window.height) {}
-                        val boundary = safeBoundary(window, safeArea, overflowPadding)
-                        val bottomWithoutKeyboard = safeBoundary(window, safeAreaWithoutKeyboard, overflowPadding).bottom
+                        val boundary = safeBoundary(window, safeArea, overflowPadding, this, layoutDirection)
+                        val bottomWithoutKeyboard =
+                            safeBoundary(window, safeAreaWithoutKeyboard, overflowPadding, this, layoutDirection).bottom
                         val anchor = anchorAboveKeyboard(anchorInLayer, boundary, bottomWithoutKeyboard)
                         val gutterPx = gutter.roundToPx()
                         val limits = sizeLimits(anchor, width, maxHeight, minHeightWhenCramped)
@@ -122,34 +121,7 @@ private fun AnchorProbe(state: AnchorLayerState) {
  * 잘린 부분까지 포함한 자리. 스크롤로 일부만 보여도 앵커의 크기는 그대로다.
  * 뒤집거나 돌린 앵커는 네 모서리가 서로 자리를 바꾸므로 모두 감싸는 사각형을 쓴다.
  */
-private fun LayoutCoordinates.boundsOnScreen(): Rect {
-    val bounds = size.toSize().toRect()
-    val topLeft = localToScreen(bounds.topLeft)
-    val topRight = localToScreen(bounds.topRight)
-    val bottomLeft = localToScreen(bounds.bottomLeft)
-    val bottomRight = localToScreen(bounds.bottomRight)
-    return Rect(
-        left = minOf(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x),
-        top = minOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y),
-        right = maxOf(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x),
-        bottom = maxOf(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y),
-    )
-}
-
-/** 창이 뜬 첫 조합에서는 inset이 모두 0이라 배치 단계에서 부른다. */
-private fun MeasureScope.safeBoundary(
-    window: IntSize,
-    safeArea: WindowInsets,
-    padding: Dp,
-): IntRect {
-    val paddingPx = padding.roundToPx()
-    return IntRect(
-        left = safeArea.getLeft(this, layoutDirection) + paddingPx,
-        top = safeArea.getTop(this) + paddingPx,
-        right = window.width - safeArea.getRight(this, layoutDirection) - paddingPx,
-        bottom = window.height - safeArea.getBottom(this) - paddingPx,
-    )
-}
+private fun LayoutCoordinates.boundsOnScreen(): Rect = enclosingBounds { localToScreen(it) }
 
 private fun Density.sizeLimits(
     anchor: IntRect,

@@ -127,7 +127,7 @@ internal fun anchorPosition(
     )
 }
 
-private val PushlogPlacement.isVertical: Boolean
+internal val PushlogPlacement.isVertical: Boolean
     get() =
         when (this) {
             PushlogPlacement.TOP, PushlogPlacement.TOP_START, PushlogPlacement.TOP_END,
@@ -229,7 +229,7 @@ private fun overflow(
 ): Int = (boundary.first - position).coerceAtLeast(0) + (position + size - boundary.last).coerceAtLeast(0)
 
 /** 경계 안으로 밀되 앵커에서 떨어지지는 않는다. 앵커가 화면 밖으로 나가면 따라 나간다. */
-private fun shift(
+internal fun shift(
     position: Int,
     size: Int,
     boundary: IntRange,
