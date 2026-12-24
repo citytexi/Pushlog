@@ -14,7 +14,7 @@ tags: [architecture, design-system]
 
 # 디자인 시스템 오버레이
 
-열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 앵커 레이어(`AnchorLayer`), `PushlogPopover`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 앵커 레이어(`AnchorLayer`), `PushlogPopover`, 창을 쓰지 않는 `PushlogSnackbarHost`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
 
 ## 닫기 요청
 
