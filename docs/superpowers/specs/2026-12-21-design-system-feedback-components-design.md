@@ -642,7 +642,7 @@ object PushlogHelpBubbleDefaults {
 
 - 새 `HelpBubbleCloseButton`이다. `overhang`(사방 12dp), 38dp 크기, `pushlogClickArea`, `pushlogPressScale`, `drawXmarkLineIcon`을 쓴다. 배치에는 14dp만 알린다. 접근성 이름은 `designsystem_close`다.
 - 판정 영역은 몸통의 위 끝과 끝 쪽 끝에 딱 맞고, 글자와는 8dp 겹친다. 글자보다 위에 두어 버튼이 먼저 받는다.
-- 노드 크기는 38dp로 두고, Compose가 손가락 판정을 48dp까지 넓히는 것은 막지 않는다. 옆의 글을 누르면 닫히지 않고, 넓어지는 자리는 버튼 옆의 빈 몸통 5dp뿐이며, 막으면 Android 권장 터치 크기 48dp보다 작아진다.
+- 노드 크기는 38dp로 두고, Compose가 손가락 판정을 48dp까지 넓히는 것은 막지 않는다. 넓어지는 자리는 버튼 아래의 빈 몸통 최대 5dp와 `modifier`로 몸통을 넓혔을 때의 끝 쪽 5dp뿐이고, 옆의 글을 누르면 닫히지 않는다. 막아서 얻는 것이 적고, 막으면 누를 자리가 더 줄어든다. 막지 않아도 실제로 누를 수 있는 자리는 Android 권장 터치 크기 48×48dp에 못 미친다(한계).
 - 눌리면 배경 없이 스스로 줄어든다(`scaleScope: self`). 창이 포커스를 받지 않으므로 포커스 고리는 달지 않는다.
 - 누르면 `state.request`로 `CLOSE_BUTTON`을 보낸다.
 
