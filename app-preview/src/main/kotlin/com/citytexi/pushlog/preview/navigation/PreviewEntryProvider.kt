@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.citytexi.pushlog.preview.component.loadingContentPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogActionButtonPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogBottomSheetPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogCardNumberInputPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogCheckboxGroupPreviewEntry
@@ -15,6 +16,10 @@ import com.citytexi.pushlog.preview.component.pushlogContextualFloatingButtonPre
 import com.citytexi.pushlog.preview.component.pushlogFieldLabelPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogInputButtonPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogMannerTempBadgePreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogMannerTempPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogNotificationBadgeBoxPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogNotificationBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogPopoverPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogQuantityPickerPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogRadioGroupPreviewEntry
@@ -84,5 +89,10 @@ fun previewEntryProvider(
         pushlogTimePickerPreviewEntry(onBack)
         pushlogBottomSheetPreviewEntry(onBack)
         pushlogPopoverPreviewEntry(onBack)
+        pushlogBadgePreviewEntry(onBack)
+        pushlogNotificationBadgePreviewEntry(onBack)
+        pushlogNotificationBadgeBoxPreviewEntry(onBack)
+        pushlogMannerTempPreviewEntry(onBack)
+        pushlogMannerTempBadgePreviewEntry(onBack)
         loadingContentPreviewEntry(onBack)
     }
