@@ -44,7 +44,7 @@ tags: [architecture, design-system]
 | `pushlogSelectableArea` | 단일 선택 탭 영역, `Role.RadioButton` | `PushlogRadio` |
 | `pushlogToggleableArea` | 켬·끔 탭 영역, 역할을 인자로 받음 | `PushlogSwitch`(`Role.Switch`) |
 | `pushlogPressIndication` | 탭 없이 눌림 색, 축소, 포커스 고리를 보임. 축소와 고리는 끌 수 있음 | `PushlogCheckmark`, `PushlogRadiomark`, `PushlogPopover`·`PushlogDialog` 닫기 버튼 |
-| `pushlogFocusRing` | 키보드 포커스가 있는 동안 모양 바깥에 고리를 그림 | `PushlogPressableSurface`, `pushlogPressIndication`, `PushlogSwitchmark`, snackbar 버튼 |
+| `pushlogFocusRing` | 키보드 포커스가 있는 동안 모양 바깥이나 안쪽 가장자리에 고리를 그림 | `PushlogPressableSurface`, `pushlogPressIndication`, `PushlogSwitchmark`, snackbar 버튼 |
 | `pushlogPressScale` | 눌림 색 없이 축소만 보임 | `PushlogSwitchmark`, snackbar 버튼 |
 | `PushlogPressableSurface`의 `scaleScope` | `SELF`는 표면 전체, `CONTENT`는 안의 내용만 줄임 | 세그먼트 항목, `PushlogSelectBox`(`CONTENT`) |
 | `PushlogPressableSurface`의 `selectionMode` | `TOGGLE`은 toggleable, `SINGLE`은 selectable(`Role.RadioButton`) | 세그먼트 항목(`SINGLE`), `PushlogSelectBox`(`SINGLE`/`TOGGLE`) |
