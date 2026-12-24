@@ -1,0 +1,4 @@
+# 테스트가 쓰는 Robolectric android-all-instrumented jar 의 버전과 SHA-512. CI 캐시 키가 이 파일의 해시다.
+# Robolectric 버전이나 테스트 SDK 를 바꿀 때 고친다. 넣거나 고칠 줄은 unit-test 의 오류가 알려 준다.
+14-robolectric-10818077-i7 7cdc0b1306e7865f1acd25a363073149654caee5b8e278c5ae37ff4724185724eff39f0b0111800b521e640bb28698d9d2e655134a801569a0f07470e7b5f455
+16-robolectric-13921718-i7 0576318b89abb0a1c9a760a61bb68ccd2d509b33164b8265d6b1fb587a4b7629e1e805b6c7f8fbefab94fc03c8db8100b1d4856a32728803c242d2677aa7ec76
