@@ -189,6 +189,24 @@ class PushlogNotificationBadgeBoxTest {
     }
 
     @Test
+    fun appearingWithDefaultTransitionKeepsPosition() {
+        var visible by mutableStateOf(false)
+        setThemedContent {
+            Attached("count", ICON) { AnimatedVisibility(visible) { PushlogNotificationBadge(count = 3, it) } }
+            Attached("dot", ICON) { AnimatedVisibility(visible) { PushlogNotificationBadge(it) } }
+        }
+        repeat(2) {
+            visible = true
+            composeRule.waitForIdle()
+            assertBadgeAt("count", x = 16f, y = -4f)
+            assertBadgeAt("dot", x = 17f, y = 1f)
+            visible = false
+            composeRule.waitForIdle()
+            badges.clear()
+        }
+    }
+
+    @Test
     fun fadingBetweenKindsMovesBadge() {
         var showCount by mutableStateOf(false)
         setThemedContent {
@@ -203,7 +221,10 @@ class PushlogNotificationBadgeBoxTest {
                 },
             ) { Box(Modifier.size(24.dp).record(anchors, "dot").record(anchors, "count")) }
         }
-        listOf(false, true, false).forEach {
+        composeRule.waitForIdle()
+        assertBadgeAt("dot", x = 17f, y = 1f)
+        listOf(true, false).forEach {
+            badges.clear()
             showCount = it
             composeRule.waitForIdle()
             if (it) assertBadgeAt("count", x = 16f, y = -4f) else assertBadgeAt("dot", x = 17f, y = 1f)
