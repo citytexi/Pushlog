@@ -2,13 +2,14 @@ package com.citytexi.pushlog.core.designsystem.component.loading
 
 import androidx.compose.animation.core.CubicBezierEasing
 
-// SEED qvism-preset keyframes.ts의 progress-circle 무한 회전.
-internal const val INDETERMINATE_CYCLE_MILLIS = 1200f
+// SEED qvism-preset keyframes.ts와 progress-circle.yaml indeterminate=true의 무한 회전.
+// 주기와 easing은 ProgressCircleSpinner도 쓴다.
+internal const val INDETERMINATE_CYCLE_MILLIS = 1200
 private const val HEAD_END_MILLIS = 900f
 private const val TAIL_START_MILLIS = 400f
-private val HeadEasing = CubicBezierEasing(0.35f, 0f, 0.65f, 1f)
-private val TailEasing = CubicBezierEasing(0.35f, 0f, 0.65f, 0.6f)
-private val RotateEasing = CubicBezierEasing(0.35f, 0.25f, 0.65f, 0.75f)
+internal val HeadEasing = CubicBezierEasing(0.35f, 0f, 0.65f, 1f)
+internal val TailEasing = CubicBezierEasing(0.35f, 0f, 0.65f, 0.6f)
+internal val RotateEasing = CubicBezierEasing(0.35f, 0.25f, 0.65f, 0.75f)
 
 /**
  * SEED 회전의 [elapsedMillis] 시각에 보이는 호.

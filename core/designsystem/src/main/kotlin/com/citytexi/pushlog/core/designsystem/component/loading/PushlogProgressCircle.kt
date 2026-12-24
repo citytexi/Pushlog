@@ -78,8 +78,8 @@ private fun SpinningArc(
     val elapsed =
         rememberInfiniteTransition(label = "pushlogProgressCircle").animateFloat(
             initialValue = 0f,
-            targetValue = INDETERMINATE_CYCLE_MILLIS,
-            animationSpec = infiniteRepeatable(tween(INDETERMINATE_CYCLE_MILLIS.toInt(), easing = LinearEasing)),
+            targetValue = INDETERMINATE_CYCLE_MILLIS.toFloat(),
+            animationSpec = infiniteRepeatable(tween(INDETERMINATE_CYCLE_MILLIS, easing = LinearEasing)),
             label = "elapsed",
         )
     ProgressCircleArc(

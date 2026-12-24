@@ -13,12 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
-// SEED progress-circle.yaml indeterminate=true.
-private const val CYCLE_MILLIS = 1200
-private val HeadEasing = CubicBezierEasing(0.35f, 0f, 0.65f, 1f)
-private val TailEasing = CubicBezierEasing(0.35f, 0f, 0.65f, 0.6f)
-private val RotateEasing = CubicBezierEasing(0.35f, 0.25f, 0.65f, 0.75f)
-
 /**
  * 끝나는 때를 모르는 로딩에 쓰는 원. 접근성 노드를 만들지 않으니 상태 설명은 쓰는 컴포넌트가 붙인다.
  */
@@ -44,4 +38,5 @@ internal fun ProgressCircleSpinner(
     )
 }
 
-private fun cycle(easing: CubicBezierEasing) = infiniteRepeatable<Float>(tween(CYCLE_MILLIS, easing = easing), RepeatMode.Restart)
+private fun cycle(easing: CubicBezierEasing) =
+    infiniteRepeatable<Float>(tween(INDETERMINATE_CYCLE_MILLIS, easing = easing), RepeatMode.Restart)
