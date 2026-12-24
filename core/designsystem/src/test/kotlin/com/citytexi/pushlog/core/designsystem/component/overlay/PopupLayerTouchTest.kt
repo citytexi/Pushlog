@@ -82,6 +82,9 @@ class PopupLayerTouchTest {
             sendOutside(x, y, pressure = 0f)
             assertEquals("($x, $y)", NONE, host.reasons)
         }
+        // 접근성 서비스가 앵커를 클릭하면 시스템이 이렇게 만든 이벤트를 먼저 보낸다.
+        sendOutside(0f, 0f, pressure = 1f)
+        assertEquals("accessibility click", NONE, host.reasons)
         sendOutside(5f, 5f)
         assertEquals(OUTSIDE_ONCE, host.reasons)
     }

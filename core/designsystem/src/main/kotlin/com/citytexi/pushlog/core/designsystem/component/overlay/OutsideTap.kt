@@ -22,7 +22,8 @@ internal fun anchorTapArea(
 /**
  * 좌표가 지워진 이벤트와 앵커 안의 탭이면 false.
  *
- * 다른 앱의 창(키보드 등)을 누르면 좌표와 압력이 모두 0으로 지워져 온다. 화면이 돌아가 있으면 [rawX], [rawY]는 0에서 다른 모서리로 옮겨지므로 [pressure]로 가린다.
+ * - 다른 앱의 창(키보드 등)을 누르면 좌표와 압력이 모두 0으로 지워져 온다. 화면이 돌아가 있으면 [rawX], [rawY]가 다른 모서리로 옮겨지므로 [pressure]로 가린다.
+ * - TalkBack 같은 접근성 서비스가 뒤 화면을 클릭하면 시스템이 좌표 (0, 0), 압력 1인 이벤트를 만들어 보낸다. 앵커를 클릭한 것과 구분할 수 없어 모두 버린다.
  */
 internal fun isOutsideTap(
     rawX: Float,
@@ -30,7 +31,7 @@ internal fun isOutsideTap(
     pressure: Float,
     anchorArea: Rect?,
 ): Boolean {
-    val cleared = pressure == 0f
+    val cleared = pressure == 0f || (rawX == 0f && rawY == 0f)
     val onAnchor = anchorArea?.contains(Offset(rawX, rawY)) == true
     return !cleared && !onAnchor
 }

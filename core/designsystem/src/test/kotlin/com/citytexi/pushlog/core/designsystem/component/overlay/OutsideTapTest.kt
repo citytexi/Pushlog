@@ -23,6 +23,7 @@ class OutsideTapTest {
     @Test
     fun clearedCoordinatesAreNotOutside() {
         assertFalse(isOutsideTap(0f, 0f, pressure = 0f, anchorArea = null))
+        assertFalse("accessibility click", isOutsideTap(0f, 0f, pressure = 1f, anchorArea = null))
         assertFalse("rotated screen", isOutsideTap(0f, 1080f, pressure = 0f, anchorArea = null))
         assertFalse(isOutsideTap(0f, 0f, pressure = 0f, anchorArea = Rect(88f, 188f, 136f, 236f)))
     }
@@ -39,7 +40,6 @@ class OutsideTapTest {
     @Test
     fun everyRealTapIsOutsideWithoutArea() {
         assertTrue(isOutsideTap(112f, 212f, pressure = 1f, anchorArea = null))
-        assertTrue("on the top left corner of the screen", isOutsideTap(0f, 0f, pressure = 1f, anchorArea = null))
         assertTrue("on the left edge of the screen", isOutsideTap(0f, 212f, pressure = 1f, anchorArea = null))
         assertTrue("on the top edge of the screen", isOutsideTap(112f, 0f, pressure = 1f, anchorArea = null))
     }
