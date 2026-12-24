@@ -19,6 +19,10 @@
 - 설계 판단 기준: [`decision-criteria.md`](decision-criteria.md)
 - 스펙은 `docs/superpowers/specs/`, 계획은 `docs/superpowers/plans/`에 둔다.
 
+## 작업 공간
+
+메인 체크아웃에서 작업 브랜치를 바꿔 가며 한다. 워크트리는 사용자가 요청할 때만 만든다(`git-flow`의 `Overview`).
+
 ## 검증
 
 [`CLAUDE.md`](../CLAUDE.md)의 `검증` 절을 따른다. 문서만 바꾼 변경의 예외도 거기 있다.
@@ -41,6 +45,6 @@
 `work-issue`의 공통 조건에 더해, 아래에 닿으면 사용자에게 묻는다.
 
 - 알림 내용이 기기 밖으로 나가거나 로그에 남을 수 있다.
-- `ModuleRules`나 Konsist 규칙을 바꿔야 한다.
+- `ModuleRules`나 Konsist 규칙을 더하거나 바꿔야 한다. 규칙을 약화하는 것은 `CLAUDE.md`의 금지 사항이라 선택지로 내지 않는다. 구조를 바꾸는 대안이나 완료 조건 조정을 묻는다.
 - 새 라이브러리나 모듈이 필요하다.
 - 릴리스, 핫픽스, 버전 변경이다.
