@@ -21,6 +21,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * 반올림하지 않으므로 계산 오차가 있는 값은 긴 소수로 보인다. 필요하면 넘기기 전에 반올림한다. 그래야 글자와 단계가 함께 맞는다.
  *
  * [emote]는 온도의 단계를 받아 글자 뒤에 32dp로 그리는 장식이다. 접근성 트리에서 숨는다.
+ * 자리는 24dp만 차지하고 사방 4dp는 그 밖으로 나간다. 조상이 자기 경계로 자르면 그 부분이 잘린다.
  */
 @Composable
 fun PushlogMannerTemp(

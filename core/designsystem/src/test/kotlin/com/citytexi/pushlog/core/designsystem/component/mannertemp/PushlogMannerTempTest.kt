@@ -166,6 +166,14 @@ class PushlogMannerTempTest {
     }
 
     @Test
+    fun narrowBadgeEllipsizesInOneLine() {
+        setThemedContent { Box(Modifier.width(60.dp)) { PushlogMannerTempBadge(HUGE) } }
+        val layout = textLayoutOf(HUGE)
+        assertEquals(1, layout.lineCount)
+        assertTrue(layout.isLineEllipsized(0))
+    }
+
+    @Test
     fun textDirectionIsLtrInRtl() {
         setThemedContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
