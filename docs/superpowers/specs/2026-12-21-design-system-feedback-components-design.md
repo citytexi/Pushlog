@@ -1020,12 +1020,12 @@ fun PushlogDismissiblePageBanner(
 | `component.dismissbutton` | `internal` `DismissButton`. 두 컴포넌트가 함께 쓴다 |
 | `component.messagetext` | 제목과 본문을 한 `AnnotatedString`으로 잇는 `internal` 순수 함수. 두 컴포넌트가 함께 쓴다 |
 | `component.icon` | 새 `ChevronRightLineDrawing.kt`. `XmarkLineDrawing.kt`를 `component.overlay`에서 옮긴다. `OverlayCloseButton.kt`와 `BottomSheetCloseButton.kt`는 import만 바뀐다 |
-| `component.pressable` | 새 `PressableGradient`, 새 `PushlogLinkText`(`internal`). `PushlogPressableSurface.kt`, `PushlogPressable.kt`, `PressColorNode.kt`를 고친다 |
+| `component.pressable` | 새 `PressableGradient`, 새 `PushlogLinkText`(`internal`). `PushlogPressableSurface.kt`, `PushlogPressable.kt`, `PressColorNode.kt`, `FocusRingNode.kt`를 고친다 |
 | `theme.color` | `PushlogGradientColors`에 토큰 둘을 더한다 |
 | `theme.typography` | `PushlogSkeleton`의 한 줄 재기를 옮긴 `@Composable internal fun rememberLineHeight(style: TextStyle): Dp`. 동작은 그대로다 |
 
 - `licenses/seed-design-NOTICE`에 `IconChevronRightLine`(`@karrotmarket/react-monochrome-icon` 1.35.0)의 출처를 더한다. "오버레이 닫기 버튼의 X 경로"는 callout과 page-banner도 쓰므로 "닫기 버튼의 X 경로"로 고친다.
-- 문서는 `components/feedback.md`에 선택 이유와 SEED와 다른 점을 적는다. `pressable.md`의 부품 표에 더할 줄은 PR 본문에서 제안한다.
+- 문서는 `components/feedback.md`에 선택 이유와 SEED와 다른 점을 적는다. `pressable.md`의 부품 표에 더할 줄과 고리의 자리·색 설명(안쪽 고리, 글자색 고리)은 PR 본문에서 제안한다.
 
 #### 배치 값 (#83)
 
@@ -1096,10 +1096,10 @@ gradient: PressableGradient? = null,
 - `gradient`가 있으면 `PressColorNode`가 `color` 대신 그린다. 눌림 여부로 두 `Brush` 가운데 하나를 고르고 **즉시** 바꾼다. 고르는 규칙은 단색의 `target()`과 같다.
 - 그라데이션일 때는 눌림이 바뀌어도 읽는 애니메이션 값이 없으므로 노드가 `invalidateDraw`를 직접 부른다.
 - 컴포넌트는 `MAGIC`일 때 `color`와 `pressedColor`에 `bg.transparent`를 넘긴다.
-- `gradient`의 유무가 바뀌면 `color`는 전환 없이 목표값으로 바로 간다. 전환하면 투명에서 단색으로 가는 동안 뒤 화면이 비친다. 단색끼리 바뀔 때는 지금처럼 전환한다.
+- `gradient`의 유무가 바뀌면 `color`는 전환 없이 목표값으로 바로 간다. 전환하면 투명에서 단색으로 가는 동안 뒤 화면이 비친다. `coroutineScope.launch { snapTo }`는 다음 프레임에 끝날 수 있으므로, snap이 끝날 때까지 `draw`가 애니메이션 값 대신 `target()`을 직접 그린다. 단색끼리 바뀔 때는 지금처럼 전환한다.
 - 누르는 도중 단색과 magic 사이로 바뀌어도 같은 노드라 눌린 모습이 이어진다.
 - **막는 조합:** `gradient`와 `selected != null`, `gradient`와 `readOnly = true`는 `PushlogPressableSurface`의 `require`로 막는다. 그 갈래는 `gradient`를 넘기지 않아 조용히 무시하게 되기 때문이다.
-- `PressableGradient`는 값으로 같은지 비교되고 `remember`로 갖는다. 그러지 않으면 재조합마다 노드가 갱신되고 셰이더를 새로 만든다.
+- `PressableGradient`는 `remember`로 갖는다. 재조합마다 객체를 만들고 정지점을 비교하는 비용을 없앤다. `GradientBrush`가 `data class`라 값이 같으면 `remember` 없이도 노드는 갱신되지 않는다.
 - `pushlogPressIndication`에는 `gradient`를 열지 않는다. 같은 노드를 쓰므로 기존 모습이 바뀌지 않는지만 확인한다.
 
 #### 글: 제목, 본문, 링크
@@ -1125,18 +1125,18 @@ internal fun PushlogLinkText(
 ```
 
 - 부르는 쪽이 `text` 끝에 공백 두 칸을 붙여 넘긴다. 링크가 없으면 이 함수를 쓰지 않고 `Text`로 그린다.
-- 밑줄은 `TextDecoration.Underline`이다. 눌림 색과 축소는 없다. 링크 글자색은 본문과 같다.
+- 밑줄은 링크 구간의 `SpanStyle`에 `TextDecoration.Underline`으로 단다. `LinkAnnotation.Clickable`의 `styles`는 비운다. 비우면 누름이나 포커스마다 글 스타일을 다시 적용하는 경로가 생기지 않는다. 눌림 색과 축소는 없다. 링크 글자색은 본문과 같다.
 - 콜백은 `rememberUpdatedState`로 읽는다. 콜백이 바뀔 때 글을 다시 만들면 링크 상태를 가진 `TextLinkScope`도 새로 생긴다.
 - 보조적인 내용에만 쓰고 행동을 유도할 때는 `PushlogActionableCallout`을 쓴다고 KDoc에 적는다(SEED 문서).
 
 **링크 고리:** Compose는 링크의 `interactionSource`를 밖으로 내지 않는다. 대신 링크 노드가 글 `Layout`의 자식이고 링크가 하나뿐이라는 사실을 쓴다.
 
-1. 글 노드에 `onFocusChanged`를 단다. `hasFocus`가 참이면 링크가 포커스를 가진 것이다.
+1. 글 노드에 `onFocusChanged`를 단다. `hasFocus`가 참이면 링크가 포커스를 가진 것이다. 링크의 `combinedClickable`은 글 `Layout`의 자식에 있고, `FocusTargetNode.dispatchFocusCallbacks`는 다음 포커스 대상을 만날 때까지 조상의 FocusEvent 노드에 상태를 보낸다(Compose 소스로 확인).
 2. 이 값을 `internal` `MutableInteractionSource`에 `FocusInteraction.Focus`와 `Unfocus`로 흘린다. 링크가 사라지거나 노드가 떨어지면 남은 `Focus`를 `Unfocus`로 끝낸다.
 3. `onTextLayout`의 `TextLayoutResult`에서 링크 구간의 경계 상자를 얻는다. 여러 줄에 걸치면 전체를 감싸는 상자 하나다.
 4. 그 상자를 `r1` 모서리의 윤곽으로 돌려주는 `Shape`를 만들어 `pushlogFocusRing`에 넘긴다. 고리는 상자 바깥에 그려진다. `Shape`는 값으로 비교되어 상자가 바뀌면 고리도 다시 그린다.
 
-구현의 첫 단계에서 `hasFocus`가 실제로 오는지 테스트로 확인한다. 오지 않으면 고리 대신 `TextLinkStyles.focusedStyle`에 배경 `bg.transparentPressed`를 주고 차이를 `feedback.md`에 적는다.
+구현의 첫 단계에서 `hasFocus`가 실제로 오는지 테스트로 확인한다. 오지 않으면 고리 대신 `styles`에 `TextLinkStyles`를 넘겨 `focusedStyle`에 배경 `bg.transparentPressed`를 주고 차이를 `feedback.md`에 적는다.
 
 #### page-banner의 action
 
@@ -1158,10 +1158,11 @@ internal fun DismissButton(
     focusRingShape: Shape,
     modifier: Modifier = Modifier,
     focusRingInset: Dp = 0.dp,
+    focusRingColor: Color = Color.Unspecified,
 )
 ```
 
-- 구조는 `overhang(x3)` → `size(x10)` → `pushlogClickArea`와 이름 → `pushlogPressScale` → `pushlogFocusRing(focusRingShape, focusRingInset)` → `pushlogPressIndication(scale = false, focusRing = false)`다. 앞 간격은 부르는 쪽이 준다.
+- 구조는 `overhang(x3)` → `size(x10)` → `pushlogClickArea`와 이름 → `pushlogPressScale` → `pushlogFocusRing(focusRingShape, focusRingInset, focusRingColor)` → `pushlogPressIndication(scale = false, focusRing = false)`다. 앞 간격은 부르는 쪽이 준다.
 - 눌림 배경은 `bg.transparent`에서 `bg.transparentPressed`로 바뀌고 모서리는 `r2`(8dp)다. 버튼 전체가 준다.
 - 판정 영역은 40dp다. 이웃에 누르는 요소가 없으면 Compose가 터치 범위를 48dp까지 넓힌다.
 - 아이콘은 `drawXmarkLineIcon`이고 장식이다. 이름은 `designsystem_close`("닫기")로 고정한다.
@@ -1170,16 +1171,21 @@ internal fun DismissButton(
 
 `pushlogFocusRing`은 기준 모양을 3dp 넓힌 자리에 선 가운데를 두고 2dp 두께로 그린다. 안쪽 고리는 `focusRingInset = dimension.focusRingExtent`(4dp)를 주면 가장자리에서 0~2dp 안쪽이 되어 SEED `inside`와 자리가 같다. 이때 모서리가 커지지 않게 기준 모양을 줄여서 넘긴다.
 
-| 대상 | 위치 | 기준 모양 | 선 가운데의 반지름 (SEED) |
-|---|---|---|---|
-| `PushlogActionableCallout` | 바깥 | `r2Half`(표면과 같음) | 표면 고리의 공통 규칙 |
-| `PushlogActionablePageBanner` | 안쪽 | 네모 | 0dp (0dp) |
-| callout 닫기 버튼 | 바깥 | `r2` | 표면 고리의 공통 규칙 |
-| page-banner 닫기 버튼 | 안쪽 | `r1`(4dp) | 7dp (7dp) |
-| page-banner action | 안쪽 | `r0Half`(2dp) | 5dp (3dp) |
-| callout 링크 | 바깥 | 링크 경계 상자, `r1` | 표면 고리의 공통 규칙 |
+| 대상 | 위치 | 기준 모양 | 선 가운데의 반지름 (SEED) | 색 |
+|---|---|---|---|---|
+| `PushlogActionableCallout` | 바깥 | `r2Half`(표면과 같음) | 표면 고리의 공통 규칙 | `stroke.focusRing` |
+| `PushlogActionablePageBanner` | 안쪽 | 네모 | 0dp (0dp) | `*_SOLID`는 글자색, 나머지는 `stroke.focusRing` |
+| callout 닫기 버튼 | 바깥 | `r2` | 표면 고리의 공통 규칙 | `stroke.focusRing` |
+| page-banner 닫기 버튼 | 안쪽 | `r1`(4dp) | 7dp (7dp) | 뿌리와 같음 |
+| page-banner action | 안쪽 | `r0Half`(2dp) | 5dp (3dp) | 뿌리와 같음 |
+| callout 링크 | 바깥 | 링크 경계 상자, `r1` | 표면 고리의 공통 규칙 | `stroke.focusRing` |
 
 action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, `pushlogFocusRing`은 각진 모서리를 각진 채로 넓힌다. 그래서 둥근 토큰 가운데 가장 작은 `r0Half`를 쓰고 차이를 기록한다.
+
+**고리 색:** 안쪽 고리는 배너 배경 위에 그려진다. `*_SOLID`에서는 `stroke.focusRing`이 배경과 구분되지 않아 글자색을 쓴다. 다크의 `INFORMATIVE_SOLID`는 배경과 고리가 같은 `blue600`이다.
+
+- `pushlogFocusRing`에 `color: Color = Color.Unspecified`를, `PushlogPressableSurface`에 `focusRingColor: Color = Color.Unspecified`를 더한다. `Unspecified`면 지금처럼 `stroke.focusRing`이다. 기존 호출은 기본값이라 모습이 같다.
+- 색은 `PushlogPageBannerVariant`의 `internal` 멤버가 `else` 없는 `when (this)`로 답한다. `*_SOLID` 다섯은 글자색, `*_WEAK` 다섯과 `MAGIC`은 `Color.Unspecified`다. 뿌리, 닫기 버튼, action이 이 값을 함께 쓴다.
 
 #### 아이콘
 
@@ -1223,6 +1229,7 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 | page-banner | `extendSafeAreaX`가 배경을 inset까지 넓힌다. 고리와 축소 기준은 안전 영역 안의 너비다 | 배경은 받은 너비 전체이고 내용이 inset을 피한다. 고리와 축소 기준은 배너 전체 너비다 |
 | page-banner | 앞 아이콘을 글자 크기와 상관없이 2px 내린다 | 첫 줄 가운데에 맞춘다 |
 | page-banner action | 안쪽 고리의 선 가운데 반지름이 3dp | 5dp |
+| page-banner `*_SOLID` | 고리 색이 어디서나 같은 색 하나다 | 뿌리, 닫기 버튼, action의 고리가 글자색이다 |
 | callout 링크 | 밑줄이 글자에서 2px 떨어진다 | `TextDecoration.Underline`의 기본 자리 |
 | callout 링크 | `inline-block`이라 한 덩어리로 줄을 바꾼다 | 본문처럼 줄 중간에서 나뉠 수 있다. 고리는 전체를 감싸는 상자 하나다 |
 | 단색 톤의 눌림 | 배경이 즉시 바뀐다 | 150ms로 바뀐다. magic은 SEED처럼 즉시라 두 톤이 다르다 |
@@ -1242,7 +1249,8 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 - 누르는 도중의 교체: 단색에서 magic, magic에서 단색으로 바꿔도 눌림이 이어지고 떼면 남지 않는다. magic에서 단색으로 바뀔 때 뒤 화면이 비치지 않는다. `interactionSource`를 바꾸면 눌림이 남지 않는다.
 - 막는 조합: `gradient`와 `selected`, `gradient`와 `readOnly`는 예외다.
 - 고리: 키보드 포커스에서 callout은 바깥, page-banner는 안쪽이다. 링크에 포커스가 오면 글 노드의 `hasFocus`가 참이고 고리가 보인다. 포커스를 잃거나 포커스를 가진 링크가 사라지면 고리도 사라진다.
-- 직접 쓴 스크린샷(라이트·다크): 눌린 magic과 단색, 두 컴포넌트의 고리, 닫기 버튼·action·링크의 고리, RTL의 chevron.
+- 고리 색: `*_SOLID` 다섯의 뿌리, 닫기 버튼, action은 글자색이고 `*_WEAK`, `MAGIC`, callout은 `stroke.focusRing`이다. 색을 주지 않은 `pushlogFocusRing`과 `PushlogPressableSurface`도 `stroke.focusRing`이다.
+- 직접 쓴 스크린샷(라이트·다크): 눌린 magic과 단색, 두 컴포넌트의 고리, 닫기 버튼·action·링크의 고리, 다크 `INFORMATIVE_SOLID`의 고리, RTL의 chevron.
 - 미리보기 화면과 키는 여섯 쌍이다. 함수마다 톤이나 variant 전부, 긴 제목, 긴 본문, 아이콘 유무를 보인다. 링크와 action은 받는 형태에서 보인다. 캔버스 320×470을 넘지 않게 섹션을 나눈다.
 - 기존 스크린샷 차이 0건: 고치기 전에 `recordRoborazziDebug`, 고친 뒤 `verifyRoborazziDebug`를 돌린다. `PushlogPressableSurface`를 쓰는 컴포넌트, `pushlogPressIndication`을 쓰는 컴포넌트, X 아이콘을 쓰는 오버레이, `PushlogSkeleton`을 모두 포함한다.
 
@@ -1282,15 +1290,15 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 
 | | A 만들지 않음 | B `LinkAnnotation.Clickable` | C 글 안의 자리에 놓는 버튼 |
 |---|---|---|---|
-| 정확성 | SEED 정의의 슬롯이 빠진다(확인) | 밑줄 간격과 줄바꿈이 SEED와 다르다. 스크린 리더에는 `ClickableSpan`으로 나간다(확인) | 밑줄, 고리, 줄바꿈이 SEED와 맞는다(확인). 스크린 리더가 두 번 읽을 수 있다(추정) |
-| 안정성 | 실패 경로가 없다(확인) | 빈 링크 글자는 지나간다. 콜백을 고정해야 `TextLinkScope`가 새로 생기지 않는다(확인) | 빈 링크 글자에 `appendInlineContent`가 예외를 던진다(확인) |
+| 정확성 | SEED 정의의 슬롯이 빠진다(확인) | 밑줄 간격과 줄바꿈이 SEED와 다르다. 스크린 리더에는 `ClickableSpan`으로 나간다(확인) | 밑줄 간격과 한 덩어리 줄바꿈까지 SEED와 맞는다(확인). 스크린 리더가 두 번 읽을 수 있다(추정) |
+| 안정성 | 실패 경로가 없다(확인) | 빈 링크 글자는 지나간다. 콜백을 고정해야 `TextLinkScope`가 새로 생기지 않는다(확인) | 한 줄보다 긴 링크는 글 너비를 먼저 알아야 해서 배치를 한 번 더 한다(확인) |
 | 확장성 | 뒤 인자로 더할 수 있다(확인) | 다른 글의 링크에도 쓴다. `interactionSource`가 밖으로 나오지 않는다(확인) | 공용 눌림과 고리를 따라간다. 자리 크기를 재는 코드를 유지한다(확인) |
 | 성능 | 비용이 없다(확인) | 링크가 있을 때만 노드와 레이어가 는다(확인) | 글자 재기와 자리용 하위 조합이 더해져 가장 비싸다(확인) |
 
-- 고른 안: B. 정의에 있는 슬롯을 이유 없이 빼지 않는다. 고리는 글 노드의 `hasFocus`로 달 수 있다. 링크 노드가 글 `Layout`의 자식이기 때문이다(`BasicText.kt`, 확인). `hasFocus`가 실제로 오는지는 구현 첫 단계에서 테스트로 확인한다(추정). 잃는 것은 밑줄 간격과 덩어리 줄바꿈이다.
-- 버린 안: A. 완료 조건에는 없지만 SEED 정의가 빠진다. C. 빈 글자에서 예외가 나고, 결론을 가르는 두 번 읽힘을 확인할 수 없다. 공개 타입이 B와 같아 나중에 바꿀 수 있다.
+- 고른 안: B. 정의에 있는 슬롯을 이유 없이 빼지 않는다. C가 B보다 더 얻는 것은 밑줄 2px 간격과 한 덩어리 줄바꿈뿐이다. 고리는 B도 글 노드의 `hasFocus`로 그린다. C는 그 대신 자리 크기를 재고, 한 줄보다 긴 링크를 위해 배치를 한 번 더 하고, 그 코드를 유지해야 한다. 공개 타입이 같아 나중에 C로 바꾸기 쉽다. C가 한 번만 읽히더라도 고르는 안은 같다.
+- 버린 안: A. 완료 조건에는 없지만 SEED 정의가 빠진다. C. 얻는 모양 두 가지보다 재고 유지하는 비용이 크다.
 - 결정: 팀 (2026-12-24)
-- 다시 볼 조건: `hasFocus`로 고리를 달 수 없거나, 기기에서 C가 한 번만 읽히는 것을 확인한다.
+- 다시 볼 조건: 링크가 줄 중간에서 나뉘거나 밑줄이 글자에 붙는 것이 화면에서 문제가 되거나, `hasFocus`로 고리를 그릴 수 없다.
 
 ##### 4. page-banner의 버튼
 
@@ -1445,6 +1453,30 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 - 버린 안: A. 완료 조건인 큰 글자 스크린샷에서 어긋난 것이 보인다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 없음(내부 배치)
+
+##### 15. 진한 page-banner의 고리 색
+
+| | A `*_SOLID`는 글자색 | B 지금 색을 두고 한계만 기록 |
+|---|---|---|
+| 정확성 | 평소 배경과의 대비가 라이트 3.76:1, 다크 3.82:1 이상이다(확인, 계산). SEED의 고리 색과 다르다(확인) | SEED와 같다(확인). 대비가 아래 표처럼 낮아 키보드 사용자가 포커스 위치를 볼 수 없다(확인, 계산) |
+| 안정성 | 기존 호출은 기본값이라 모습이 같다(확인) | 바뀌는 코드가 없다 |
+| 확장성 | 진한 표면에 안쪽 고리를 그리는 다른 컴포넌트도 인자로 색을 준다. `internal` 인자가 는다 | 진한 표면마다 같은 한계가 남는다 |
+| 성능 | 색 하나를 고르는 비용뿐이다 | 비용이 없다 |
+
+`stroke.focusRing`과 평소 배경의 대비(확인, 계산)
+
+| variant | 라이트 | 다크 |
+|---|---|---|
+| `INFORMATIVE_SOLID` | 1.39:1 | 1.00:1 |
+| `CRITICAL_SOLID` | 1.32:1 | 1.01:1 |
+| `POSITIVE_SOLID` | 1.40:1 | 1.40:1 |
+| `WARNING_SOLID` | 2.10:1 | 1.91:1 |
+| `NEUTRAL_SOLID` | 4.69:1 | 3.50:1 |
+
+- 고른 안: A. 포커스 위치가 보이는 것이 SEED와 같은 색보다 크다. `NEUTRAL_SOLID`는 지금 색도 보이지만 `*_SOLID`의 규칙을 하나로 둔다.
+- 버린 안: B. 다크의 `INFORMATIVE_SOLID`에서는 고리가 배경과 같은 색이다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 진한 배경 위의 고리 색을 정한다.
 
 ##### 답이 하나였던 결정 (#83)
 
