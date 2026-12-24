@@ -78,6 +78,63 @@ class OverhangTest {
             .assertTopPositionInRootIsEqualTo((-10).dp)
     }
 
+    @Test
+    fun zeroVerticalKeepsHeight() {
+        composeRule.setContent {
+            Box(Modifier.testTag(PARENT)) {
+                Box(Modifier.overhang(horizontal = 14.dp, vertical = 0.dp).testTag(CHILD).size(40.dp, 44.dp))
+            }
+        }
+        composeRule
+            .onNodeWithTag(PARENT)
+            .assertWidthIsEqualTo(12.dp)
+            .assertHeightIsEqualTo(44.dp)
+        composeRule
+            .onNodeWithTag(CHILD)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(44.dp)
+            .assertLeftPositionInRootIsEqualTo((-14).dp)
+            .assertTopPositionInRootIsEqualTo(0.dp)
+    }
+
+    @Test
+    fun negativeAxisCountsAsZero() {
+        composeRule.setContent {
+            Box(Modifier.testTag(PARENT)) {
+                Box(Modifier.overhang(horizontal = (-5).dp, vertical = 8.dp).testTag(CHILD).size(40.dp, 44.dp))
+            }
+        }
+        composeRule
+            .onNodeWithTag(PARENT)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(28.dp)
+        composeRule
+            .onNodeWithTag(CHILD)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(44.dp)
+            .assertLeftPositionInRootIsEqualTo(0.dp)
+            .assertTopPositionInRootIsEqualTo((-8).dp)
+    }
+
+    @Test
+    fun zeroOnBothAxesChangesNothing() {
+        composeRule.setContent {
+            Box(Modifier.testTag(PARENT)) {
+                Box(Modifier.overhang(0.dp).testTag(CHILD).size(40.dp, 44.dp))
+            }
+        }
+        composeRule
+            .onNodeWithTag(PARENT)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(44.dp)
+        composeRule
+            .onNodeWithTag(CHILD)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(44.dp)
+            .assertLeftPositionInRootIsEqualTo(0.dp)
+            .assertTopPositionInRootIsEqualTo(0.dp)
+    }
+
     private companion object {
         const val PARENT = "parent"
         const val CHILD = "child"

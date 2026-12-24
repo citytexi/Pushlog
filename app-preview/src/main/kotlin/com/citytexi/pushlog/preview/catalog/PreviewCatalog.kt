@@ -20,16 +20,19 @@ import com.citytexi.pushlog.preview.component.PushlogMannerTempPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgeBoxPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogPopoverPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogProgressCirclePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogQuantityPickerPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadioGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadioPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadiomarkPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRangeSliderPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogResidentNumberInputPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogResultSectionPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSearchInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSegmentedControlPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogSkeletonPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSliderPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSnackbarHostPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSwitchPreviewKey
@@ -89,5 +92,8 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogNotificationBadgeBox", PushlogNotificationBadgeBoxPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogMannerTemp", PushlogMannerTempPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogMannerTempBadge", PushlogMannerTempBadgePreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogProgressCircle", PushlogProgressCirclePreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSkeleton", PushlogSkeletonPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogResultSection", PushlogResultSectionPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )
