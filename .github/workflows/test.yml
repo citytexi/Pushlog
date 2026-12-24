@@ -31,10 +31,43 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/detect-code-changes
 
+      - name: Test Robolectric SDK script
+        if: steps.changes.outputs.code != 'false'
+        run: python3 -m unittest discover -s .github/scripts/robolectric_sdks -p 'test_*.py'
+
       - uses: ./.github/actions/setup-android-build
+        id: setup
         if: steps.changes.outputs.code != 'false'
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          robolectric-sdks: "true"
+
+      # push 트리거는 develop 에만 걸려 있다. 테스트가 FROM-CACHE 여도 캐시를 채우도록 테스트와 따로 받는다.
+      # 받지 못해도 Robolectric 이 테스트 중에 받으므로 잡을 실패시키지 않는다.
+      # exec: 시간 초과의 신호가 python 에 바로 가게 한다. bash 만 죽으면 받기가 테스트와 함께 돌아 확인 결과가 틀릴 수 있다
+      - name: Fetch Robolectric SDKs
+        id: fetch_sdks
+        if: github.event_name == 'push' && steps.changes.outputs.code != 'false'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+          SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
+        run: >-
+          exec python3 .github/scripts/robolectric_sdks/sdks.py fetch
+          --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
+
+      # conclusion 은 continue-on-error 때문에 실패해도 success 라 outcome 을 본다.
+      # cache-hit 은 캐시가 없으면 "false" 가 아니라 빈 문자열이다
+      - name: Save Robolectric SDKs
+        if: >-
+          github.event_name == 'push' && steps.changes.outputs.code != 'false'
+          && steps.fetch_sdks.outcome == 'success'
+          && steps.setup.outputs.robolectric-sdks-cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ steps.setup.outputs.robolectric-sdks-path }}
+          key: ${{ steps.setup.outputs.robolectric-sdks-key }}
 
       # testStarter: 유닛 테스트(Android testDebugUnitTest, JVM test, Konsist, build-logic ModuleRulesTest),
       # 계측 테스트 컴파일(assembleDebugAndroidTest, 에뮬레이터 없음), detekt, ktlint 를 묶은 집계 task다.
@@ -43,6 +76,16 @@ jobs:
       - name: Test
         if: steps.changes.outputs.code != 'false'
         run: ./gradlew testStarter --continue
+
+      # 테스트가 실패해도 돌려 받은 jar 를 알린다. setup 이 실패하면 비교할 스냅샷이 없다
+      - name: Report Robolectric SDK downloads
+        if: ${{ !cancelled() && steps.changes.outputs.code != 'false' && steps.setup.outcome == 'success' }}
+        env:
+          SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+          SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
+        run: >-
+          python3 .github/scripts/robolectric_sdks/sdks.py report
+          --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 
       # 실패해도 결과를 남긴다. 포크 PR 은 토큰이 읽기 전용이라 체크를 못 쓰므로 이 단계 실패는 무시한다
       - name: Publish test report
