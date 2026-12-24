@@ -31,7 +31,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
+import com.citytexi.pushlog.core.designsystem.component.overlay.bodyImage
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
+import com.citytexi.pushlog.core.designsystem.theme.color.LightPushlogColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,6 +68,20 @@ class PushlogResultSectionLayoutTest {
         composeRule.waitForIdle()
         assertEquals(8.dp, node(DESCRIPTION).top - node(TITLE).bottom)
         assertEquals(24.dp, node(PRIMARY).top - node(DESCRIPTION).bottom)
+    }
+
+    @Test
+    fun primaryActionIsNeutralWeakMedium() {
+        show()
+        val button = node(PRIMARY)
+        val section = section()
+        val image = composeRule.bodyImage(SECTION)
+
+        assertEquals(40.dp, button.height)
+        // 글자를 피해 왼쪽 여백의 가운데 높이를 본다.
+        val x = (button.left - section.left).value.toInt() + 8
+        val y = (button.top - section.top + button.height / 2).value.toInt()
+        assertColor(LightPushlogColors.bg.neutralWeak, image[x, y])
     }
 
     @Test

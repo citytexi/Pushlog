@@ -22,9 +22,14 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.bodyImage
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
+import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.DarkPushlogColors
+import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.LightPushlogColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -99,6 +104,59 @@ class PushlogProgressCircleTest {
 
         composeRule.runOnIdle { small = true }
         assertCircle(composeRule.bodyImage(PARENT))
+    }
+
+    @Test
+    fun toneColorsFollowTheme() {
+        var darkTheme by mutableStateOf(false)
+        val colors = mutableMapOf<PushlogProgressCircleTone, Pair<Color, Color>>()
+        composeRule.setContent {
+            PushlogTheme(darkTheme = darkTheme) {
+                PushlogProgressCircleTone.entries.forEach { colors[it] = it.trackColor() to it.rangeColor() }
+            }
+        }
+
+        composeRule.runOnIdle {
+            assertEquals(
+                mapOf(
+                    PushlogProgressCircleTone.NEUTRAL to (LightPalette.gray200 to LightPalette.gray500),
+                    PushlogProgressCircleTone.BRAND to (LightPalette.forest200 to LightPushlogColors.bg.brandSolid),
+                    PushlogProgressCircleTone.STATIC_WHITE to (LightPalette.staticWhiteAlpha300 to LightPalette.staticWhite),
+                ),
+                colors,
+            )
+            darkTheme = true
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                mapOf(
+                    PushlogProgressCircleTone.NEUTRAL to (DarkPalette.gray200 to DarkPalette.gray500),
+                    PushlogProgressCircleTone.BRAND to (DarkPalette.forest200 to DarkPushlogColors.bg.brandSolid),
+                    PushlogProgressCircleTone.STATIC_WHITE to (DarkPalette.staticWhiteAlpha300 to DarkPalette.staticWhite),
+                ),
+                colors,
+            )
+        }
+    }
+
+    @Test
+    fun sizeMetricsFollowSpec() {
+        val metrics = mutableMapOf<PushlogProgressCircleSize, Pair<Dp, Dp>>()
+        show {
+            PushlogProgressCircleSize.entries.forEach { size ->
+                size.metrics().let { metrics[size] = it.diameter to it.thickness }
+            }
+        }
+
+        composeRule.runOnIdle {
+            assertEquals(
+                mapOf(
+                    PushlogProgressCircleSize.SMALL to (24.dp to 3.dp),
+                    PushlogProgressCircleSize.MEDIUM to (40.dp to 5.dp),
+                ),
+                metrics,
+            )
+        }
     }
 
     private fun assertProgressThrows(progress: Float) {

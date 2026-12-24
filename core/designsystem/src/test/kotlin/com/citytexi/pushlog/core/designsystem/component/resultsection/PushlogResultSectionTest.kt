@@ -93,6 +93,29 @@ class PushlogResultSectionTest {
         assertNodes(texts = 0, buttons = 0)
     }
 
+    @Test
+    fun sizeMetricsUseThemeTokens() {
+        val actual = mutableMapOf<PushlogResultSectionSize, List<Any>>()
+        val expected = mutableMapOf<PushlogResultSectionSize, List<Any>>()
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                val typography = PushlogTheme.typography
+                val dimension = PushlogTheme.dimension
+                PushlogResultSectionSize.entries.forEach { size ->
+                    size.metrics().let {
+                        actual[size] = listOf(it.titleStyle, it.descriptionStyle, it.textGap, it.textBottom)
+                    }
+                }
+                expected[PushlogResultSectionSize.MEDIUM] =
+                    listOf(typography.t5Bold, typography.t4Regular, dimension.x2, dimension.x6)
+                expected[PushlogResultSectionSize.LARGE] =
+                    listOf(typography.t8Bold, typography.t5Regular, dimension.x3, dimension.x7)
+            }
+        }
+
+        composeRule.runOnIdle { assertEquals(expected, actual) }
+    }
+
     private fun assertNodes(
         texts: Int,
         buttons: Int,

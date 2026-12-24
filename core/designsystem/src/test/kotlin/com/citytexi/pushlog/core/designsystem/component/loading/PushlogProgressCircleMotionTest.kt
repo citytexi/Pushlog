@@ -9,7 +9,12 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import com.citytexi.pushlog.core.designsystem.component.overlay.CountingTracer
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
 import com.citytexi.pushlog.core.designsystem.component.overlay.bodyImage
@@ -94,6 +99,20 @@ class PushlogProgressCircleMotionTest {
         (1..40).forEach { set(0.1f + 0.02f * it) }
 
         assertColor(range, at(THREE_OCLOCK))
+    }
+
+    @Test
+    fun nullAfterValueStartsSpinning() {
+        show(0.5f)
+
+        set(null)
+        composeRule.onNodeWithTag(CIRCLE).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate),
+        )
+        composeRule.mainClock.advanceTimeBy(200)
+        val first = pixels()
+        composeRule.mainClock.advanceTimeBy(200)
+        assertNotEquals(first, pixels())
     }
 
     @Test
