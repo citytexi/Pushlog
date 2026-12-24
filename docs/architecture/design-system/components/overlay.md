@@ -4,17 +4,17 @@ title: 디자인 시스템 오버레이
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-22
+verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, DialogEnterScale, dialogConstraints, dialogOffset, AlertDialogButtons]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 오버레이
 
-열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 앵커 레이어(`AnchorLayer`), `PushlogPopover`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
 
 ## 닫기 요청
 
@@ -25,10 +25,10 @@ tags: [architecture, design-system]
 
 ## 키보드로 스크롤
 
-- 스크롤 컨테이너는 안의 요소에 포커스가 있을 때만 Page 키를 받는다. 글만 있는 오버레이에서는 포커스가 컨테이너 바깥의 `overlayPane`에 있어 넘길 방법이 없다. 그래서 pane이 안의 요소가 쓰지 않은 키를 받아 `overlayKeyScroll`을 단 자리를 움직인다. 본문(`OverlayBody`)과 popover 헤더에 달려 있다. 포커스를 받는 자리를 새로 만들지 않아 Tab 순서는 그대로다.
+- 스크롤 컨테이너는 안의 요소에 포커스가 있을 때만 Page 키를 받는다. 글만 있는 오버레이에서는 포커스가 컨테이너 바깥의 `overlayPane`에 있어 넘길 방법이 없다. 그래서 pane이 안의 요소가 쓰지 않은 키를 받아 `overlayKeyScroll`을 단 자리를 움직인다. 본문(`OverlayBody`)과 popover·dialog의 헤더(`OverlayHeader`)에 달려 있다. 포커스를 받는 자리를 새로 만들지 않아 Tab 순서는 그대로다.
 - Page 키는 포커스가 푸터나 닫기 버튼에 있어도 듣는다. 한 번에 스크롤되는 영역의 높이에서 흐림 띠를 뺀 만큼 넘긴다. 목록 위에 고정된 내용은 이 높이에 들어가지 않는다. 상태의 종류를 몰라 영역의 높이를 알 수 없으면 본문의 높이로 잰다. 다 넘기면 띠에 가렸던 줄을 읽지 못하고 지나친다. 고정된 내용에 밀려 영역이 띠보다 조금만 높으면 남는 거리가 거의 없으므로, 40dp와 영역의 4분의 3 가운데 작은 쪽만큼은 넘긴다. 본문 안의 요소에 포커스가 있으면 Compose의 스크롤 컨테이너가 먼저 받아 띠를 빼지 않고 넘긴다.
 - 위아래 방향키는 포커스가 pane에 있을 때만 40dp씩 움직인다. 한 쪽이 40dp보다 짧으면 한 쪽만큼이다. 아래 방향키는 본문에 포커스를 받을 요소가 있으면 스크롤하지 않고 그 안으로 들어간다. 스크롤을 먼저 하면 긴 목록을 끝까지 넘겨야 줄을 고를 수 있다.
-- popover 헤더가 줄어들어 스크롤될 때, 아래로는 헤더를 끝까지 넘긴 뒤 본문을 넘기고 위로는 본문부터 되돌린다.
+- popover나 dialog의 헤더가 줄어들어 스크롤될 때, 아래로는 헤더를 끝까지 넘긴 뒤 본문을 넘기고 위로는 본문부터 되돌린다.
 
 ## 퇴장과 겹침
 
@@ -86,27 +86,61 @@ tags: [architecture, design-system]
 
 ## popover 배치
 
-- 높이가 모자라면 `PopoverColumn`은 푸터에 제 높이를 먼저 주고, 남은 자리에서 본문 48dp를 지키며, 헤더는 나머지에서 스크롤하며 흐림 띠를 보인다. 본문이 48dp보다 짧으면 남은 자리는 헤더가 쓴다. 크기는 헤더에만 미리 묻는다. 본문의 `LazyColumn`은 intrinsic을 물으면 예외를 던진다.
+겉면(`OverlayPanel`)과 그 안의 헤더, 본문, 푸터, 닫기 버튼은 `PushlogDialog`도 함께 쓴다. 아래 규칙은 둘에 같이 적용된다. 닫기 버튼 자리의 수는 popover의 값이고, dialog는 아이콘이 1dp 아래에 있어 터치 영역과 제목이 없을 때의 본문 시작도 1dp씩 아래다. 닫기 버튼과 본문이 겹치기 시작하는 높이도 그만큼 크다.
+
+- 높이가 모자라면 `OverlayColumn`은 푸터에 제 높이를 먼저 주고, 남은 자리에서 본문 48dp를 지키며, 헤더는 나머지에서 스크롤하며 흐림 띠를 보인다. 본문이 48dp보다 짧으면 남은 자리는 헤더가 쓴다. 크기는 헤더에만 미리 묻는다. 본문의 `LazyColumn`은 intrinsic을 물으면 예외를 던진다.
 - 키보드가 올라와 있으면 시트와 같은 이유([시트의 배치](#시트의-배치))로 헤더와 본문이 푸터보다 먼저이고, 넘친 푸터는 잘린다. 키보드가 없을 때는 푸터를 남긴다. 내려서 다시 볼 키보드가 없다.
   - 위 여백만 보이거나 전부 잘린 푸터는 배치하지 않는다. 배치하지 않은 요소는 포커스 이동이 건너뛰어, 키보드의 다음 버튼이나 Tab이 보이지 않는 버튼에 닿지 않는다. 일부라도 보이면 그대로 쓴다. 푸터 안에 이미 포커스가 있으면 나갈 때까지 배치한다. 키보드를 연 입력이 푸터에 있을 때 빼면 입력이 끊긴다. 시트의 푸터는 이렇게 하지 않는다([시트의 배치](#시트의-배치)).
 - 닫기 버튼의 터치 영역은 제목이 있으면 눌림 배경과 같은 SEED 자리(위에서 12~64dp)이고 아이콘이 가운데에 있다. 제목이 없으면 1dp부터 아이콘 아래 끝인 49dp까지다. 이때는 본문이 49dp에서 시작해, SEED 자리를 쓰면 본문 끝 쪽 첫 줄을 누르다 popover가 닫힌다. 눌림 배경은 제목이 없어도 SEED 자리에 그린다. 제목이 있을 때도 49dp에서 끝내면 X보다 조금 아래를 누른 탭이 아무 일도 하지 않는다.
   - 본문이 위로 올라오면 터치 영역과 겹친다. 헤더와 본문이 나눠 쓰는 높이가 제목이 있으면 약 112dp(64dp에 본문 48dp를 더한 값), 없으면 약 97dp(49dp에 48dp를 더한 값)보다 낮을 때다. 모자란 만큼 본문의 위쪽 끝을 닫기 버튼이 받는다. 키보드가 올라왔거나 푸터가 높은 낮은 창에서 생긴다. 예를 들어 높이 360dp 창에 200dp 키보드가 올라오면 이 높이가 104dp라, 제목이 있는 popover에서 8dp가 겹친다. 자리가 넉넉해도 글자 크기가 1배보다 작고 제목이 한 줄뿐이면 헤더가 64dp보다 낮아져 몇 dp가 겹칠 수 있다.
 - 본문이 넘칠 때만 끝에 더하는 여백(`OverlayBody`의 `overflowPadding`)은 넘침 판정과 여백 추가를 같은 노드에서 한다. 상태로 옮기면 판정이 옛 값을 읽어 경계 높이에서 여백이 깜빡일 수 있다. 비교하는 높이에는 여백을 넣지 않는다. 넣으면 다 들어가는 내용도 넘친 것이 된다.
-- 흐림 띠와 넘침 여백은 보이는 높이의 4분의 1을 넘지 않는다(`cappedFogHeight`). popover 본문의 토큰 값 48dp를 48dp까지 줄어든 본문에 그대로 쓰면 띠가 본문을 통째로 덮어 입력한 글자가 흐려지고, 끝까지 스크롤하면 빈 여백만 보인다. 그러면 본문 48dp를 지키는 의미가 없다. 띠와 여백은 같은 함수로 계산해 서로 어긋나지 않게 한다. popover 본문은 192dp부터, 띠가 20dp인 popover 헤더와 시트 본문은 80dp부터 토큰 값 그대로다. SEED에는 없는 규칙이다.
+- 흐림 띠와 넘침 여백은 보이는 높이의 4분의 1을 넘지 않는다(`cappedFogHeight`). popover와 dialog 본문의 토큰 값 48dp를 48dp까지 줄어든 본문에 그대로 쓰면 띠가 본문을 통째로 덮어 입력한 글자가 흐려지고, 끝까지 스크롤하면 빈 여백만 보인다. 그러면 본문 48dp를 지키는 의미가 없다. 띠와 여백은 같은 함수로 계산해 서로 어긋나지 않게 한다. popover와 dialog의 본문은 192dp부터, 띠가 20dp인 곳(popover·dialog의 헤더, 시트 본문, alert)은 80dp부터 토큰 값 그대로다. SEED에는 없는 규칙이다.
 - 포커스를 받은 요소와 커서 줄을 보이게 할 때는 띠의 높이만큼을 비운다(`FogBringIntoViewSpec`). Compose 기본값은 아래쪽 끝을 뷰포트 끝에 맞춰 입력 중인 줄이 띠에 덮인다. 비우고 남은 자리보다 큰 요소는 위쪽을 맞춘다. `OverlayBody`가 `LocalBringIntoViewSpec`으로 주므로 시트와, 호출하는 쪽이 넣은 `LazyColumn`에도 적용된다.
   - 위쪽에는 포커스 고리가 나가는 4dp를 비운다. 거꾸로 옮겨 온 요소가 위쪽 끝에 딱 붙으면 고리의 위가 잘린다. 띠를 비우고 남은 자리에 요소와 4dp가 함께 들어가지 않으면 들어가는 만큼만 비운다. 이 여유는 본문 끝에서 띠가 사라졌을 때도 띠가 있는 것으로 보고 잰다. 끝에서만 더 비우면 위로 당긴 순간 띠가 생겨 다시 내려가고, 스크롤이 끝나지 않는다.
   - 스크롤 컨테이너는 키보드로 뷰포트가 줄어들 때 줄기 전 크기로도 묻는다. 이때 띠를 빼면 띠에 걸쳐 있던 칸을 원래 안 보이던 것으로 여겨 키보드 뒤에 남긴다. 그래서 묻는 크기가 지금 뷰포트와 같을 때만 뺀다. 지금 뷰포트는 `ScrollState`와 Lazy 목록·그리드의 상태에서만 알 수 있어, 다른 종류의 `bodyScrollableState`에는 띠를 비우지 않는다. `stickyHeader`가 위에 붙어 있는 목록도 헤더 높이를 뺀 크기로 물어 띠를 비우지 못한다. 그 높이는 공개되어 있지 않다.
   - 크기가 다른 물음은 바깥 규칙의 답을 그대로 돌려준다. 남은 스크롤 거리로 줄이는 것도 이 확인 뒤에 한다. 본문이 다 들어가면 남은 거리가 0이라, 확인 전에 줄이면 본문 안의 가로 줄이 포커스를 따라 스크롤하지 못한다.
   - 스스로 스크롤하는 본문은 내용에 바깥 규칙을 다시 준다. 호출하는 쪽의 목록에는 그럴 자리가 없어, 목록 안에 겹친 가로 줄의 너비가 목록의 높이와 1px까지 같으면 그 줄에도 띠만큼 비운다. 새 창(`ModalLayer`)은 띠의 규칙을 물려받지 않는다.
 
+## dialog
+
+`PushlogDialog`와 `PushlogAlertDialog`는 `DialogLayer`를 함께 쓴다. `DialogLayer`는 `ModalLayer`에 가운데 배치, 입장 배율, 모션을 더한다. `PushlogDialog`의 안쪽은 popover와 같은 부품이라 자리가 모자랄 때의 규칙도 같다([popover 배치](#popover-배치)). alert는 `OverlayBody` 하나에 글과 버튼을 모두 넣는다.
+
+### dialog의 위치와 키보드
+
+- 키보드와 겹치면 겹친 만큼만 위로 민다. 키보드 위에 남은 자리의 가운데로 옮기면 겹치지 않는 dialog까지 움직여 누르려던 자리가 바뀐다. 그 대신 밀려 올라간 dialog는 키보드에 간격 없이 붙는다.
+- 최대 높이의 비율은 키보드를 빼지 않은 창 높이에 곱한다. 남은 높이에 곱하면 키보드 위에 자리가 있는데도 긴 내용이 덜 보인다.
+- 세로는 안전 영역이 아니라 창의 가운데에 놓는다. 그 자리에서 위아래 안전 영역을 모두 피하도록 둘 가운데 큰 값을 양쪽에 비운다.
+
+### 입장 배율
+
+- 배율은 입장에만 있고 퇴장은 투명도만 바꾼다. 배율에 애니메이션을 따로 두지 않고 레이어의 진행값에서 계산한다(`DialogEnterScale`). 진행값이 하나라 투명도와 어긋나지 않고, 시스템의 애니메이션 삭제 설정도 따로 처리할 필요가 없다.
+- 퇴장 중 다시 열면 멈춘 배율에서 1로 이어 가야 하므로 방향이 바뀐 순간의 배율과 진행값을 기억한다. 방향이 바뀌었는지는 그리기 단계에서 판단한다. 조합이나 effect에서 적으면 한 프레임 늦어 그 프레임이 옛 기준으로 그려진다.
+- `DialogEnterScale`은 창 안에 `remember`한다. 창 밖에 두면 지난번의 배율이 남아 두 번째로 열 때부터 입장 배율이 보이지 않는다.
+- 배율과 투명도는 내용과 크기가 같은 노드에 건다. 앵커 레이어처럼 창 크기의 노드에 걸지 않아도 되는 것은 dialog에 그림자가 없기 때문이다. 그림자를 더하면 입장과 퇴장 중에 잘린다([모션](#모션)).
+
+### alert의 스크롤과 버튼
+
+- 글과 버튼을 통째로 스크롤한다. 버튼을 고정하면 낮은 창과 큰 글자에서 버튼만으로 자리가 차 글이 보이지 않을 수 있다. 그 대신 긴 alert는 버튼이 보이지 않은 채 열리고, 흐림 띠로 아래에 더 있음을 알린다. 키보드로는 Page 키로 글을 넘긴다. 아래 방향키는 스크롤하지 않고 첫 버튼으로 간다([키보드로 스크롤](#키보드로-스크롤)).
+- 가로에서는 보조 버튼이 시작 쪽, 주 버튼이 끝 쪽이고, 세로에서는 주 버튼이 위다. Tab 순서는 놓는 순서를 따르므로 `AlertDialogButtons`는 두 배치 모두 보이는 순서대로 놓는다. 그래서 Tab으로 처음 닿는 버튼이 가로에서는 보조, 세로에서는 주 버튼이다. 순서를 하나로 맞추면 세로에서 포커스가 아래에서 위로 가거나 주 버튼이 SEED와 반대 자리에 놓인다.
+- 가로와 세로는 글자 배율이 아니라 라벨의 너비로 정한다. 배율로 정하면 1배에서도 긴 라벨이 넘친다. 보조 버튼이 `GHOST`이면 SEED 배치를 따라 라벨이 짧아도 세로다.
+- 버튼 탭도 닫기 요청처럼 `ModalLayerState.request`를 거친다. 바로 부르면 다음 조합 전에 온 두 번째 탭이나 뒤로 가기까지 나가, 삭제가 두 번 불리거나 삭제와 취소가 함께 불린다. 그 대신 먼저 온 뒤로 가기를 화면이 거부하면 같은 프레임의 버튼 탭도 버려져 다시 눌러야 한다. `visible`을 동기로 바꾸지 않으면 다음 조합 뒤의 탭은 막지 못한다.
+- 닫기 버튼이 없어도 접근성 닫기는 다른 오버레이와 같은 `CLOSE_BUTTON`을 보낸다. `BACK`만 취소로 처리하는 화면에서는 접근성 닫기가 듣지 않으므로 이유를 가리지 않고 취소로 처리한다.
+- 주 버튼과 보조 버튼은 값의 타입이 다르다. 취소 버튼에 위험 색을 넣는 것처럼 SEED가 잘못된 예로 든 조합이 컴파일되지 않게 하려는 것이다.
+
 ## SEED와 다르게 한 것
 
 - 위로 끌 때의 고무줄 효과가 없다. 시트가 위로 늘어나면 아래에 빈틈이 보일 수 있다.
 - 닫힘 속도는 끌기 전체의 평균이 아니라 놓는 순간의 속도로 본다. 천천히 끌다가 튕겨 놓아도 닫히게 하려는 것이다.
+- dialog의 바깥 탭 닫기는 기본으로 켜져 있다. SEED registry는 꺼 두지만 시트, popover와 기본값을 맞춘다.
+- dialog의 너비는 창 크기와 상관없이 크기별 최대 너비와 창 너비의 90%를 모두 넘지 않는다. SEED는 768dp를 경계로 식을 바꾼다. 768dp 미만에서는 최대 너비로 제한하지 않고, 그 이상에서는 90% 대신 좌우 20dp만 비운다. 식을 하나로 두면 경계에서 너비가 갑자기 바뀌지 않는다. 그 대신 768~888dp 창에서는 `LARGE`가 SEED보다 좁다.
+- dialog와 alert는 키보드를 피해 위로 민다. SEED에는 키보드 규칙이 없다.
+- 낮은 창에서는 dialog의 헤더도 스크롤한다. SEED는 헤더와 푸터를 줄이지 않아, 낮은 창과 큰 글자에서 버튼에 닿지 못할 수 있다.
+- 제목이 없는 dialog의 본문은 닫기 아이콘 아래 끝에서 시작하고, 닫기 버튼의 터치 영역도 거기서 끝나도록 올라간다. SEED는 본문을 40dp에서 시작해 아이콘과 10dp 겹친다.
+- alert가 넘치면 아래쪽에 흐림 띠를 보인다. SEED에는 띠가 없다.
+- alert의 `marginY`(64dp)를 쓰지 않는다. 낮은 창과 큰 글자에서 글이 보일 자리가 거의 남지 않는다. SEED 웹도 정의에만 두고 쓰지 않는다.
 
 ## 다음 컴포넌트가 이어 쓸 자리
 
-- **dialog(#78):** `ModalLayer`에 자기 `ModalMotion`과 `overlayPane`을 준다. 본문은 `OverlayBody`에 자기 띠 높이를 주고 `overflowPadding`과 `dividerColor`를 쓴다.
 - **help-bubble(#80):** 위치 계산(`AnchorMath.kt`)만 함께 쓴다. `AnchorLayer`는 포커스를 가져가는 `Dialog`라 쓰지 않고, `Popup` 창과 화살표를 더한다.
 - **select(#38), menu(#22):** `PushlogPopover`가 아니라 `AnchorLayer`를 쓴다. 너비, 최대 높이, 좁을 때 지키는 최소 높이, 간격, 모션은 인자로 준다. select처럼 트리거와 너비가 같아야 하면 `AnchorWidth.MatchAnchor`를 준다.
 - **멈춤 높이(#79):** `SheetDragState`는 열림 자리를 목록으로 받는다. 지금은 자리가 하나뿐이다. 자리가 여럿이 되면 다음을 함께 고친다.
