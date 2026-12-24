@@ -50,7 +50,7 @@ internal fun bodyConstraints(
 
 /**
  * 화면 여백, 모서리 여백, 앵커 가운데 순으로 지킨다.
- * [liftedAnchor]는 키보드 위로 올린 자리, [actualAnchor]는 화면에 보이는 원래 자리다.
+ * [liftedAnchor]는 키보드 위로 올린 자리, [actualAnchor]는 키보드를 피하기 전의 원래 자리다. 잘린 부분도 포함한다.
  */
 internal fun arrowPosition(
     actualAnchor: IntRect,

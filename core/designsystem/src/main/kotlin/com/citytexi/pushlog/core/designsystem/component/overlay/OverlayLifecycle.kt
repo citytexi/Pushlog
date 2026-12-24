@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 /**
  * 창 종류와 상관없는 오버레이의 수명. [window]는 창이 있어야 하는 동안만 조합된다.
  * 호출하는 쪽과의 계약은 [ModalLayer]의 KDoc과 같다.
+ * 퇴장 중의 입력은 [window]가 [ignoreInputUnless]로 막는다.
  */
 @Composable
 internal fun OverlayLifecycle(

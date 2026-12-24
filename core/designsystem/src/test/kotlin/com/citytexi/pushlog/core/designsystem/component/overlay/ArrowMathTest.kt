@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class ArrowMathTest {
     private val boundary = IntRect(16, 16, 384, 784)
@@ -76,6 +77,25 @@ class ArrowMathTest {
     }
 
     @Test
+    fun farEdgeKeepsMarginThenCornerPadding() {
+        mapOf(388 to 24, 372 to 8, 364 to 0).forEach { (center, gap) ->
+            val result = position(PushlogPlacement.TOP, anchor = IntRect(center - 12, 380, center + 12, 420))
+
+            assertEquals("center $center", 384, result.bodyInHost.right)
+            assertEquals("center $center", 364, result.tipInHost.x)
+            assertEquals("center $center", gap, center - result.tipInHost.x)
+        }
+    }
+
+    @Test
+    fun bottomEdgeKeepsMarginThenCornerPadding() {
+        val result = position(PushlogPlacement.END, anchor = IntRect(100, 760, 140, 784))
+
+        assertEquals(784, result.bodyInHost.bottom)
+        assertEquals("the anchor center is 772", 764, result.tipInHost.y)
+    }
+
+    @Test
     fun fractionalDensityKeepsCornerPadding() {
         listOf(2.625f, 1.75f, 2.25f, 2.75f).forEach { density ->
             val spec =
@@ -111,6 +131,18 @@ class ArrowMathTest {
                     assertTrue("$placement $length $it", it.width >= 0 && it.height >= 0)
                 }
                 assertEquals("$placement $length", IntSize(length, length), result.body.size)
+            }
+        }
+    }
+
+    @Test
+    fun shortBodyCentersArrow() {
+        listOf(PushlogPlacement.TOP, PushlogPlacement.BOTTOM, PushlogPlacement.START, PushlogPlacement.END).forEach { placement ->
+            (12..39).forEach { length ->
+                val (before, after) = position(placement, body = IntSize(length, length)).cornerGaps(placement.isVertical)
+
+                assertTrue("$placement $length before $before after $after", before >= 0 && after >= 0)
+                assertTrue("$placement $length before $before after $after", abs(before - after) <= 1)
             }
         }
     }
