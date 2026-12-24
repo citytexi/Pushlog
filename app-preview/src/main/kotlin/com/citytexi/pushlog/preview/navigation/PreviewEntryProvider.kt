@@ -23,6 +23,7 @@ import com.citytexi.pushlog.preview.component.pushlogRadioPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogRadiomarkPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogRangeSliderPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogResidentNumberInputPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogResultSectionPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSearchInputPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSegmentedControlPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogSelectBoxGroupPreviewEntry
@@ -88,5 +89,6 @@ fun previewEntryProvider(
         pushlogPopoverPreviewEntry(onBack)
         pushlogProgressCirclePreviewEntry(onBack)
         pushlogSkeletonPreviewEntry(onBack)
+        pushlogResultSectionPreviewEntry(onBack)
         loadingContentPreviewEntry(onBack)
     }

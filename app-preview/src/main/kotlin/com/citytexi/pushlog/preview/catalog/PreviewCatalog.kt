@@ -20,6 +20,7 @@ import com.citytexi.pushlog.preview.component.PushlogRadioPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRadiomarkPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogRangeSliderPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogResidentNumberInputPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogResultSectionPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSearchInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSegmentedControlPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxGroupPreviewKey
@@ -77,5 +78,6 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogPopover", PushlogPopoverPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogProgressCircle", PushlogProgressCirclePreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSkeleton", PushlogSkeletonPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogResultSection", PushlogResultSectionPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )
