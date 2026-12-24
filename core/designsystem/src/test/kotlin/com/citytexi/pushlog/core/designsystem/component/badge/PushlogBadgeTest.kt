@@ -1,6 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.badge
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,6 +36,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 private const val DENSITY = 2f
+private const val NATURAL_LABEL = "완료"
+private const val WIDE_LABEL = "진행"
 private const val LONG_LABEL = "아주 긴 라벨이 들어가는 배지입니다"
 
 @RunWith(RobolectricTestRunner::class)
@@ -94,6 +97,19 @@ class PushlogBadgeTest {
     }
 
     @Test
+    fun wideBadgeKeepsLabelAtStart() {
+        setThemedContent {
+            Column {
+                PushlogBadge(NATURAL_LABEL)
+                PushlogBadge(WIDE_LABEL, Modifier.width(200.dp))
+            }
+        }
+        val natural = leftOf(NATURAL_LABEL)
+        assertTrue(natural > 0f)
+        assertEquals(natural, leftOf(WIDE_LABEL), 0f)
+    }
+
+    @Test
     fun iconIsDecorative() {
         setThemedContent { PushlogBadge("완료", prefixIcon = rememberVectorPainter(PreviewSampleIcons.Plus)) }
         composeRule.onNodeWithText("완료", useUnmergedTree = true).assertExists()
@@ -104,6 +120,13 @@ class PushlogBadgeTest {
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), useUnmergedTree = true)
             .assertCountEquals(0)
     }
+
+    private fun leftOf(label: String): Float =
+        composeRule
+            .onNodeWithText(label, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .positionInRoot
+            .x
 
     private fun setThemedContent(content: @Composable () -> Unit) {
         composeRule.setContent {

@@ -48,7 +48,7 @@ fun PushlogBadge(
                 .then(border)
                 .heightIn(min = metrics.minHeight)
                 .padding(horizontal = metrics.paddingX, vertical = metrics.paddingY),
-        horizontalArrangement = Arrangement.spacedBy(PushlogTheme.dimension.x0Half, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(PushlogTheme.dimension.x0Half),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (prefixIcon != null) {
