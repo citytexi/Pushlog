@@ -43,18 +43,21 @@ internal val PushlogDimension.focusRingExtent: Dp
  * 키보드나 D-pad로 포커스를 받은 동안 [shape] 바깥에 고리를 그린다. 터치로 바뀌면 포커스가 남아 있어도 사라진다.
  * 포커스는 [interactionSource]로 안다. 그리기만 하므로 자리를 차지하지 않고, `clip` 앞에 붙여야 잘리지 않는다.
  * 보이는 모양이 이 자리보다 사방으로 [inset]만큼 작으면 고리도 그만큼 안쪽에 그린다.
+ * [position]이 [FocusRingPosition.INSIDE]면 [shape]의 안쪽 가장자리에 붙여, 뒤따르는 배경과 내용 위에 그린다.
  * 눌림 축소 층 안에 두면 표면과 함께 준다.
  */
 internal fun Modifier.pushlogFocusRing(
     interactionSource: InteractionSource,
     shape: Shape,
     inset: Dp = 0.dp,
-): Modifier = this then FocusRingNode.Element(interactionSource, shape, inset)
+    position: FocusRingPosition = FocusRingPosition.OUTSIDE,
+): Modifier = this then FocusRingNode.Element(interactionSource, shape, inset, position)
 
 private class FocusRingNode(
     private var interactionSource: InteractionSource,
     private var shape: Shape,
     private var inset: Dp,
+    private var position: FocusRingPosition,
 ) : Modifier.Node(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
@@ -69,9 +72,11 @@ private class FocusRingNode(
         interactionSource: InteractionSource,
         shape: Shape,
         inset: Dp,
+        position: FocusRingPosition,
     ) {
         this.shape = shape
         this.inset = inset
+        this.position = position
         if (interactionSource != this.interactionSource) {
             this.interactionSource = interactionSource
             focusJob?.cancel()
@@ -115,11 +120,16 @@ private class FocusRingNode(
         drawContent()
         val alpha = alpha.value
         if (alpha == 0f) return
-        // SEED focus-ring.ts: 표면에서 x0_5 띄운 x0_5 두께의 선.
+        // SEED focus-ring.ts: 표면에서 x0_5 띄운 x0_5 두께의 선. 안쪽 고리는 띄우지 않고 가장자리에 붙인다.
         val width = currentValueOf(LocalPushlogDimension).x0Half.toPx()
         val color = currentValueOf(LocalPushlogColors).stroke.focusRing
+        val distance =
+            when (position) {
+                FocusRingPosition.OUTSIDE -> width + width / 2
+                FocusRingPosition.INSIDE -> -width / 2
+            }
         inset(inset.toPx()) {
-            val outline = shape.createOutline(size, layoutDirection, this).expandedBy(width + width / 2)
+            val outline = shape.createOutline(size, layoutDirection, this).expandedBy(distance)
             drawOutline(outline, color, alpha, Stroke(width))
         }
     }
@@ -128,15 +138,16 @@ private class FocusRingNode(
         val interactionSource: InteractionSource,
         val shape: Shape,
         val inset: Dp,
+        val position: FocusRingPosition,
     ) : ModifierNodeElement<FocusRingNode>() {
-        override fun create() = FocusRingNode(interactionSource, shape, inset)
+        override fun create() = FocusRingNode(interactionSource, shape, inset, position)
 
-        override fun update(node: FocusRingNode) = node.update(interactionSource, shape, inset)
+        override fun update(node: FocusRingNode) = node.update(interactionSource, shape, inset, position)
     }
 }
 
-/** 사방으로 [distance]px 넓힌 윤곽. 둥근 모서리는 반지름도 그만큼 커져 원래 윤곽과 나란하다. */
-private fun Outline.expandedBy(distance: Float): Outline =
+/** 사방으로 [distance]px 넓힌 윤곽. 음수면 좁힌다. 둥근 모서리는 반지름도 그만큼 바뀌어 원래 윤곽과 나란하다. */
+internal fun Outline.expandedBy(distance: Float): Outline =
     when (this) {
         is Outline.Rectangle -> Outline.Rectangle(rect.inflate(distance))
         is Outline.Rounded ->
@@ -153,6 +164,10 @@ private fun Outline.expandedBy(distance: Float): Outline =
         is Outline.Generic -> Outline.Rectangle(bounds.inflate(distance))
     }
 
-/** 각진 모서리는 각진 채로 둔다. */
+/** 각진 모서리는 각진 채로 둔다. 좁힐 때 반지름은 0보다 작아지지 않는다. */
 private fun CornerRadius.expandedBy(distance: Float): CornerRadius =
-    if (x == 0f || y == 0f) CornerRadius.Zero else CornerRadius(x + distance, y + distance)
+    if (x == 0f || y == 0f) {
+        CornerRadius.Zero
+    } else {
+        CornerRadius((x + distance).coerceAtLeast(0f), (y + distance).coerceAtLeast(0f))
+    }

@@ -1,5 +1,6 @@
 package com.citytexi.pushlog.core.designsystem.component.pressable
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,7 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.InputMode
@@ -86,13 +91,63 @@ class PushlogFocusRingTest {
 
     @Test
     fun ringFollowsShape() {
-        showSurface(cornerRadius = 12)
+        showSurface(cornerRadius = 12f)
         composeRule.onNode(hasClickAction()).requestFocus()
         val pixels = page()
         // 모서리 반지름은 띄운 만큼 커져 표면과 나란하다. 네모난 고리라면 (17, 17)이 칠해진다.
         assertColor(PAGE_COLOR, pixels[17, 17])
         // 반지름 15인 가운데 선이 모서리 원의 중심 (32, 32)에서 45도로 지나는 자리.
         assertColor(RING, pixels[21, 21], tolerance = 0.15f)
+    }
+
+    @Test
+    fun insideRingStaysWithinSurface() {
+        showSurface(position = FocusRingPosition.INSIDE)
+        composeRule.onNode(hasClickAction()).requestFocus()
+        val pixels = page()
+        listOf(20, 21, 58, 59).forEach { assertColor(RING, pixels[70, it]) }
+        listOf(20, 21, 118, 119).forEach { assertColor(RING, pixels[it, 40]) }
+        listOf(22, 57).forEach { assertColor(SURFACE, pixels[70, it]) }
+        listOf(22, 117).forEach { assertColor(SURFACE, pixels[it, 40]) }
+        assertEquals("nothing outside", 20..119 to 20..59, ringBounds())
+    }
+
+    @Test
+    fun insideRingFollowsCorner() {
+        showSurface(cornerRadius = 16f, position = FocusRingPosition.INSIDE)
+        composeRule.onNode(hasClickAction()).requestFocus()
+        val pixels = page()
+        // 모서리 원의 중심 (36, 36)에서 45도로 14~16 떨어진 자리가 고리다. 반지름을 줄이지 않으면 0.4 안쪽으로 밀려 (26, 26)에 걸친다.
+        assertColor(PAGE_COLOR, pixels[23, 23])
+        assertColor(RING, pixels[25, 25], tolerance = 0.15f)
+        assertColor(SURFACE, pixels[26, 26], tolerance = 0.1f)
+    }
+
+    // Skia가 음수 반지름을 0으로 그려 그림으로는 구분되지 않는다. 윤곽의 값도 본다.
+    @Test
+    fun insideRingRadiusNeverNegative() {
+        val outline = Outline.Rounded(RoundRect(Rect(0f, 0f, 100f, 40f), CornerRadius(0.5f))).expandedBy(-1f)
+        assertEquals(RoundRect(Rect(1f, 1f, 99f, 39f), CornerRadius.Zero), (outline as Outline.Rounded).roundRect)
+
+        showSurface(cornerRadius = 0.5f, position = FocusRingPosition.INSIDE)
+        composeRule.onNode(hasClickAction()).requestFocus()
+        val pixels = page()
+        assertColor(RING, pixels[21, 21])
+        assertColor(SURFACE, pixels[22, 22])
+    }
+
+    @Test
+    fun insideRingIsDrawnOverDivider() {
+        showSurface(position = FocusRingPosition.INSIDE, bottomDivider = BorderStroke(1.dp, DIVIDER)) {
+            Box(Modifier.size(100.dp, 20.dp).background(CONTENT))
+        }
+        composeRule.onNode(hasClickAction()).requestFocus()
+        val pixels = page()
+        assertColor(RING, pixels[70, 59])
+        assertColor(CONTENT, pixels[70, 40])
+        assertColor(RING, pixels[20, 40])
+        enabled = false
+        assertColor(DIVIDER, page()[70, 59])
     }
 
     @Test
@@ -210,18 +265,25 @@ class PushlogFocusRingTest {
         assertEquals(40 + 8, ringBounds().second.count())
     }
 
-    private fun showSurface(cornerRadius: Int = 0) =
-        show {
-            PushlogPressableSurface(
-                color = SURFACE,
-                pressedColor = SURFACE,
-                shape = RoundedCornerShape(cornerRadius.dp),
-                enabled = enabled,
-                onClick = {},
-                modifier = Modifier.size(100.dp, 40.dp),
-                interactionSource = source,
-            ) {}
-        }
+    private fun showSurface(
+        cornerRadius: Float = 0f,
+        position: FocusRingPosition = FocusRingPosition.OUTSIDE,
+        bottomDivider: BorderStroke? = null,
+        content: @Composable () -> Unit = {},
+    ) = show {
+        PushlogPressableSurface(
+            color = SURFACE,
+            pressedColor = SURFACE,
+            shape = RoundedCornerShape(cornerRadius.dp),
+            enabled = enabled,
+            onClick = {},
+            modifier = Modifier.size(100.dp, 40.dp),
+            focusRingPosition = position,
+            bottomDivider = bottomDivider,
+            interactionSource = source,
+            content = content,
+        )
+    }
 
     private fun show(content: @Composable () -> Unit) {
         composeRule.setContent {
@@ -276,5 +338,7 @@ class PushlogFocusRingTest {
         val PAGE_COLOR = Color.White
         val SURFACE = LightPalette.gray200
         val RING = LightPalette.blue600
+        val DIVIDER = Color.Red
+        val CONTENT = Color.Green
     }
 }

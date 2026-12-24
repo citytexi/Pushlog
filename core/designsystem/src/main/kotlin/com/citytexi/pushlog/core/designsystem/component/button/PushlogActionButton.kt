@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,7 @@ fun PushlogActionButton(
 /**
  * 글자색을 받는 글자 버튼. [contentColor]는 [enabled]·[loading]과 상관없이 그대로 글자와 아이콘에 칠하고,
  * 로딩 중에는 진행 원의 진행 호에도 쓴다. 비활성 색도 호출하는 쪽이 골라 넘긴다.
+ * [labelStyle]이 null이면 [size]의 글자 스타일을 쓴다.
  */
 @Composable
 internal fun ActionLabelButton(
@@ -70,6 +72,7 @@ internal fun ActionLabelButton(
     modifier: Modifier = Modifier,
     variant: PushlogActionButtonVariant,
     size: PushlogActionButtonSize,
+    labelStyle: TextStyle? = null,
     prefixIcon: Painter? = null,
     enabled: Boolean = true,
     loading: Boolean = false,
@@ -96,7 +99,7 @@ internal fun ActionLabelButton(
             if (prefixIcon != null) {
                 Icon(painter = prefixIcon, contentDescription = null, modifier = Modifier.size(metrics.prefixIconSize), tint = contentColor)
             }
-            Text(text = text, style = metrics.labelStyle, color = contentColor, textAlign = TextAlign.Center)
+            Text(text = text, style = labelStyle ?: metrics.labelStyle, color = contentColor, textAlign = TextAlign.Center)
         }
     }
 }
