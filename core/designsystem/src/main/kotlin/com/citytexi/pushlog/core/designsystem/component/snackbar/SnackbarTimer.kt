@@ -3,6 +3,9 @@ package com.citytexi.pushlog.core.designsystem.component.snackbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -19,7 +22,9 @@ internal class SnackbarTimer(
     private val item: SnackbarItem,
     private val uptimeMillis: () -> Long,
 ) {
-    private var resumedAt: Long? = null
+    private var resumedAt: Long? by mutableStateOf(null)
+
+    val isRunning: Boolean get() = resumedAt != null
 
     /** 이미 가고 있으면 아무 일도 하지 않는다. */
     fun resume() {
@@ -37,7 +42,7 @@ internal class SnackbarTimer(
 /**
  * 조합에 있는 동안 [item]의 표시 시간을 흘리고, 다 지나면 [onTimeout]을 부른다. [isPressed]인 동안은 끝내지 않는다.
  *
- * 누르는 순간에는 부르는 쪽이 [timer]를 멈춘다. 여기서는 스냅샷이 전달된 뒤에야 누름을 안다.
+ * 누르는 순간에는 부르는 쪽이 [timer]를 멈춘다. 여기서는 스냅샷이 전달된 뒤에야 누름을 안다. 다시 시작하는 것은 여기서만 한다.
  */
 @Composable
 internal fun SnackbarTimeoutEffect(
@@ -79,8 +84,9 @@ private suspend fun SnackbarTimer.awaitTimeout(
     while (true) {
         snapshotFlow(isPressed).first { !it }
         resume()
-        val pressed = withTimeoutOrNull(item.remainingMillis ?: 0) { snapshotFlow(isPressed).first { it } }
-        // 만료와 누름이 겹치면 누름이 아직 전달되지 않았을 수 있어 값을 직접 읽는다.
-        if (pressed == null && !isPressed()) return
+        // 누름을 기다리면 누름과 뗌이 한 번에 전달될 때 놓친다. 멈춘 것은 여기서 다시 시작할 때까지 남는다.
+        withTimeoutOrNull(item.remainingMillis ?: 0) { snapshotFlow { isRunning }.first { !it } }
+        // 만료와 누름이 겹치면 누름이 아직 전달되지 않았을 수 있어 값을 직접 읽는다. 눌렸으면 멈춰 있다.
+        if (isRunning) return
     }
 }

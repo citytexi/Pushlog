@@ -142,6 +142,43 @@ class SnackbarTimerTest {
     }
 
     @Test
+    fun longPressAfterMergedTapContinuesFromRemaining() {
+        setHost()
+        val result = show()
+        advanceTo(1_000)
+        tapMessageInOneNotification()
+        assertLongPressLeavesHalfSecond(result)
+    }
+
+    @Test
+    fun longPressAfterMergedActionPressContinuesFromRemaining() {
+        setHost()
+        val result = show()
+        advanceTo(1_000)
+        val action = center(ACTION)
+        // 버튼 밖에서 떼어 동작 없이 취소한다. 마우스라서 손가락 감지는 관여하지 않는다.
+        root().performMouseInput {
+            moveTo(action, delayMillis = 0)
+            press()
+            moveTo(Offset.Zero, delayMillis = 0)
+            release()
+        }
+        assertLongPressLeavesHalfSecond(result)
+    }
+
+    @Test
+    fun reattachAfterMergedTapContinuesFromRemaining() {
+        setHost()
+        val result = show()
+        advanceTo(1_000)
+        tapMessageInOneNotification()
+        advanceTo(3_000)
+        detachHost()
+        attachHost()
+        assertTimesOutAround(1_000, result)
+    }
+
+    @Test
     fun longerRecommendedTimeoutIsUsed() {
         accessibilityManager.recommended = 10_000
         setHost()
@@ -307,6 +344,27 @@ class SnackbarTimerTest {
         advanceTo(millis + 50)
         assertTrue("still shown after $millis ms", result.isCompleted)
         assertEquals(PushlogSnackbarResult.TIMED_OUT, result.getCompleted())
+    }
+
+    /** 누름과 뗌을 잇달아 넣은 뒤에 스냅샷 알림을 한 번만 보낸다. 타이머 코루틴은 누른 상태를 보지 못한다. */
+    private fun tapMessageInOneNotification() {
+        val message = center(MESSAGE)
+        root().performTouchInput {
+            down(message)
+            up()
+        }
+        composeRule.writeNow {}
+    }
+
+    private fun assertLongPressLeavesHalfSecond(result: Deferred<PushlogSnackbarResult>) {
+        advanceTo(3_500)
+        val message = center(MESSAGE)
+        root().performTouchInput { down(message) }
+        advanceTo(6_000)
+        assertFalse("held", result.isCompleted)
+        root().performTouchInput { up() }
+        deliverRelease()
+        assertTimesOutAround(500, result)
     }
 
     private fun root() = composeRule.onNodeWithTag(ROOT)
