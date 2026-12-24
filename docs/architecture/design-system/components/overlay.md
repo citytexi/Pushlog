@@ -8,13 +8,13 @@ verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, DialogEnterScale, dialogConstraints, dialogOffset, AlertDialogButtons]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, DialogEnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 오버레이
 
-열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`, 창을 쓰지 않는 `PushlogSnackbarHost`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
 
 ## 닫기 요청
 
@@ -126,6 +126,28 @@ tags: [architecture, design-system]
 - 버튼 탭도 닫기 요청처럼 `ModalLayerState.request`를 거친다. 바로 부르면 다음 조합 전에 온 두 번째 탭이나 뒤로 가기까지 나가, 삭제가 두 번 불리거나 삭제와 취소가 함께 불린다. 그 대신 먼저 온 뒤로 가기를 화면이 거부하면 같은 프레임의 버튼 탭도 버려져 다시 눌러야 한다. `visible`을 동기로 바꾸지 않으면 다음 조합 뒤의 탭은 막지 못한다.
 - 닫기 버튼이 없어도 접근성 닫기는 다른 오버레이와 같은 `CLOSE_BUTTON`을 보낸다. `BACK`만 취소로 처리하는 화면에서는 접근성 닫기가 듣지 않으므로 이유를 가리지 않고 취소로 처리한다.
 - 주 버튼과 보조 버튼은 값의 타입이 다르다. 취소 버튼에 위험 색을 넣는 것처럼 SEED가 잘못된 예로 든 조합이 컴파일되지 않게 하려는 것이다.
+
+## snackbar
+
+`PushlogSnackbarHost`는 `ModalLayer`도 `AnchorLayer`도 쓰지 않는다. 화면 조작을 막지 않아야 해서 창 없이 화면 안에 그린다. 동작과 값은 [스펙 §7.6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#76-pr6-pushlogsnackbar), 안을 비교한 근거는 같은 문서의 [결정 기록](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#81-snackbar)에 있다.
+
+- **한계:** 시트나 popover 같은 모달이 떠 있으면 그 아래에 가려진다. 가려져 있어도 표시 시간은 간다. 모달 안에서 한 일의 결과는 모달을 닫은 뒤에 알리거나 모달 안에 표시한다.
+- `collectSideEffect`의 콜백에서 `show`를 바로 부르지 않는다. Route에서 `rememberCoroutineScope()`로 scope를 만들고 `show`마다 `scope.launch`로 띄운다.
+  - `collectSideEffect`는 콜백이 끝나야 다음 effect를 받는다. `show`는 막대가 끝날 때까지 돌아오지 않으므로, 바로 부르면 화면 이동 같은 뒤의 effect가 기다린다. 다음 스낵바도 기다리게 되어 즉시 교체가 일어나지 않는다.
+  - `collectSideEffect`는 화면이 멈추면(STOP) 콜백을 취소한다. 바로 부른 `show`도 취소되어 막대가 빠지고 버튼 결과를 받지 못한다. effect는 이미 꺼냈으므로 돌아와도 다시 뜨지 않는다. `rememberCoroutineScope()`의 scope는 화면이 조합에서 빠질 때 취소되고 STOP에는 취소되지 않는다.
+- 손가락을 뗀 콜백에서 막대를 만료시키지 않는다. `pushlogTouchObserver`의 `onTouchEnd`는 버튼의 `onClick`보다 먼저 온다. 버튼을 누른 채 표시 시간이 지났을 때 여기서 끝내면 `ACTION_PERFORMED`가 `TIMED_OUT`으로 바뀌고 버튼 동작을 잃는다. 뗀 것은 상태로만 적고 만료는 `SnackbarTimeoutEffect`의 코루틴이 처리한다.
+
+SEED와 다르게 한 것:
+
+- 멈췄다 풀리면 처음부터가 아니라 남은 시간부터 센다.
+- 누를 때만 멈춘다. SEED는 마우스 올림과 키보드 포커스에도 멈추고 막대 자체가 포커스를 받는다.
+- 버튼과 아이콘의 색이 다르다. SEED 색은 막대 바탕 위에서 대비가 모자라는 곳이 있다.
+- 퇴장 중에는 버튼을 받지 않는다. SEED는 받는다.
+- 결과를 퇴장 전에 돌려준다. SEED의 `onClose`는 퇴장 뒤에 불리고, 보이지 않고 버려진 항목에는 불리지 않는다.
+- 자리가 모자라면 버튼이 아래 줄로 간다.
+- 표시 시간 인자가 없다. SEED는 `timeout`으로 바꿀 수 있다.
+- 다른 요소를 피해 올라가는 `AvoidOverlap`이 없다. 배치는 `Scaffold`가 맡는다.
+- 버튼의 포커스 고리를 판정 영역 안쪽이 아니라 라벨 상자의 바깥에 그린다.
 
 ## SEED와 다르게 한 것
 

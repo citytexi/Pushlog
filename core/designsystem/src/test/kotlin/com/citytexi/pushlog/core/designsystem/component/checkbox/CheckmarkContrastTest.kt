@@ -1,11 +1,11 @@
 package com.citytexi.pushlog.core.designsystem.component.checkbox
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPushlogColors
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPushlogColors
+import com.citytexi.pushlog.core.designsystem.theme.color.contrastRatio
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,9 +21,7 @@ class CheckmarkContrastTest {
         icon: Color,
         background: Color,
     ) {
-        val la = icon.luminance()
-        val lb = background.luminance()
-        val ratio = (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+        val ratio = contrastRatio(icon, background)
         assertTrue("contrast $ratio < $NON_TEXT_MIN ($icon on $background)", ratio >= NON_TEXT_MIN)
     }
 
