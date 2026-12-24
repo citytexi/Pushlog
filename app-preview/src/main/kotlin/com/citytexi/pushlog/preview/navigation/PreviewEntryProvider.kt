@@ -17,6 +17,7 @@ import com.citytexi.pushlog.preview.component.pushlogContextualFloatingButtonPre
 import com.citytexi.pushlog.preview.component.pushlogDialogPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldLabelPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogHelpBubblePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogInputButtonPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogMannerTempBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogMannerTempPreviewEntry
@@ -95,6 +96,7 @@ fun previewEntryProvider(
         pushlogTimePickerPreviewEntry(onBack)
         pushlogBottomSheetPreviewEntry(onBack)
         pushlogPopoverPreviewEntry(onBack)
+        pushlogHelpBubblePreviewEntry(onBack)
         pushlogSnackbarHostPreviewEntry(onBack)
         pushlogDialogPreviewEntry(onBack)
         pushlogAlertDialogPreviewEntry(onBack)
