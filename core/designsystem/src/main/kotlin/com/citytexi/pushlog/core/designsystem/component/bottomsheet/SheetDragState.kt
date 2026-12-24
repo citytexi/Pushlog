@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -44,6 +45,9 @@ internal class SheetDragState(
     private var raisedOffset = 0f
 
     private val settling = SheetSettling(scope)
+
+    /** 포커스를 받은 요소가 지금 자리에서 가려지는지. 시트의 내용을 아는 노드가 붙어 있는 동안만 있다. */
+    var hidesFocus: (() -> Boolean)? = null
 
     private val isMeasured: Boolean get() = !height.isNaN()
 
@@ -85,7 +89,7 @@ internal class SheetDragState(
 
     /**
      * 멈춰 있으면 새 높이의 같은 자리로 모션 없이 옮기고, 끌려 있으면 그 위치를 지킨다.
-     * 자리가 있는 시트는 키보드가 나타나거나 사라진 측정에서만 이동을 시작한다.
+     * 자리가 있는 시트는 키보드가 나타나거나 사라진 측정에서만 이동을 시작한다. 사라졌을 때 [hidesFocus]이면 최대 자리에 남는다.
      * 측정 중에 불러도 끌 때마다 다시 측정되지 않도록 여기서 읽는 값은 관찰하지 않는다.
      */
     fun onMeasured(
@@ -114,7 +118,7 @@ internal class SheetDragState(
                 }
             offset = next.coerceIn(0f, height)
             if (keyboardChanged) raisedOffset = offset
-            if (movesToRest) startMove()
+            if (movesToRest) startMove(keepsFocusVisible = !isKeyboardVisible)
         }
     }
 
@@ -187,7 +191,15 @@ internal class SheetDragState(
         if (abs(offsets[index] - offsets[currentIndex]) > SNAP_EPSILON) current.intValue = index
     }
 
-    private fun startMove(): Job = settling.start { moveToRest() }
+    private fun startMove(keepsFocusVisible: Boolean = false): Job =
+        settling.start {
+            if (keepsFocusVisible) {
+                // 측정 중에 시작한다. 내용이 새 높이로 놓인 뒤에 물어야 한다.
+                withFrameNanos {}
+                if (hidesFocus?.invoke() == true) adoptTop()
+            }
+            moveToRest()
+        }
 
     // 키보드가 움직이면 자리의 오프셋이 프레임마다 바뀐다. 진행값으로 이으면 그때마다 다시 시작하지 않아도 된다.
     private suspend fun moveToRest() {

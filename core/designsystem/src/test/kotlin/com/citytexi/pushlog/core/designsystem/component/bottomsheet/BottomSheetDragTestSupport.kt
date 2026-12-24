@@ -69,11 +69,15 @@ internal fun ComposeTestRule.flick(
 }
 
 /** Dialog는 inset을 받기 전까지 내용을 창보다 1px 크게 잰다. 시트의 처음 자리를 재기 전에 부른다. */
-internal fun ComposeTestRule.dispatchSheetInsets(keyboard: Int = 0) {
+internal fun ComposeTestRule.dispatchSheetInsets(
+    keyboard: Int = 0,
+    navigationBar: Int = 0,
+) {
     val insets =
         WindowInsetsCompat
             .Builder()
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationBar))
             .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
             .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
             .build()

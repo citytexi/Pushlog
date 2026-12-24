@@ -87,6 +87,26 @@ class SheetNestedScrollTest {
         }
 
     @Test
+    fun scrollWithoutTouchExpandsLowerSnapAndWaits() =
+        testScope.runTest {
+            val snapped = snappedDrag()
+            val connection = connect(snapped)
+            connection.onPreScroll(Offset(0f, 20f), UserInput)
+            connection.onPreScroll(Offset(0f, -20f), SideEffect)
+            assertTrue("neither upward nor a fling", snapped.isResting)
+
+            assertEquals(Offset(0f, -20f), connection.onPreScroll(Offset(0f, -20f), UserInput))
+            frames(3)
+            assertTrue("expanding", snapped.isSettling && snapped.offset < 640f)
+            assertEquals(Offset(0f, -20f), connection.onPreScroll(Offset(0f, -20f), UserInput))
+            assertEquals("upward scroll is not held", Offset.Zero, connection.onPreScroll(Offset(0f, 20f), UserInput))
+
+            frames(MOVE_FRAMES)
+            assertEquals(0f, snapped.offset)
+            assertEquals(Offset.Zero, connection.onPreScroll(Offset(0f, -20f), UserInput))
+        }
+
+    @Test
     fun recordLivesExactlyOneTouch() =
         testScope.runTest {
             connection.onTouchStart()

@@ -10,8 +10,9 @@ import kotlinx.coroutines.launch
 /**
  * 본문 스크롤과 시트 끌기를 잇는다. 본문을 한 번이라도 스크롤한 터치는 맨 위에 닿아도 시트를 내리지 않는다.
  *
- * 시트는 터치 중에만 움직인다. 페이지 키, 마우스 휠, 접근성 스크롤도 [NestedScrollSource.UserInput]으로 오고
+ * 시트는 터치 중에만 스크롤을 따라 움직인다. 페이지 키, 마우스 휠, 접근성 스크롤도 [NestedScrollSource.UserInput]으로 오고
  * 끝을 알리지 않는 것도 있어, 시트를 움직이면 중간에 남는다. 그래서 [onTouchStart]와 [onTouchEnd]를 반드시 불러야 한다.
+ * 그런 스크롤이 낮은 자리에서 아래쪽 내용으로 가면 시트를 다 펼치고, 펼치는 동안은 본문이 창 밖에서 스크롤되지 않게 소비한다.
  *
  * [settle]은 놓은 위치와 속도로 자리를 정한다. mayDismiss가 false면 닫기를 요청하지 않는다.
  * [isVisible]이 false면 시트가 닫히는 중이라 부르지 않는다.
@@ -23,6 +24,7 @@ internal class SheetNestedScroll(
     private val isVisible: () -> Boolean,
     private val settle: suspend (velocity: Float, mayDismiss: Boolean) -> Unit,
 ) : NestedScrollConnection {
+    private val expansion = SheetExpansion(drag)
     private var touchCount = 0
     private var isTouchActive = false
     private var bodyScrolled = false
@@ -59,8 +61,12 @@ internal class SheetNestedScroll(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
-        val raisesSheet = isFinger(source) && available.y < 0f && drag.offset > 0f
-        return if (raisesSheet && canDrag()) moveSheet(available.y) else Offset.Zero
+        val goesDown = source == NestedScrollSource.UserInput && available.y < 0f
+        return when {
+            goesDown && !isTouchActive && expansion.absorb() -> available
+            goesDown && isTouchActive && drag.offset > 0f && canDrag() -> moveSheet(available.y)
+            else -> Offset.Zero
+        }
     }
 
     override fun onPostScroll(

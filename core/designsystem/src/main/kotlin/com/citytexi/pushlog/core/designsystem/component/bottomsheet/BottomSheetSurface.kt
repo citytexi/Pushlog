@@ -70,7 +70,9 @@ internal fun BottomSheetSurface(
             .then(dragInput.surfaceModifier())
             .graphicsLayer { translationY = drag.offset + (1f - state.progress) * (size.height - drag.offset) }
             .then(modifier)
+            .sheetExpandKeys(drag)
             .overlayPane(state, paneTitle, onClose)
+            .sheetReveal(drag, WindowInsets.navigationBars)
             // 손잡이의 터치 영역이 시트 위로 나가므로 여기서는 자르지 않는다.
             .background(PushlogTheme.color.bg.layerFloating, shape),
     ) {
