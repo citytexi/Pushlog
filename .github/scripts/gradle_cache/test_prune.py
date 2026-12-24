@@ -44,6 +44,13 @@ class SelectSupersededTest(unittest.TestCase):
         ]
         self.assertEqual(select_superseded(caches, DEVELOP), [])
 
+    def test_ignores_sha256_suffix_of_robolectric_sdks(self):
+        caches = [
+            cache(1, "gradle-robolectric-sdks-v1-" + "a" * 64, "2026-12-01T00:00:00Z"),
+            cache(2, "gradle-robolectric-sdks-v1-" + "b" * 64, "2026-12-02T00:00:00Z"),
+        ]
+        self.assertEqual(select_superseded(caches, DEVELOP), [])
+
     def test_ignores_other_refs(self):
         caches = [
             cache(1, f"gradle-home-v1|Linux-X64|unit-test[abc]-{SHA1}", "2026-12-01T00:00:00Z", "refs/pull/5/merge"),
@@ -70,6 +77,10 @@ class SelectGradleTest(unittest.TestCase):
         gradle = cache(1, f"gradle-home-v1|Linux-X64|unit-test[abc]-{SHA1}", "2026-12-01T00:00:00Z")
         other = cache(2, "node-modules-Linux-abc", "2026-12-01T00:00:00Z")
         self.assertEqual(select_gradle([gradle, other]), [gradle])
+
+    def test_includes_robolectric_sdks(self):
+        sdks = cache(1, "gradle-robolectric-sdks-v1-" + "a" * 64, "2026-12-01T00:00:00Z")
+        self.assertEqual(select_gradle([sdks]), [sdks])
 
 
 class SelectJobHomeTest(unittest.TestCase):
