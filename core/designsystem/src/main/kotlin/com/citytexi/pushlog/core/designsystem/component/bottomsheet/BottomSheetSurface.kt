@@ -39,7 +39,7 @@ private val MaxWidth = 480.dp
 /**
  * 창 아래쪽 가운데에 놓이는 시트의 겉면. 끌린 거리와 [state]의 진행값만큼 아래로 내려가 있다.
  * [snapPoints]를 주면 높이는 내용과 상관없이 가장 높은 자리의 높이다. [fadeFromIndex]는 그 목록의 번호다.
- * [handleTouchBottom]은 [BottomSheetHandle]의 `touchBottom`이다.
+ * 위쪽 모서리는 [cornerRadius]만큼 둥글다. [handleTouchBottom]은 [BottomSheetHandle]의 `touchBottom`이다.
  * [onClose]는 닫기 버튼과 접근성 닫기 동작이 부른다. 한 번에 하나만 가도록 [ModalLayerState.request]를 거친다.
  */
 @Composable
@@ -52,15 +52,15 @@ internal fun BottomSheetSurface(
     showCloseButton: Boolean,
     snapPoints: List<PushlogSheetSnapPoint>?,
     fadeFromIndex: Int,
+    cornerRadius: Dp,
     header: @Composable () -> Unit,
     body: @Composable () -> Unit,
     footer: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     handleTouchBottom: Dp? = null,
 ) {
-    val radius = PushlogTheme.radius.r6
     val drag = dragInput.drag
-    val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
+    val shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
     Box(
         Modifier
             .sheetPlacement(WindowInsets.safeDrawing, WindowInsets.ime, snapPoints, fadeFromIndex, drag::onMeasured)

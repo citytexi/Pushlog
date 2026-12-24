@@ -107,6 +107,7 @@ fun PushlogBottomSheet(
             showCloseButton = showCloseButton,
             snapPoints = shownSnapPoints,
             fadeFromIndex = shownFadeFromIndex,
+            cornerRadius = PushlogTheme.radius.r6,
             header = { if (title != null) BottomSheetHeader(title, description, headerAlign, showCloseButton) },
             body = { BottomSheetBody(bodyPadding, bodyScrollableState, content) },
             footer = { if (footer != null) BottomSheetFooter(footer) },

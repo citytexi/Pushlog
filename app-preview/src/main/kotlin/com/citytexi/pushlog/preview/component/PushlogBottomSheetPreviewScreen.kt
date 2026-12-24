@@ -58,7 +58,7 @@ fun PushlogBottomSheetPreviewContent() {
 
 /** Saveable, so rotating the device shows a sheet that is open from the first frame. */
 @Composable
-private fun SheetDemo(
+internal fun SheetDemo(
     label: String,
     sheet: @Composable (visible: Boolean, close: () -> Unit) -> Unit,
 ) {
