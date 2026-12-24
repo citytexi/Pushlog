@@ -35,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import com.citytexi.pushlog.core.designsystem.component.overlay.CountingTracer
 import com.citytexi.pushlog.core.designsystem.component.overlay.FRAME_SLACK_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
@@ -106,6 +107,19 @@ class DialogLayerTest {
     }
 
     @Test
+    fun scrimTakesSeedDuration() {
+        setLayer()
+        commitWithPausedClock(true)
+        advance(SCRIM_MILLIS + FRAME_SLACK_MILLIS)
+        assertEquals("scrim is done", 1f, state.scrimProgress)
+        assertTrue("content still moving: ${state.progress}", state.progress < 1f)
+        advance(ENTER_MILLIS)
+        commitWithPausedClock(false)
+        advance(SCRIM_MILLIS - 1)
+        assertTrue("scrim still fading: ${state.scrimProgress}", state.scrimProgress > 0f)
+    }
+
+    @Test
     fun closingDuringEnterHoldsScale() {
         val held = closeDuringEnter()
         assertWidthHeldWhileExiting(held)
@@ -118,6 +132,7 @@ class DialogLayerTest {
         assertTrue("exit is under way", latestDialog().isShowing)
         assertEquals(held, paneWidth(), TOLERANCE)
         commitWithPausedClock(true)
+        assertEquals("first frame after reopening", held, paneWidth(), TOLERANCE)
         var last = held
         repeat(((ENTER_MILLIS + FRAME_SLACK_MILLIS) / FRAME_MILLIS).toInt()) { frame ->
             val width = paneWidth()
@@ -208,6 +223,15 @@ class DialogLayerTest {
         assertEquals(250.dp, paneTop())
         composeRule.dispatchInsets(statusBar = 24, navigationBar = 24, ime = 300)
         assertEquals(200.dp, paneTop())
+    }
+
+    @Test
+    fun cutoutNarrowsAndShiftsContent() {
+        open()
+        composeRule.dispatchInsets(statusBar = 0, navigationBar = 0, cutoutLeft = 100)
+        val bounds = composeRule.onNodeWithTag(PANE).getUnclippedBoundsInRoot()
+        assertEquals("(400 - 100) - 2 * 32", 236.dp, bounds.width)
+        assertEquals("100 + 32", 132.dp, bounds.left)
     }
 
     @Test
@@ -359,5 +383,8 @@ class DialogLayerTest {
         // SEED dialog·alert-dialog 정의의 d4(입장)·d2(퇴장).
         const val ENTER_MILLIS = 200L
         const val EXIT_MILLIS = 100L
+
+        // 같은 정의의 scrim d2. 입장과 퇴장이 같다.
+        const val SCRIM_MILLIS = 100L
     }
 }

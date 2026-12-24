@@ -1,5 +1,6 @@
 package com.citytexi.pushlog.core.designsystem.component.dialog
 
+import android.content.pm.ApplicationInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
@@ -14,11 +15,15 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -36,6 +41,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -103,6 +109,9 @@ class PushlogAlertDialogTest {
         assertFirstOnly(PRIMARY, primary, primary)
         assertFirstOnly(PRIMARY, primary, secondary)
         assertFirstOnly(PushlogDismissReason.BACK, ::sendBack, primary)
+        val dismiss = action(composeRule.onNodeWithTag(ALERT), SemanticsActions.Dismiss)
+        assertFirstOnly(PushlogDismissReason.CLOSE_BUTTON, dismiss, primary)
+        assertFirstOnly(PRIMARY, primary, dismiss)
     }
 
     @Test
@@ -206,6 +215,17 @@ class PushlogAlertDialogTest {
     }
 
     @Test
+    fun rtlTraversalFollowsVisibleOrder() {
+        // 라이브러리의 테스트 매니페스트에는 supportsRtl이 없어, 켜지 않으면 창이 받은 방향을 무시한다.
+        composeRule.activity.applicationInfo.flags = composeRule.activity.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        enableScreenReader(composeRule.activity)
+        show(layoutDirection = LayoutDirection.Rtl)
+        assertEquals("row", bounds(PRIMARY).top, bounds(SECONDARY).top)
+        assertTrue("mirrored", bounds(PRIMARY).right < bounds(SECONDARY).left)
+        assertEquals(listOf(TITLE, DESCRIPTION, SECONDARY, PRIMARY), traversalOrder())
+    }
+
+    @Test
     fun backClosesOnlyAlertAboveDialog() {
         var alertVisible by mutableStateOf(false)
         val dialogReasons = mutableListOf<PushlogDismissReason>()
@@ -248,13 +268,13 @@ class PushlogAlertDialogTest {
         assertEquals(listOf(expected), calls)
     }
 
-    private fun clickAction(label: String): () -> Unit {
-        val action =
-            composeRule
-                .onNodeWithText(label)
-                .fetchSemanticsNode()
-                .config[SemanticsActions.OnClick]
-                .action
+    private fun clickAction(label: String): () -> Unit = action(composeRule.onNodeWithText(label), SemanticsActions.OnClick)
+
+    private fun action(
+        node: SemanticsNodeInteraction,
+        key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>,
+    ): () -> Unit {
+        val action = node.fetchSemanticsNode().config[key].action
         return { checkNotNull(action).invoke() }
     }
 
@@ -292,9 +312,10 @@ class PushlogAlertDialogTest {
         description: String = DESCRIPTION,
         secondaryVariant: PushlogAlertDialogSecondaryVariant = PushlogAlertDialogSecondaryVariant.WEAK,
         modifier: Modifier = Modifier,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
         composeRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale), LocalLayoutDirection provides layoutDirection) {
                 PushlogTheme(darkTheme = false) {
                     PushlogAlertDialog(
                         visible = true,

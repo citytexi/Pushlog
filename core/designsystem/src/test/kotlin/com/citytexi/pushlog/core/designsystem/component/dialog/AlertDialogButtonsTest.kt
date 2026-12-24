@@ -46,6 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.ceil
 
 /** 폭 320dp 창의 버튼 줄(216dp)에서 본다. 밀도가 1이라 dp와 px가 같다. */
 @OptIn(ExperimentalTestApi::class)
@@ -98,6 +99,20 @@ class AlertDialogButtonsTest {
     }
 
     @Test
+    fun widerLabelExactlyFillingHalfStaysInRow() {
+        show()
+        // MEDIUM 버튼의 좌우 안쪽 여백 16dp씩을 더한다.
+        val wide = ceil(labelLayout(DELETE).multiParagraph.maxIntrinsicWidth).toInt() + 32
+        rowWidth = 2 * wide + 8
+        composeRule.waitForIdle()
+        assertEquals("same row", bounds(CANCEL).top, bounds(DELETE).top)
+        assertEquals("fills the half", wide.dp, bounds(DELETE).width)
+        rowWidth = 2 * wide + 6
+        composeRule.waitForIdle()
+        assertEquals("primary on top", 8.dp, bounds(CANCEL).top - bounds(DELETE).bottom)
+    }
+
+    @Test
     fun singleButtonFillsWidth() {
         show(secondary = null)
         assertEquals(DpRect(0.dp, 0.dp, ROW_WIDTH.dp, 40.dp), bounds(DELETE))
@@ -147,6 +162,13 @@ class AlertDialogButtonsTest {
         fontScale = 2f
         composeRule.waitForIdle()
         assertTabOrder(BEFORE, DELETE, CANCEL, AFTER)
+    }
+
+    @Test
+    fun rtlTabFollowsVisibleOrder() {
+        show(layoutDirection = LayoutDirection.Rtl)
+        composeRule.runOnIdle { inputModeManager?.requestInputMode(InputMode.Keyboard) }
+        assertTabOrder(BEFORE, CANCEL, DELETE, AFTER)
     }
 
     @Test

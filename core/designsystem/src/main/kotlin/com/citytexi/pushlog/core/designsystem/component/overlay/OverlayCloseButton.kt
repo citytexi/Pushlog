@@ -23,7 +23,7 @@ import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogClickAr
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressIndication
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
-// SEED popover-close-button 정의의 아이콘 크기. 토큰이 없다.
+// SEED popover-close-button·dialog-close-button 정의의 아이콘 크기. 토큰이 없다.
 private val IconSize = 22.dp
 
 /**
@@ -74,7 +74,7 @@ internal fun OverlayCloseButton(
 
 /**
  * 제목이 없을 때 본문이 닫기 버튼의 아이콘과 겹치지 않게 비우는 자리.
- * SEED의 빈 헤더(40dp)는 아이콘과 9dp 겹쳐 아이콘 아래 끝까지 비운다.
+ * SEED의 빈 헤더는 아이콘과 겹쳐서 아이콘 아래 끝까지 비운다.
  */
 @Composable
 internal fun OverlayCloseButtonSpace(iconTop: Dp) = Spacer(Modifier.height(iconTop + IconSize))

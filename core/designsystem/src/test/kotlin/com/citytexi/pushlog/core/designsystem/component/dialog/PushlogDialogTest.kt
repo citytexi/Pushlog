@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -47,6 +48,7 @@ class PushlogDialogTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private var visible by mutableStateOf(true)
+    private var title by mutableStateOf<String?>(TITLE)
     private val reasons = mutableListOf<PushlogDismissReason>()
 
     @Test
@@ -160,6 +162,27 @@ class PushlogDialogTest {
         assertEquals(listOf(false), showingAtExit)
     }
 
+    @Test
+    fun clearingTitleWhileClosingFinishesExit() {
+        var exits = 0
+        setDialog(onExited = { exits++ })
+        val dialog = latestDialog()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread {
+            visible = false
+            title = null
+            // 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있어 바로 보낸다.
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(HALF_EXIT_MILLIS)
+        assertTrue("exit is under way", dialog.isShowing)
+        composeRule.onNodeWithText(TITLE).assertDoesNotExist()
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertFalse(dialog.isShowing)
+        assertEquals(1, exits)
+    }
+
     private fun setDialog(
         dismissOnOutsideTap: Boolean = true,
         onExited: (() -> Unit)? = null,
@@ -169,7 +192,7 @@ class PushlogDialogTest {
                 visible = visible,
                 onDismissRequest = { reasons += it },
                 modifier = Modifier.testTag(DIALOG),
-                title = TITLE,
+                title = title,
                 dismissOnOutsideTap = dismissOnOutsideTap,
                 onExited = onExited,
                 footer = { Text("푸터") },

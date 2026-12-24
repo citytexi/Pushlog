@@ -44,6 +44,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -188,7 +189,9 @@ class PushlogDialogLayoutTest {
         composeRule.onNodeWithText("줄 0").assertIsDisplayed()
         composeRule.onNodeWithText("줄 ${ITEMS - 1}").assertDoesNotExist()
         repeat(SWIPES) { composeRule.onNodeWithTag(LIST).performTouchInput { swipeUp() } }
-        composeRule.onNodeWithText("줄 ${ITEMS - 1}").assertIsDisplayed()
+        val last = composeRule.onNodeWithText("줄 ${ITEMS - 1}")
+        last.assertIsDisplayed()
+        assertEquals("last row is not cut", last.getUnclippedBoundsInRoot(), last.getBoundsInRoot())
         assertEquals(emptyList<PushlogDismissReason>(), reasons)
     }
 
@@ -200,6 +203,7 @@ class PushlogDialogLayoutTest {
         description = LONG_DESCRIPTION
         bodyModifier = Modifier.fillMaxWidth().height(2000.dp)
         show(footer = { PushlogActionButton("확인", { footerTaps++ }, Modifier.fillMaxWidth().testTag(FOOTER)) })
+        listOf(LONG_TITLE, LONG_DESCRIPTION).forEach { assertEquals(it, 2, lineCount(it)) }
         assertEquals(288.dp, dialog().height)
         assertTrue("body ${visibleBounds(BODY)}", visibleBounds(BODY).height >= 48.dp)
         assertTrue("header starts cut off", textBounds(LONG_DESCRIPTION).bottom > visibleBounds(BODY).top)
@@ -315,6 +319,12 @@ class PushlogDialogLayoutTest {
     private fun visibleBounds(tag: String): DpRect = composeRule.onNodeWithTag(tag).getBoundsInRoot()
 
     private fun textBounds(text: String): DpRect = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot()
+
+    private fun lineCount(text: String): Int {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single().lineCount
+    }
 
     private fun windowPixels(): PixelMap = composeRule.onNode(isDialog()).captureToImage().toPixelMap()
 
