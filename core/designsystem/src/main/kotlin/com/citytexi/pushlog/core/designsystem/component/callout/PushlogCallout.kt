@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
@@ -31,7 +30,7 @@ fun PushlogCallout(
         contentColor = tone.contentColor(),
         modifier =
             modifier.background(
-                brush = tone.gradient()?.brush ?: SolidColor(tone.surfaceColor()),
+                brush = tone.surfaceBrush(),
                 shape = RoundedCornerShape(PushlogTheme.radius.r2Half),
             ),
         link = link,

@@ -2,7 +2,9 @@ package com.citytexi.pushlog.core.designsystem.component.callout
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressableGradient
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.toBrush
@@ -74,4 +76,8 @@ enum class PushlogCalloutTone {
                 }
         }
     }
+
+    /** 눌리지 않은 배경. */
+    @Composable
+    internal fun surfaceBrush(): Brush = gradient()?.brush ?: SolidColor(surfaceColor())
 }
