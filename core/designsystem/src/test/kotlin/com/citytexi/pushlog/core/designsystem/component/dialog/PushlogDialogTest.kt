@@ -152,7 +152,11 @@ class PushlogDialogTest {
         setDialog(onExited = { showingAtExit += latestDialog().isShowing })
         val dialog = latestDialog()
         composeRule.mainClock.autoAdvance = false
-        composeRule.runOnUiThread { visible = false }
+        composeRule.runOnUiThread {
+            visible = false
+            // 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있어 바로 보낸다.
+            Snapshot.sendApplyNotifications()
+        }
         composeRule.mainClock.advanceTimeBy(HALF_EXIT_MILLIS)
         assertTrue("exit is under way", dialog.isShowing)
         assertEquals(emptyList<Boolean>(), showingAtExit)

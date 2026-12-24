@@ -15,7 +15,8 @@ internal val AlertDialogButtonSize = PushlogActionButtonSize.MEDIUM
 
 /**
  * alert의 버튼 줄. 두 라벨이 모두 절반 칸에 한 줄로 들어가면 나란히, 아니면 주 버튼을 위로 해서 세로로 놓는다.
- * 받은 최대 너비를 모두 쓰고, 무한이면 모든 라벨이 한 줄로 들어가는 가장 좁은 너비를 쓴다. [onPress]는 두 버튼의 탭을 받아 하나만 내보낸다.
+ * 받은 최대 너비를 모두 쓴다. 무한이면 나란히 놓을 때는 넓은 버튼 둘과 간격, 아니면 넓은 버튼 하나의 너비를 쓴다.
+ * [onPress]는 두 버튼의 탭을 받아 하나만 내보낸다.
  */
 @Composable
 internal fun AlertDialogButtons(
