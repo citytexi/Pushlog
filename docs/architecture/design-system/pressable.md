@@ -31,7 +31,7 @@ tags: [architecture, design-system]
   - 이웃과 간격 없이 붙은 표면(menu-sheet 항목)에는 안쪽 고리(`focusRingPosition = INSIDE`)를 쓴다. 바깥 고리는 다음에 그려지는 이웃과 목록의 끝에서 가려진다. 그 밖에는 기본값인 바깥을 쓴다.
   - `PushlogBottomSheet` 닫기 버튼은 SEED와 다르다. SEED는 44dp 판정 영역의 안쪽에 네모 고리를 그리지만, 여기서는 다른 버튼처럼 보이는 원의 바깥에 그린다.
 - 로딩은 비활성으로 읽히지 않는다. 의미 정보에는 `enabled`가 남고 클릭만 삼킨다. 스크린 리더가 "사용 불가"로 안내하면 곧 다시 쓸 수 있는 버튼이 막힌 것처럼 들린다.
-- SEED의 px 값은 같은 크기의 토큰으로 옮긴다(14→`x3Half`, 16→`x4`, 32→`x8` 등). 토큰이 없는 22dp, 44dp, 1dp(칩 테두리)와 progress 애니메이션 값만 파일 안 `private` 상수로 두고 SEED 출처를 주석으로 단다. progress 두께 2dp는 `x0Half`를 읽는다. 눌림 축소량 2dp는 배율 계산 안의 숫자 상수다.
+- SEED의 px 값은 같은 크기의 토큰으로 옮긴다(14→`x3Half`, 16→`x4`, 32→`x8` 등). 토큰이 없는 22dp, 44dp, 1dp(칩 테두리, menu-sheet 구분선)와 progress 애니메이션 값만 파일 안 `private` 상수로 두고 SEED 출처를 주석으로 단다. progress 두께 2dp는 `x0Half`를 읽는다. 눌림 축소량 2dp는 배율 계산 안의 숫자 상수다.
 
 ## `pressable` 부품
 
