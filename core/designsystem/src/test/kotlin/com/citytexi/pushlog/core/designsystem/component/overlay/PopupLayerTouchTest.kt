@@ -6,11 +6,14 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +81,15 @@ class PopupLayerTouchTest {
     }
 
     @Test
+    fun filterConsumesOnlyIgnoredOutsideEvents() {
+        val filter = OutsideTouchFilter { Rect(10f, 10f, 50f, 50f) }
+        assertTrue("cleared", filter.consumes(MotionEvent.ACTION_OUTSIDE, 0f))
+        assertTrue("on the anchor", filter.consumes(MotionEvent.ACTION_OUTSIDE, 20f))
+        assertFalse("outside", filter.consumes(MotionEvent.ACTION_OUTSIDE, 60f))
+        assertFalse("inside the window", filter.consumes(MotionEvent.ACTION_DOWN, 20f))
+    }
+
+    @Test
     fun bodyTapSendsNothing() {
         setPage()
         // 대조군: 닫혀 있으면 같은 탭이 뒤 화면의 버튼에 닿는다.
@@ -140,6 +152,15 @@ class PopupLayerTouchTest {
         }
         composeRule.waitForIdle()
         assertEquals(NONE, host.reasons)
+    }
+
+    /** 화면 좌표 ([at], [at])의 이벤트를 소비하는지. */
+    private fun OutsideTouchFilter.consumes(
+        action: Int,
+        at: Float,
+    ): Boolean {
+        val event = MotionEvent.obtain(0L, 0L, action, at, at, 0)
+        return onTouch(composeRule.activity.window.decorView, event).also { event.recycle() }
     }
 
     private fun open(dismissOnOutsideTap: Boolean = true) {

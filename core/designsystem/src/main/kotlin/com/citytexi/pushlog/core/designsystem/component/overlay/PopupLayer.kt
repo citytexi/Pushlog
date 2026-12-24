@@ -115,7 +115,7 @@ private fun PopupWindow(
                 popupState.visibleAnchorOnScreen()?.let { anchorTapArea(it, with(currentDensity) { MinAnchorTapSize.toPx() }) }
             }
         }
-    val dismissFromOutside = remember(filter) { { if (!filter.isIgnored) currentOnOutsideTap() } }
+    val dismissFromOutside = remember { { currentOnOutsideTap() } }
     Popup(popupPositionProvider = geometry, onDismissRequest = dismissFromOutside, properties = UnfocusableProperties) {
         PopupTouchEffect(popupState, filter)
         OverlayWindowContent(state, visible, motion, locals) {
