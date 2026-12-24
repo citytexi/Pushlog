@@ -8,7 +8,7 @@ verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0011]
 related_architecture: [design-system]
-related_code: [PushlogBadge, PushlogNotificationBadge, NotificationBadgeDotLine, NotificationBadgeCountLine, PushlogNotificationBadgeBox, PushlogNotificationBadgeAttach, PushlogMannerTemp, PushlogMannerTempBadge, PushlogMannerTempLevel, PushlogGradient, PushlogGradientColors, toBrush, PushlogProgressCircle, ProgressCircleArc, ProgressCircleSpinner, indeterminateArc, PushlogSkeleton, PushlogResultSection, PushlogResultSectionAction, overhang]
+related_code: [PushlogBadge, PushlogNotificationBadge, NotificationBadgeDotLine, NotificationBadgeCountLine, PushlogNotificationBadgeBox, PushlogNotificationBadgeAttach, PushlogMannerTemp, PushlogMannerTempBadge, PushlogMannerTempLevel, PushlogGradient, PushlogGradientColors, toBrush, PushlogProgressCircle, ProgressCircleArc, ProgressCircleSpinner, indeterminateArc, PushlogSkeleton, PushlogResultSection, PushlogResultSectionAction, overhang, PushlogCallout, PushlogActionableCallout, PushlogDismissibleCallout, PushlogCalloutTone, PushlogCalloutLink, PushlogPageBanner, PushlogActionablePageBanner, PushlogDismissiblePageBanner, PushlogPageBannerVariant, PushlogPageBannerAction, DismissButton, PushlogLinkText, PressableGradient]
 tags: [architecture, design-system]
 ---
 
@@ -51,7 +51,7 @@ tags: [architecture, design-system]
 - 토큰은 정지점만 담고 각도는 SEED처럼 그리는 컴포넌트가 정한다. 토큰을 `Brush`로 두면 각도마다 토큰이 늘고 정지점 값을 SEED와 대조할 수 없다.
 - 각도 계산은 `toBrush` 한 곳에 둔다. `toBrush`는 `internal`이라 토큰 값은 밖에서도 읽지만 그리는 일은 `core:designsystem` 컴포넌트만 한다. 화면이 직접 그려야 할 때 공개한다.
 - `Brush`는 컴포넌트가 `drawWithCache`나 `remember`로 갖고 그리기 람다에서 `toBrush`를 부르지 않는다. 부르면 매 프레임 셰이더를 새로 만든다.
-- callout과 page-banner(#83)는 `PushlogGradientColors`에 토큰을 더하고 `toBrush(88f)`로 그린다. 계산을 따로 만들지 않는다.
+- callout과 page-banner의 88도는 토큰이 아니라 두 컴포넌트의 SEED recipe에 있는 값이라 컴포넌트마다 따로 둔다.
 
 ## PushlogProgressCircle
 
@@ -86,3 +86,39 @@ tags: [architecture, design-system]
 
 - 버튼은 값 클래스 `PushlogResultSectionAction`으로 받는다. 글자와 콜백 중 하나만 준 조합이 컴파일되지 않고, variant와 크기가 고정이라 둘째 버튼의 여백 보정이 틀리지 않는다.
 - live region을 두지 않는다. 빈 상태, 완료, 오류에 함께 써서 어떤 전환인지는 화면이 알고, 새로 나타난 live region이 읽히는지도 확인되지 않았다.
+
+## PushlogCallout, PushlogPageBanner
+
+값, 경계 동작, 비교한 안은 [스펙 §7.8](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+
+### 형태와 인자
+
+- 읽기만, 전체가 눌림(`Actionable`), 닫기 버튼(`Dismissible`)을 이름이 다른 함수로 나눴다. 두 콜백을 함께 넘기는 조합이 컴파일되지 않는다. 오버로드로 두면 이름이 같아 미리보기 하나를 빠뜨려도 Konsist가 잡지 못한다.
+- page-banner는 SEED의 `variant`와 `tone`을 `PushlogPageBannerVariant` 하나로 합쳤다. SEED는 `magic`에 진한 배경을 쓰면 오류 로그만 남긴다. 합치면 그 조합을 쓸 수 없다. 톤만 상태로 가진 화면은 `when`으로 옮겨야 한다.
+- page-banner의 버튼은 슬롯이 아니라 값 클래스 `PushlogPageBannerAction`으로 받는다. 색과 판정 영역을 배너가 보장한다. SEED의 `suffix`와 달리 글자 버튼이 아닌 것은 넣지 못한다.
+- 닫기는 요청만 한다. 숨기는 쪽이 화면이라 퇴장 애니메이션 중에 다시 누르면 `onDismissRequest`가 거듭 불린다. 받는 쪽은 여러 번 불려도 괜찮아야 한다.
+
+### 링크
+
+- callout의 링크는 `LinkAnnotation.Clickable`로 글 끝에 잇는다. 글 안의 자리에 버튼을 놓는 안은 밑줄 간격과 줄바꿈까지 SEED와 같지만, 버튼 크기를 먼저 재고 긴 링크에서 배치를 한 번 더 해야 한다.
+- 그 대가로 밑줄은 글자에서 2px 떨어지지 않고 기본 자리에 있다. 링크는 줄 중간에서 나뉠 수 있고, 고리는 나뉜 줄 전체를 감싸는 상자 하나다.
+- Compose는 링크의 `interactionSource`를 내주지 않는다. `PushlogLinkText`는 글 안에서 포커스를 받는 것이 링크 하나뿐이라는 사실에 기대어 글 노드의 `hasFocus`로 고리를 그린다. 링크를 둘 이상 받으려면 이 방법부터 바꿔야 한다.
+
+### 눌림
+
+- magic만 눌림 배경이 즉시 바뀐다. SEED와 같고, 두 그라데이션을 겹쳐 전환하면 얻는 것이 단색과의 일관성뿐이다. 단색은 다른 표면처럼 150ms로 바뀌어 SEED와 다르다.
+
+### 포커스 고리
+
+- page-banner의 고리는 안쪽에 그린다. 화면 폭에 놓으면 바깥 고리의 좌우가 화면 밖으로 나간다.
+- `*_SOLID`의 뿌리, 닫기 버튼, action은 고리가 글자색이다. SEED의 고리 색은 `NEUTRAL_SOLID`를 뺀 진한 배경과 거의 구분되지 않고, 다크의 `INFORMATIVE_SOLID`에서는 배경과 같은 색이다.
+- 글자색은 배너 배경과만 구분된다. 뿌리의 고리는 배너 가장자리에 붙어 있어, 화면 바탕이 글자색과 비슷하면(라이트의 흰 글자) 고리가 아니라 배너가 조금 줄어든 것처럼 보인다.
+- action 고리의 모서리는 SEED보다 2dp 둥글다. `pushlogFocusRing`은 각진 모양을 각진 채로 넓혀서, 둥근 토큰 가운데 가장 작은 `r0Half`를 기준으로 쓴다.
+- callout 닫기 버튼의 고리는 끝 가장자리 밖으로 나간다. 그래서 읽기만 하는 형태와 닫는 형태의 뿌리는 `clip`하지 않는다. 바깥 부모가 자르면 고리도 잘린다.
+
+### 자리와 방향
+
+- page-banner의 배경은 받은 너비를 다 칠하고 내용만 `contentWindowInsets`를 피한다. SEED의 `extendSafeAreaX`는 배경을 넓히는 방식이라 고리와 축소의 기준이 안전 영역 안의 너비지만, 여기서는 배너 전체 너비다.
+- `contentWindowInsets`에 `safeDrawing`을 권하지 않는다. `ime`가 들어 있어 키보드가 움직이는 동안 좌우 여백을 프레임마다 다시 잰다.
+- 꺾쇠는 RTL에서 뒤집는다. SEED처럼 두면 나아가는 방향이 아니라 글 쪽을 가리킨다.
+- page-banner의 앞 아이콘은 첫 줄 가운데에 맞춘다. SEED처럼 2px만 내리면 큰 글자에서 아이콘이 첫 줄보다 위로 올라간다.
