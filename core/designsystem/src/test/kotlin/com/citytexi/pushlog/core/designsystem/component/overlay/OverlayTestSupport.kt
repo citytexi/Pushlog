@@ -27,7 +27,7 @@ import org.robolectric.shadows.ShadowDialog
 internal const val PANE_TITLE = "제목"
 internal const val ANCHOR_HIDDEN_SCALE = 0.95f
 
-// SEED bottom-sheet·dialog 정의의 d6(입장)·d4(퇴장).
+// SEED bottom-sheet 정의의 d6(입장)·d4(퇴장).
 internal const val ENTER_MILLIS = 300L
 internal const val EXIT_MILLIS = 200L
 
