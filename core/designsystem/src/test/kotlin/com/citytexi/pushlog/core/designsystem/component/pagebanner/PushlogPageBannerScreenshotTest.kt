@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.citytexi.pushlog.core.designsystem.component.pressable.KeyboardMode
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -167,11 +168,5 @@ class PushlogPageBannerScreenshotTest {
                 ) { content() }
             }
         }
-    }
-
-    private object KeyboardMode : InputModeManager {
-        override val inputMode = InputMode.Keyboard
-
-        override fun requestInputMode(inputMode: InputMode): Boolean = false
     }
 }

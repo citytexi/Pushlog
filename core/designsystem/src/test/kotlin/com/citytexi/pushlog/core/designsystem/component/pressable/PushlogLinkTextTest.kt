@@ -283,12 +283,6 @@ class PushlogLinkTextTest {
         y: Int,
     ): Boolean = this[x, y].let { it.blue - it.red > 0.5f }
 
-    private object KeyboardMode : InputModeManager {
-        override val inputMode = InputMode.Keyboard
-
-        override fun requestInputMode(inputMode: InputMode): Boolean = false
-    }
-
     private companion object {
         const val PAGE = "page"
         const val OTHER = "other"

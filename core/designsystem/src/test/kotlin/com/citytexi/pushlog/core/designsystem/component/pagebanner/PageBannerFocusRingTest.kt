@@ -8,8 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,6 +20,7 @@ import com.citytexi.pushlog.core.designsystem.component.pagebanner.PushlogPageBa
 import com.citytexi.pushlog.core.designsystem.component.pagebanner.PushlogPageBannerVariant.NEUTRAL_WEAK
 import com.citytexi.pushlog.core.designsystem.component.pagebanner.PushlogPageBannerVariant.POSITIVE_SOLID
 import com.citytexi.pushlog.core.designsystem.component.pagebanner.PushlogPageBannerVariant.WARNING_SOLID
+import com.citytexi.pushlog.core.designsystem.component.pressable.KeyboardMode
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPushlogColors
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPushlogColors
@@ -108,11 +107,5 @@ class PageBannerFocusRingTest {
             assertColor(color, image[image.width - 1 - distance, centerY], tolerance = 0.01f)
             assertColor(color, image[centerX, image.height - 1 - distance], tolerance = 0.01f)
         }
-    }
-
-    private object KeyboardMode : InputModeManager {
-        override val inputMode = InputMode.Keyboard
-
-        override fun requestInputMode(inputMode: InputMode): Boolean = false
     }
 }
