@@ -50,6 +50,7 @@ fun PushlogBottomSheetPreviewContent() {
         HeaderSheets()
         FormSheet()
         ScrollingSheets()
+        SnapSheets()
         ControlsSheet()
         NestedSheet()
         GuardedSheets()
