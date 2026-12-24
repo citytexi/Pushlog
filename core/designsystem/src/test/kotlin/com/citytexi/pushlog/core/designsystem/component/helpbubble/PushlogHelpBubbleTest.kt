@@ -93,6 +93,26 @@ class PushlogHelpBubbleTest {
     }
 
     @Test
+    fun secondDismissBeforeAnswerIsDropped() {
+        host.visible = true
+        composeRule.setContent { host.Page() }
+        val dismiss =
+            checkNotNull(
+                composeRule
+                    .onNodeWithTag(POPUP_BODY)
+                    .fetchSemanticsNode()
+                    .config[SemanticsActions.Dismiss]
+                    .action,
+            )
+        composeRule.runOnIdle {
+            dismiss()
+            dismiss()
+        }
+        composeRule.waitForIdle()
+        assertEquals(CLOSE_ONCE, host.reasons)
+    }
+
+    @Test
     fun emptyTitleDoesNotThrow() {
         host.title = ""
         composeRule.setContent { host.Page() }
