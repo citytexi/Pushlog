@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogInputBlocker
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTapPositionArea
 
 // 앵커의 판정 영역이 앵커보다 넓을 수 있어 바깥 탭에서 이만큼은 뺀다. SEED에 없는 값이다.
@@ -160,7 +161,8 @@ private fun PopupContent(
 ) {
     Layout(
         content = {
-            Box(propagateMinConstraints = true) { body() }
+            // 띠는 48dp보다 얇아 판정이 몸통 쪽으로 넓어진다. 몸통이 입력을 직접 받아야 띠 옆을 누른 탭이 바깥 탭이 되지 않는다.
+            Box(Modifier.pushlogInputBlocker(blocked = false), propagateMinConstraints = true) { body() }
             strip()
             arrow()
         },

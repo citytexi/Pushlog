@@ -47,6 +47,9 @@ internal class PopupLayerHost {
     var exits = 0
     var onExited: () -> Unit = {}
     var bodyCompositions = 0
+
+    /** 화살표를 그릴 때마다 받은 방향. */
+    val arrows = mutableListOf<ArrowDirection>()
     lateinit var state: ModalLayerState
 
     @Composable
@@ -94,7 +97,10 @@ internal class PopupLayerHost {
                 exits++
                 onExited()
             },
-            drawArrow = { drawRect(Color.Red) },
+            drawArrow = {
+                arrows += it
+                drawRect(Color.Red)
+            },
         ) {
             state = it
             SideEffect { bodyCompositions++ }

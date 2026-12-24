@@ -2,6 +2,7 @@ package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -103,6 +104,34 @@ class PopupLayerTest {
         }
         assertEquals("designsystem compositions", 0, tracer.compositions)
         assertEquals("body compositions", 0, host.bodyCompositions)
+    }
+
+    @Test
+    fun arrowPointsAtAnchorAfterFlip() {
+        composeRule.setContent { host.Page() }
+        composeRule.show(host)
+        assertEquals("above the anchor", setOf(ArrowDirection.DOWN), drawnArrows())
+        host.arrows.clear()
+        host.anchor = IntRect(180, 40, 220, 80)
+        composeRule.waitForIdle()
+        assertEquals("flipped below the anchor", setOf(ArrowDirection.UP), drawnArrows())
+    }
+
+    // 키보드가 앵커를 높이의 절반보다 많이 밀어 올리면 화살표 옆에 앵커가 없다.
+    @Test
+    fun arrowIsNotDrawnWhenAnchorIsNotBesideIt() {
+        composeRule.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(composeRule.activity.window, false) }
+        host.anchor = IntRect(180, 600, 220, 640)
+        composeRule.setContent { host.Page(placement = PushlogPlacement.END) }
+        composeRule.show(host)
+        assertEquals("without keyboard", setOf(ArrowDirection.LEFT), drawnArrows())
+        assertEquals("arrow at the strip", Color.RED, pixels().getPixel(4, 30))
+        host.arrows.clear()
+        dispatchKeyboard(300)
+        assertEquals("hidden", emptySet<ArrowDirection>(), drawnArrows())
+        assertEquals("strip is empty", Color.TRANSPARENT, pixels().getPixel(4, 30))
+        dispatchKeyboard(0)
+        assertEquals("returns", setOf(ArrowDirection.LEFT), drawnArrows())
     }
 
     @Test
@@ -234,6 +263,12 @@ class PopupLayerTest {
         val body = composeRule.popupBody()
         val scale = body.width / 100f
         return Offset(body.left + 20f * scale, body.top + 68f * scale)
+    }
+
+    /** 바뀐 화면을 그리게 한 뒤, [PopupLayerHost.arrows]를 마지막으로 비운 다음부터 그린 방향. */
+    private fun drawnArrows(): Set<ArrowDirection> {
+        pixels()
+        return host.arrows.toSet()
     }
 
     private fun bodyAlpha(): Float = (pixels().getPixel(50, 30) ushr 24) / 255f

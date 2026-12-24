@@ -1,12 +1,13 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import android.graphics.Rect
+import android.graphics.Region
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -19,6 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import androidx.compose.ui.geometry.Rect as ComposeRect
 
 /** 화면 좌표의 입력이 어느 창에 닿고 어떤 요청이 되는지. 몸통은 (150, 308)~(250, 368)이고 그 아래 8px가 띠다. */
 @RunWith(RobolectricTestRunner::class)
@@ -82,7 +85,7 @@ class PopupLayerTouchTest {
 
     @Test
     fun filterConsumesOnlyIgnoredOutsideEvents() {
-        val filter = OutsideTouchFilter { Rect(10f, 10f, 50f, 50f) }
+        val filter = OutsideTouchFilter { ComposeRect(10f, 10f, 50f, 50f) }
         assertTrue("cleared", filter.consumes(MotionEvent.ACTION_OUTSIDE, 0f))
         assertTrue("on the anchor", filter.consumes(MotionEvent.ACTION_OUTSIDE, 20f))
         assertFalse("outside", filter.consumes(MotionEvent.ACTION_OUTSIDE, 60f))
@@ -96,9 +99,26 @@ class PopupLayerTouchTest {
         composeRule.tapScreen(ON_BODY)
         assertEquals("closed", 1, host.pageClicks)
         composeRule.show(host)
-        composeRule.tapScreen(ON_BODY)
-        assertEquals(1, host.pageClicks)
-        assertEquals(NONE, host.reasons)
+        listOf(ON_BODY, BODY_NEXT_TO_STRIP).forEach {
+            composeRule.tapScreen(it)
+            assertEquals("$it", 1, host.pageClicks)
+            assertEquals("$it", NONE, host.reasons)
+        }
+    }
+
+    // 몸통은 (232, 370)~(332, 430)이고 띠가 그 왼쪽 8px다. 뒤 화면의 버튼이 몸통의 위쪽 6px 뒤에 있다.
+    @Test
+    fun bodyTapBesideSideStripSendsNothing() {
+        setPage(placement = PushlogPlacement.END)
+        composeRule.show(host)
+        listOf(IntOffset(234, 373), IntOffset(234, 400), IntOffset(245, 400)).forEach {
+            composeRule.tapScreen(it)
+            assertEquals("$it", 0, host.pageClicks)
+            assertEquals("$it", NONE, host.reasons)
+        }
+        // 대조군: 앵커의 뺀 자리(176~224)를 벗어난 띠는 바깥 탭이다.
+        composeRule.tapScreen(IntOffset(228, 400))
+        assertEquals("strip", OUTSIDE_ONCE, host.reasons)
     }
 
     @Test
@@ -118,6 +138,16 @@ class PopupLayerTouchTest {
         region.update(below)
         region.update(flipped)
         assertEquals(listOf(below, flipped), applied)
+    }
+
+    // 창에 적힌 영역을 직접 읽는다. Robolectric의 창 고르기는 이 영역을 보지 않아 탭으로는 드러나지 않는다.
+    @Test
+    fun windowTouchableRegionIsBody() {
+        open()
+        assertEquals("strip below", Rect(0, 0, 100, 60), windowTouchableRegion())
+        host.anchor = IntRect(180, 40, 220, 80)
+        composeRule.waitForIdle()
+        assertEquals("flipped, strip above", Rect(0, 8, 100, 68), windowTouchableRegion())
     }
 
     @Test
@@ -168,9 +198,17 @@ class PopupLayerTouchTest {
         composeRule.show(host)
     }
 
-    private fun setPage(dismissOnOutsideTap: Boolean = true) {
-        composeRule.setContent { host.Page(dismissOnOutsideTap = dismissOnOutsideTap) }
+    private fun setPage(
+        dismissOnOutsideTap: Boolean = true,
+        placement: PushlogPlacement = PushlogPlacement.TOP,
+    ) {
+        composeRule.setContent { host.Page(placement = placement, dismissOnOutsideTap = dismissOnOutsideTap) }
         composeRule.waitForIdle()
+    }
+
+    private fun windowTouchableRegion(): Rect? {
+        val control = checkNotNull(composeRule.popupRoot()?.rootSurfaceControl)
+        return ReflectionHelpers.getField<Region?>(control, "mTouchableRegion")?.bounds
     }
 
     private fun sendOutside(
@@ -191,6 +229,7 @@ class PopupLayerTouchTest {
     private companion object {
         val BESIDE_BODY = IntOffset(20, 340)
         val ON_BODY = IntOffset(200, 340)
+        val BODY_NEXT_TO_STRIP = IntOffset(200, 366)
 
         // 화살표(194~206)와 앵커의 뺀 자리(176~224)에서 모두 벗어난 곳.
         val ON_STRIP = IntOffset(155, 372)
