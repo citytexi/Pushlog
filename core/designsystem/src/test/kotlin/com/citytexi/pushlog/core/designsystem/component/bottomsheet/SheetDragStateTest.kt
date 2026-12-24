@@ -286,9 +286,9 @@ class SheetDragStateTest {
     @Test
     fun rejectedSettleReturnsToOpenOffsetItLeft() =
         testScope.runTest {
-            val state = SheetDragState(sheetScope) { listOf(0f, 400f) }
+            val state = SheetDragState(sheetScope) { listOf(400f, 0f) }
             state.onMeasured(HEIGHT, HEIGHT)
-            state.dragBy(380f)
+            state.dragBy(-20f)
             settle(state)
             frames(ENOUGH_FRAMES)
             assertEquals(400f, state.offset)
