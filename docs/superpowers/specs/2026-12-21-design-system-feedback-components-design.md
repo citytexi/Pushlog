@@ -924,7 +924,7 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 - 두께 5dp·3dp, 1200ms, 1500ms처럼 토큰이 없는 값은 `private` 상수에 SEED 출처를 단다.
 - 매 프레임 바뀌는 값은 그리기 단계에서만 읽는다.
 - `ScrollFog.kt`의 `fade-mask`와 `LoadingContent`는 바꾸지 않는다. 이슈에 없다.
-- 구조 문서 가운데 이번에 쓰는 것은 `components/feedback.md`, README 작업 표 한 줄, `docs/status.md`의 필요한 줄이다. `foundation.md`(`color` 행)와 `pressable.md`(`overhang`)는 PR 본문에 제안으로 적는다.
+- 구조 문서 가운데 이번에 쓰는 것은 `components/feedback.md`, README 작업 표 한 줄, `docs/status.md`의 필요한 줄이다. `foundation.md`(`color`)와 `pressable.md`(`overhang`)는 PR 본문의 제안을 사용자가 승인해 함께 고쳤다(2026-12-24).
 
 #### 그라데이션 토큰 (PR8도 따른다)
 
