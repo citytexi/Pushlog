@@ -17,5 +17,7 @@
     <string name="designsystem_time_picker_pm">오후</string>
     <string name="designsystem_close">닫기</string>
     <string name="designsystem_sheet_handle">시트 손잡이</string>
+    <string name="designsystem_sheet_expand">펼치기</string>
+    <string name="designsystem_sheet_collapse">접기</string>
     <string name="designsystem_snackbar">안내</string>
 </resources>
