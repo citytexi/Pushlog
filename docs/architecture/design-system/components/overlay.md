@@ -4,11 +4,11 @@ title: 디자인 시스템 오버레이
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-22
+verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, PopoverSurface, PopoverColumn, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect]
 tags: [architecture, design-system]
 ---
 
@@ -98,6 +98,28 @@ tags: [architecture, design-system]
   - 스크롤 컨테이너는 키보드로 뷰포트가 줄어들 때 줄기 전 크기로도 묻는다. 이때 띠를 빼면 띠에 걸쳐 있던 칸을 원래 안 보이던 것으로 여겨 키보드 뒤에 남긴다. 그래서 묻는 크기가 지금 뷰포트와 같을 때만 뺀다. 지금 뷰포트는 `ScrollState`와 Lazy 목록·그리드의 상태에서만 알 수 있어, 다른 종류의 `bodyScrollableState`에는 띠를 비우지 않는다. `stickyHeader`가 위에 붙어 있는 목록도 헤더 높이를 뺀 크기로 물어 띠를 비우지 못한다. 그 높이는 공개되어 있지 않다.
   - 크기가 다른 물음은 바깥 규칙의 답을 그대로 돌려준다. 남은 스크롤 거리로 줄이는 것도 이 확인 뒤에 한다. 본문이 다 들어가면 남은 거리가 0이라, 확인 전에 줄이면 본문 안의 가로 줄이 포커스를 따라 스크롤하지 못한다.
   - 스스로 스크롤하는 본문은 내용에 바깥 규칙을 다시 준다. 호출하는 쪽의 목록에는 그럴 자리가 없어, 목록 안에 겹친 가로 줄의 너비가 목록의 높이와 1px까지 같으면 그 줄에도 띠만큼 비운다. 새 창(`ModalLayer`)은 띠의 규칙을 물려받지 않는다.
+
+## snackbar
+
+`PushlogSnackbarHost`는 `ModalLayer`도 `AnchorLayer`도 쓰지 않는다. 화면 조작을 막지 않아야 해서 창 없이 화면 안에 그린다. 동작과 값은 [스펙 §7.6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#76-pr6-pushlogsnackbar), 안을 비교한 근거는 같은 문서의 [결정 기록](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#81-snackbar)에 있다.
+
+- **한계:** 시트나 popover 같은 모달이 떠 있으면 그 아래에 가려진다. 가려져 있어도 표시 시간은 간다. 모달 안에서 한 일의 결과는 모달을 닫은 뒤에 알리거나 모달 안에 표시한다.
+- `collectSideEffect`의 콜백에서 `show`를 바로 부르지 않는다. Route에서 `rememberCoroutineScope()`로 scope를 만들고 `show`마다 `scope.launch`로 띄운다.
+  - `collectSideEffect`는 콜백이 끝나야 다음 effect를 받는다. `show`는 막대가 끝날 때까지 돌아오지 않으므로, 바로 부르면 화면 이동 같은 뒤의 effect가 기다린다. 다음 스낵바도 기다리게 되어 즉시 교체가 일어나지 않는다.
+  - `collectSideEffect`는 화면이 멈추면(STOP) 콜백을 취소한다. 바로 부른 `show`도 취소되어 막대가 빠지고 버튼 결과를 받지 못한다. effect는 이미 꺼냈으므로 돌아와도 다시 뜨지 않는다. `rememberCoroutineScope()`의 scope는 화면이 조합에서 빠질 때 취소되고 STOP에는 취소되지 않는다.
+- 손가락을 뗀 콜백에서 막대를 만료시키지 않는다. `pushlogTouchObserver`의 `onTouchEnd`는 버튼의 `onClick`보다 먼저 온다. 버튼을 누른 채 표시 시간이 지났을 때 여기서 끝내면 `ACTION_PERFORMED`가 `TIMED_OUT`으로 바뀌고 버튼 동작을 잃는다. 뗀 것은 상태로만 적고 만료는 `SnackbarTimeoutEffect`의 코루틴이 처리한다.
+
+SEED와 다르게 한 것:
+
+- 멈췄다 풀리면 처음부터가 아니라 남은 시간부터 센다.
+- 누를 때만 멈춘다. SEED는 마우스 올림과 키보드 포커스에도 멈추고 막대 자체가 포커스를 받는다.
+- 버튼과 아이콘의 색이 다르다. SEED 색은 막대 바탕 위에서 대비가 모자라는 곳이 있다.
+- 퇴장 중에는 버튼을 받지 않는다. SEED는 받는다.
+- 결과를 퇴장 전에 돌려준다. SEED의 `onClose`는 퇴장 뒤에 불리고, 보이지 않고 버려진 항목에는 불리지 않는다.
+- 자리가 모자라면 버튼이 아래 줄로 간다.
+- 표시 시간 인자가 없다. SEED는 `timeout`으로 바꿀 수 있다.
+- 다른 요소를 피해 올라가는 `AvoidOverlap`이 없다. 배치는 `Scaffold`가 맡는다.
+- 버튼의 포커스 고리를 판정 영역 안쪽이 아니라 라벨 상자의 바깥에 그린다.
 
 ## SEED와 다르게 한 것
 
