@@ -19,6 +19,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * 새 알림이 있다는 것만 알리는 점.
  *
  * 접근성 트리에서 숨는다. 붙은 요소의 이름에 "새 알림 있음"처럼 넣는다.
+ * 앵커에 붙는 자리는 [PushlogNotificationBadgeBox]가 정한다.
  */
 @Composable
 fun PushlogNotificationBadge(modifier: Modifier = Modifier) {
@@ -42,6 +43,7 @@ fun PushlogNotificationBadge(modifier: Modifier = Modifier) {
  *
  * [count]가 0 이하면 아무것도 그리지 않고 [modifier]도 적용되지 않는다. 음수를 넘긴 실수도 드러나지 않는다.
  * 접근성 트리에서 숨는다. 붙은 요소의 이름에 "새 알림 3개"처럼 넣는다.
+ * 앵커에 붙는 자리는 [PushlogNotificationBadgeBox]가 정한다.
  */
 @Composable
 fun PushlogNotificationBadge(
