@@ -308,6 +308,7 @@ internal fun PushlogGradient.toBrush(angleDegrees: Float): Brush
 - **정지점 검사:** 2개 이상, 위치는 0~1, 오름차순(같은 위치는 허용)이다. 어기면 `PushlogGradient`를 만들 때 `require`로 막는다. `NaN` 위치도 막힌다. 첫 위치가 0이 아니어도 된다(`highlight-magic`은 0.2에서 시작한다). 정지점 바깥은 가장 가까운 정지점의 색이다.
 - **`toBrush`:** CSS `linear-gradient` 규칙이다. 0도는 위쪽, 90도는 오른쪽이고 시계 방향으로 돈다. 너비 W, 높이 H, 각도 θ일 때 방향은 `(sin θ, -cos θ)`, 선의 길이는 `|W sin θ| + |H cos θ|`이고 상자 가운데를 지난다. 크기를 알아야 하므로 `ShaderBrush`로 만든다. 크기가 0이면 아무것도 그리지 않는다.
 - **보관:** 컴포넌트마다 `Brush`를 `drawWithCache`나 `remember`로 갖는다. 그리기 람다에서 `toBrush`를 부르지 않는다. 매 프레임 셰이더를 만들게 된다.
+- **공개 범위:** 토큰 값은 밖에서 읽을 수 있고, 그라데이션을 그리는 일은 `core:designsystem` 컴포넌트만 한다. 그래서 `toBrush`는 `internal`이다. 화면이 직접 그려야 하면 그때 `toBrush`를 공개한다.
 - PR8은 `PushlogGradientColors`에 `glowMagic`과 `glowMagicPressed`를 더하고 `toBrush(88f)`를 쓴다. 이번 PR에는 넣지 않는다.
 - 미리보기 앱의 색 화면은 `bg`·`fg`·`stroke`만 보이므로 고치지 않는다. 토큰은 skeleton 화면에서 보인다.
 
@@ -345,6 +346,10 @@ enum class PushlogProgressCircleTone { NEUTRAL, BRAND, STATIC_WHITE }
 
 팔레트 색은 `pushlogThemedColor`로 라이트·다크를 고른다. SEED의 `inherit` 톤은 만들지 않는다.
 
+`pushlogThemedColor`는 `component.button`에 그대로 두고 `loading`과 `skeleton`이 가져다 쓴다. `button`과 `loading`이 서로 참조하게 되는 것은 받아들인다. 옮기면 동시에 진행되는 다른 PR의 import가 깨질 수 있다.
+
+**크기와 `modifier`:** `modifier`와 접근성 정보는 바깥 상자가 갖고, 원은 그 안 가운데에 둔다. 원의 지름은 `requiredSize`로 고정한다. `fillMaxSize`를 주거나 상자가 지름보다 작아도 원은 `size`가 정한 지름 그대로다.
+
 **내부 구조**
 
 - `internal` `ProgressCircleArc(size, thickness, trackColor, rangeColor, startAngle: () -> Float, sweepAngle: () -> Float, modifier)`는 그리기만 한다. 두 람다는 그리기 단계에서 읽는다. 호의 끝은 둥글다.
@@ -357,12 +362,13 @@ enum class PushlogProgressCircleTone { NEUTRAL, BRAND, STATIC_WHITE }
 - 한 바퀴는 1200ms다. 머리는 0에서 900ms(75%)까지 0에서 1이 되고 그대로 머문다. 꼬리는 400ms(33.33%)까지 0이고 1200ms에 1이 된다. 회전은 1200ms 동안 0도에서 360도다. 출처는 `qvism-preset/src/keyframes.ts`다.
 - easing은 머리 `[0.35, 0, 0.65, 1]`, 꼬리 `[0.35, 0, 0.65, 0.6]`, 회전 `[0.35, 0.25, 0.65, 0.75]`다. 머리와 꼬리의 easing은 움직이는 구간 안에서만 적용한다(CSS keyframes 규칙).
 - 시작각은 `-90 + 회전 + 꼬리 × 360`, 호 길이는 `min(머리, 1 - 꼬리) × 360`이다. 가장 길 때 301도, 800ms에 234도다. SEED는 머리를 점선 길이, 꼬리를 점선 시작 위치로 움직이고 SVG는 원의 끝을 넘는 점선을 잘라 낸다(Chrome에서 확인). 그래서 `머리 - 꼬리`가 아니다.
+- 이 계산은 한 주기의 시각(ms)을 받아 시작각과 호 길이를 돌려주는 `internal` 순수 함수로 둔다. 무한 전환은 0에서 1200까지의 시각 하나만 일정한 속도로 돌리고, 그리기 단계에서 이 함수를 부른다.
 - "애니메이션 삭제"면 위쪽(-90도)에서 시작하는 90도 호를 멈춘 채 그린다. SEED에 정의가 없어 Pushlog가 정한 값이다. 같은 길이의 진행률과 모양이 같고 접근성 정보로만 구분된다.
 
 **진행률(`progress`가 값)**
 
 - 유한하지 않은 값(`NaN`, 무한대)은 `require`로 막는다. 유한하면 0~1로 자른다. 그리기와 접근성에 같은 값을 쓴다.
-- 처음 보이는 값과 `null` 뒤의 첫 값은 바로 그 길이로 그린다. 그다음부터 값이 바뀌면 `motion.duration.d6`(300ms), `motion.timingFunction.enter`(`[0, 0, 0.15, 1]`)로 바뀐다. 값의 출처는 rootage다. SEED 웹 코드에서는 전환 대상 속성이 달라 이 전환이 걸리지 않을 수 있다(추정).
+- 처음 보이는 값과 `null` 뒤의 첫 값은 바로 그 길이로 그린다. 그다음부터 값이 바뀌면 `motion.duration.d6`(300ms), `motion.timingFunction.enter`(`[0, 0, 0.15, 1]`)로 바뀐다. 값의 출처는 rootage다. SEED 웹에서는 이 전환이 걸리지 않는다. 전환 대상은 `stroke-dasharray`인데 진행률로 바뀌는 값은 `strokeDashoffset`이다.
 - 전환 중에 새 값이 오면 지금 길이에서 이어 간다. "애니메이션 삭제"면 바로 끝낸다.
 - 0이면 호를 바로 숨기고 트랙만 그린다. 전환 값도 0으로 바로 맞춘다. 숨긴 호가 다음 값에서 중간 길이로 다시 보이지 않게 하려는 것이다.
 - 1이면 가득 찬 원이다. 완료를 나타내는 다른 모양은 없다.
@@ -379,6 +385,9 @@ enum class PushlogProgressCircleTone { NEUTRAL, BRAND, STATIC_WHITE }
 
 - 접근성: 값과 `Indeterminate`, 기본 이름, `modifier`로 바꾼 이름, 범위 밖 값이 잘린 결과.
 - `NaN`과 양·음의 무한대는 예외다.
+- 무한 회전의 순수 함수: 호 길이가 0ms 0도, 400ms 약 149도, 664ms 약 301도(최대), 800ms 약 234도, 1200ms 0도다.
+- 공개 progress-circle의 800ms 스크린샷을 `core:designsystem`에 라이트·다크로 더한다.
+- 원이 타원으로 늘어나지 않는다. 가로세로가 다른 부모에서 `fillMaxSize`를 준 경우와 지름보다 작은 크기를 준 경우 모두 지름이 그대로이고 가운데에 있다.
 - 첫 값은 전환이 없고 다음 값은 전환이 있다. 0에서는 호가 없고, 0 다음 값은 0에서 자란다.
 - "애니메이션 삭제": 정지한 호가 보이고 시계를 보내도 그림이 같다. 진행률은 바로 끝 길이다. 설정이 도중에 켜지고 꺼지는 경우도 본다.
 - 무한 회전과 진행률 전환 중 recomposition이 프레임마다 일어나지 않는다.
@@ -469,7 +478,7 @@ data class PushlogResultSectionAction(
 
 - 버튼 콜백, `enabled = false`와 `loading`의 클릭 막힘, 요소마다 뺐을 때의 배치, 모두 비었을 때.
 - 제목이 heading이다.
-- 둘째 버튼 글자까지의 간격이 20dp다. 버튼이 하나뿐인 두 조합도 본다.
+- 첫째 버튼 아래에서 둘째 버튼 표면 위까지 12dp(20 - 8)다. 글자로 재지 않는다. `SMALL`은 최소 높이 36dp 때문에 0.5dp 어긋난다. 버튼이 하나뿐인 두 조합도 본다.
 - 높이: 제한 없음, 내용보다 큼, `fillMaxSize`(가운데), 내용보다 작음(스크롤해서 버튼을 누름), intrinsic 높이를 재는 부모 안에서 예외 없음.
 - 세로 스크롤 부모 안에서 끌면 부모가 스크롤된다.
 - 기존 `overhang`을 쓰는 quantity-picker, 바텀시트와 popover 닫기 버튼의 스크린샷 차이가 0건이다.
@@ -488,7 +497,7 @@ data class PushlogResultSectionAction(
 | 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
 
 - 고른 안: B. SEED 분류와 맞고 ADR을 그대로 둔다. `PushlogColors`가 `Color`가 아닌 값도 담게 되는 것은 받아들인다.
-- 버린 안: A. 색과 나뉘는 이점이 ADR 변경을 정당화할 만큼 크지 않다. C. 화면과 미리보기가 읽지 못한다.
+- 버린 안: A. 색과 나뉘는 이점이 ADR 변경을 정당화할 만큼 크지 않다. C. 화면과 미리보기가 토큰 값조차 읽지 못한다. B에서 `internal`인 것은 그리는 함수 `toBrush`뿐이다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 색이 아닌 그라데이션 토큰이 생긴다.
 
@@ -666,13 +675,13 @@ data class PushlogResultSectionAction(
 
 | | A. 부모를 채움 | B. 내용만큼 | C. 채우고 스크롤 | D. 내용만큼, 넘치면 스크롤 |
 |---|---|---|---|---|
-| 정확성 | 카드가 늘어나고 `Column`에서 뒤 형제의 자리가 없어진다 | 카드와 섹션에 맞다. 넘치면 버튼에 닿지 못한다(추정) | 배치는 A와 같고 버튼에 닿는다 | 배치는 B와 같고 버튼에 닿는다 |
+| 정확성 | 카드가 늘어나고 `Column`에서 뒤 형제의 자리가 없어진다 | 카드와 섹션에 맞다. 넘치면 버튼에 닿지 못한다 | 배치는 A와 같고 버튼에 닿는다 | 배치는 B와 같고 버튼에 닿는다 |
 | 안정성 | 형제가 조용히 사라진다 | `modifier`를 빠뜨려도 위에 붙을 뿐이다 | 높이가 무한이면 예외라 구분이 필요하다 | 무한 높이를 유한 값으로 바꿔 예외를 피한다 |
 | 확장성 | 카드에서는 `weight`로 막는다 | 화면, 카드, 목록에 모두 쓴다 | 큰 글자를 화면마다 처리하지 않는다 | B와 C의 이점이 함께 있다. 스크롤 상태는 밖에서 못 다룬다 |
 | 성능 | 추가 비용 없음 | 추가 비용 없음 | 스크롤 노드가 는다. 영향은 작다(추정) | C와 같다 |
 
 - 고른 안: D. `ScrollNode.measure`는 자식을 무한 높이로 재고 자기 높이를 `min(내용, 제한)`으로 정한다. 그래서 제한이 커도 높이는 내용만큼이고 스크롤 범위는 0이다. 잃는 것은 스크롤 노드 하나와, 전체 화면마다 `fillMaxSize`를 적는 일이다.
-- 버린 안: A와 C. `fillMaxSize`가 카드와 `Column`에서 틀린 배치를 만든다. B. 넘칠 때 다시 시도 버튼에 닿지 못할 수 있다.
+- 버린 안: A와 C. `fillMaxSize`가 카드와 `Column`에서 틀린 배치를 만든다. B. 넘칠 때 다시 시도 버튼에 닿지 못한다. Compose 1.12.0 `RowColumnMeasurePolicy`는 뒤 자식을 남은 높이로 재고 0까지 줄인다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 부모의 스크롤이나 당겨서 새로고침과 충돌하거나, 화면이 스크롤 상태를 다뤄야 한다.
 
