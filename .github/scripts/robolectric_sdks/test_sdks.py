@@ -1,15 +1,27 @@
 import contextlib
 import hashlib
+import http.client
 import io
 import sys
 import tempfile
 import unittest
+import urllib.error
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import sdks  # noqa: E402
-from sdks import ListError, installed, jar_path, parse_list, report, verify  # noqa: E402
+from sdks import (  # noqa: E402
+    ListError,
+    fetch,
+    installed,
+    jar_path,
+    parse_list,
+    report,
+    retry_wait,
+    verify,
+)
 
 V1 = "14-robolectric-1-i7"
 V2 = "16-robolectric-2-i7"
@@ -32,6 +44,50 @@ def capture(func, *args, **kwargs):
     with contextlib.redirect_stdout(out):
         code = func(*args, **kwargs)
     return code, out.getvalue()
+
+
+class FakeResponse:
+    """`read` 는 준비한 바이트를 나눠 주고, `error` 가 있으면 다 읽은 뒤 던진다."""
+
+    def __init__(self, data, headers=None, error=None):
+        self.body = io.BytesIO(data)
+        self.headers = {"Content-Length": str(len(data))} if headers is None else headers
+        self.error = error
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self, size):
+        chunk = self.body.read(size)
+        if not chunk and self.error:
+            raise self.error
+        return chunk
+
+
+class FakeNetwork:
+    """준비한 결과를 차례로 돌려주거나 던지고, 요청한 URL 과 대기 시간을 기록한다."""
+
+    def __init__(self, *results):
+        self.results = list(results)
+        self.urls = []
+        self.waits = []
+
+    def open(self, url, timeout):
+        self.urls.append(url)
+        result = self.results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    def fetch(self, root, snapshot, jars):
+        return capture(fetch, root, snapshot, jars, open_url=self.open, sleep=self.waits.append)
+
+
+def http_error(code, headers=None):
+    return urllib.error.HTTPError("https://example.invalid", code, "error", headers or {}, io.BytesIO())
 
 
 class TempDirTest(unittest.TestCase):
@@ -96,6 +152,140 @@ class VerifyTest(TempDirTest):
         self.assertEqual(code, 0)
         self.assertEqual(self.snapshot.read_text(), "")
         self.assertIn("robolectric sdks: verified=0/2 removed=0\n", out)
+
+
+class FetchTest(TempDirTest):
+    def part(self, version):
+        path = jar_path(self.root, version)
+        return path.with_name(path.name + ".part")
+
+    def test_fetch_downloads_only_missing(self):
+        put(self.root, V1, DATA1)
+        net = FakeNetwork(FakeResponse(DATA2))
+        code, out = net.fetch(self.root, self.snapshot, JARS)
+        self.assertEqual(code, 0)
+        self.assertEqual(net.urls, [
+            "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/"
+            "16-robolectric-2-i7/android-all-instrumented-16-robolectric-2-i7.jar",
+        ])
+        self.assertEqual(jar_path(self.root, V2).read_bytes(), DATA2)
+        self.assertFalse(self.part(V2).exists())
+        self.assertEqual(self.snapshot.read_text(), f"{V1}\n{V2}\n")
+        self.assertIn("robolectric sdks: fetched=1 present=2/2\n", out)
+
+    def test_fetch_replaces_corrupted_jar(self):
+        path = put(self.root, V1, b"broken")
+        code, _ = FakeNetwork(FakeResponse(DATA1)).fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual(code, 0)
+        self.assertEqual(path.read_bytes(), DATA1)
+
+    def test_fetch_retries_transient_failures(self):
+        cases = {
+            "408": (http_error(408), "408"),
+            "429": (http_error(429), "429"),
+            "503": (http_error(503), "503"),
+            "연결 오류": (urllib.error.URLError("refused"), "URLError"),
+            "시간 초과": (TimeoutError(), "TimeoutError"),
+            "읽다가 시간 초과": (FakeResponse(DATA1[:3], error=TimeoutError()), "TimeoutError"),
+            "읽다가 끊김": (FakeResponse(DATA1[:3], error=http.client.IncompleteRead(b"")), "IncompleteRead"),
+            "잘린 응답": (FakeResponse(DATA1[:3], {"Content-Length": str(len(DATA1))}), "IncompleteRead"),
+        }
+        for index, (name, (failure, reason)) in enumerate(cases.items()):
+            with self.subTest(name):
+                root = self.tmp / str(index)
+                net = FakeNetwork(failure, FakeResponse(DATA1))
+                code, out = net.fetch(root, self.snapshot, {V1: HASH1})
+                self.assertEqual(code, 0)
+                self.assertEqual(net.waits, [5])
+                self.assertIn(f"robolectric sdks: retry {V1} attempt=2/5 wait=5s reason={reason}\n", out)
+                self.assertEqual(jar_path(root, V1).read_bytes(), DATA1)
+
+    def test_fetch_honors_retry_after(self):
+        net = FakeNetwork(http_error(429, {"Retry-After": "30"}), FakeResponse(DATA1))
+        code, _ = net.fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual((code, net.waits), (0, [30]))
+
+    def test_fetch_gives_up_after_five_attempts(self):
+        net = FakeNetwork(*(http_error(429) for _ in range(5)))
+        code, out = net.fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual(code, 1)
+        self.assertEqual(len(net.urls), 5)
+        self.assertEqual(net.waits, [5, 10, 20, 40])
+        self.assertIn(f"::warning::Robolectric SDK jar를 받지 못했다. 다음 develop 런이 다시 시도한다: {V1} reason=429\n", out)
+        self.assertNotIn("::error", out)
+
+    def test_fetch_stops_on_permanent_failure(self):
+        cases = {
+            "404": (http_error(404), "404"),
+            "410": (http_error(410), "410"),
+            "해시 불일치": (FakeResponse(DATA2), "sha512-mismatch"),
+        }
+        for name, (failure, reason) in cases.items():
+            with self.subTest(name):
+                net = FakeNetwork(failure)
+                code, out = net.fetch(self.root, self.snapshot, {V1: HASH1})
+                self.assertEqual(code, 1)
+                self.assertEqual(len(net.urls), 1)
+                self.assertEqual(net.waits, [])
+                self.assertIn("::error file=.github/scripts/robolectric_sdks/jars.txt::", out)
+                self.assertIn(f"{V1} reason={reason}\n", out)
+                self.assertFalse(jar_path(self.root, V1).exists())
+                self.assertFalse(self.part(V1).exists())
+
+    def test_fetch_does_not_blame_list_for_other_failures(self):
+        blocked = self.tmp / "blocked"
+        path = jar_path(blocked, V1)
+        path.with_name(path.name + ".part").mkdir(parents=True)
+        cases = {
+            "403": (self.root, http_error(403), "403"),
+            "로컬 파일 오류": (blocked, FakeResponse(DATA1), "IsADirectoryError"),
+        }
+        for name, (root, result, reason) in cases.items():
+            with self.subTest(name):
+                net = FakeNetwork(result)
+                code, out = net.fetch(root, self.snapshot, {V1: HASH1})
+                self.assertEqual(code, 1)
+                self.assertLessEqual(len(net.urls), 1)
+                self.assertEqual(net.waits, [])
+                self.assertIn("::warning::", out)
+                self.assertIn(f"reason={reason}\n", out)
+                self.assertNotIn("::error", out)
+
+    def test_fetch_keeps_earlier_jar_on_failure(self):
+        net = FakeNetwork(FakeResponse(DATA1), http_error(404))
+        code, out = net.fetch(self.root, self.snapshot, JARS)
+        self.assertEqual(code, 1)
+        self.assertTrue(jar_path(self.root, V1).exists())
+        self.assertEqual(self.snapshot.read_text(), f"{V1}\n")
+        self.assertIn("robolectric sdks: fetched=1 present=1/2\n", out)
+
+    def test_fetch_without_content_length(self):
+        code, _ = FakeNetwork(FakeResponse(DATA1, {})).fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual(code, 0)
+
+    def test_fetch_overwrites_stale_part(self):
+        self.part(V1).parent.mkdir(parents=True)
+        self.part(V1).write_bytes(b"stale content longer than the jar")
+        code, _ = FakeNetwork(FakeResponse(DATA1)).fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual(code, 0)
+        self.assertEqual(jar_path(self.root, V1).read_bytes(), DATA1)
+
+    def test_retry_wait(self):
+        now = datetime(2026, 12, 24, 12, 0, 0, tzinfo=timezone.utc)
+        cases = [
+            (1, None, 5),
+            (4, None, 40),
+            (1, "30", 30),
+            (3, "7", 20),
+            (1, "600", 60),
+            (1, "Thu, 24 Dec 2026 12:00:45 GMT", 45),
+            (1, "Thu, 24 Dec 2026 11:00:00 GMT", 5),
+            (1, "-3", 5),
+            (1, "abc", 5),
+        ]
+        for attempt, retry_after, expected in cases:
+            with self.subTest(attempt=attempt, retry_after=retry_after):
+                self.assertEqual(retry_wait(attempt, retry_after, now), expected)
 
 
 class ReportTest(TempDirTest):
