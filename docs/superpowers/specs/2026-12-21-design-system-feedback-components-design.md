@@ -250,11 +250,11 @@ fun PushlogBottomSheet(
 - **버튼 색을 SEED와 다르게 한다.** 정의는 `fg.brand`지만 forest는 `bg.neutralSolid` 위에서 4.5:1이 안 된다. M3 `inversePrimary`와 같은 팔레트 단계(라이트 `forest500`, 다크 `forest400`)를 쓴다. `BrandContrastTest`가 이미 같은 조합을 확인한다.
 - 플로팅 버튼 위로 피하는 계산(`AvoidOverlap`)은 만들지 않는다. `Scaffold`가 배치를 맡는다.
 
-### 7.7 PR7 `PushlogBadge`, `PushlogNotificationBadge`, `PushlogMannerTemp`, `PushlogMannerTempBadge`
+### 7.7 PR7 `PushlogBadge`, `PushlogNotificationBadge`, `PushlogNotificationBadgeBox`, `PushlogMannerTemp`, `PushlogMannerTempBadge`
 
 이슈: #82. 공개 API와 붙이는 방식은 아래 `결정 기록 (#82)`에서 정했다.
 
-네 컴포넌트는 모두 읽기 전용 표시다. 패키지는 `component.badge`, `component.notificationbadge`, `component.mannertemp` 셋이다. `manner-temp` 둘은 단계와 단계 색을 함께 써서 한 패키지에 둔다.
+SEED 컴포넌트 넷을 공개 `@Composable` 다섯으로 만든다. `PushlogNotificationBadgeBox`는 배지를 앵커에 붙인다. 모두 읽기 전용 표시다. 패키지는 `component.badge`, `component.notificationbadge`, `component.mannertemp` 셋이다. `manner-temp` 둘은 단계와 단계 색을 함께 써서 한 패키지에 둔다.
 
 **`PushlogBadge`**
 
@@ -327,7 +327,7 @@ fun PushlogNotificationBadgeBox(
 - 배지 placeable에 점의 정렬선이 있으면 점 위치, 없으면 숫자 위치를 쓴다. 정렬선은 `AnimatedVisibility`나 `Box`로 감싸도 부모로 올라간다. 예외를 던지지 않으므로 슬롯에 다른 컴포저블을 넣으면 숫자 위치에 놓인다. 슬롯에는 `PushlogNotificationBadge`만 넣는다고 KDoc에 적는다.
 - 배지 슬롯이 비면(`count`가 0 이하인 경우 포함) 앵커만 놓는다.
 - 한 슬롯이 레이아웃을 여럿 내면 앵커는 시작 쪽 위에 겹쳐 놓고 가장 큰 크기를 알리며, 배지는 저마다 위 규칙으로 놓는다. `content`가 비면 최소 제약 크기다.
-- 배지는 앵커 밖으로 나간다. 바로 바깥의 부모가 `clip`을 쓰면 잘린다. KDoc에 적는다.
+- 배지는 앵커 밖으로 나간다. 조상 가운데 자기 경계로 자르는 것(`clip`, 스크롤 컨테이너)이 있으면 그 밖이 잘린다. 끝 쪽 자리는 부모에 알리지 않으므로 옆 형제와 겹치지 않게 호출하는 쪽이 비운다. 둘 다 KDoc에 적는다.
 - 접근성: 앵커의 의미 정보를 바꾸지 않는다.
 
 **`PushlogMannerTemp`, `PushlogMannerTempBadge`**
@@ -371,16 +371,17 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 | manner-temp, manner-temp-badge | 아주 크거나 작은 수는 지수로 나온다. 말줄임이 없다 | 지수를 쓰지 않고 한 줄 말줄임이다 |
 | manner-temp | 얼굴 그림을 항상 그린다 | `emote` 슬롯. 기본은 비어 있다 |
 
-색 대비가 낮은 조합은 SEED 값을 그대로 옮긴 결과다. 라이트의 `manner-temp` 글자색은 자기 배경 위에서 L10(5.15:1)만 4.5:1을 넘고 L4는 2.44:1이다. 다크는 계산하지 않았다. 고치지 않고 `components/feedback.md`에 적는다. `action`을 뺀 이유도 같은 문서에 적는다.
+색 대비가 낮은 조합은 SEED 값을 그대로 옮긴 결과다. 라이트의 `manner-temp` 글자색은 자기 배경 위에서 L10(5.15:1)만 4.5:1을 넘고 L4는 2.44:1이다. 다크는 L1~L10이 모두 4.5:1을 넘고 최저는 L8의 5.92:1이다. 고치지 않고 `components/feedback.md`에 적는다. `action`을 뺀 이유도 같은 문서에 적는다.
 
 **테스트로 확인할 것**
 
 - badge: 18개 조합의 색, 아이콘이 있을 때의 긴 라벨 말줄임, `OUTLINE`과 `SOLID`의 크기가 같음.
 - 숫자 글자: 1, 99, 100, `Int.MAX_VALUE`. 0과 음수는 노드가 없음.
-- 숫자 배지: `fontScale` 1과 2에서 크기가 같음, RTL에서도 `99+` 순서, 접근성 트리에 없음(점도 같다).
+- 숫자 배지: `fontScale` 1과 2에서 크기가 같음(글자 200% 스크린샷은 `@PushlogPreview`의 `Light font 2x`가 찍는다), 접근성 트리에 없음(점도 같다). RTL의 `99+` 순서는 의미 트리로 볼 수 없으므로 측정 함수를 `internal`로 두고 `TextLayoutResult`의 글자 위치로 확인한다.
 - 붙이기: `attach` 둘 × 숫자·점의 위치, RTL 위치, `AnimatedVisibility`로 감싼 점의 위치, 배지가 있어도 앵커 크기가 그대로, 좁은 앵커에서 `99+`가 잘리지 않음, 배지 슬롯이 빈 경우(자식 0개).
 - 기준선: 기준선이 있는 앵커와 없는 앵커 각각에서, 배지가 있을 때와 없을 때 바깥의 기준선이 같음.
 - 온도 단계: 경계 9개의 양쪽 값, `NaN`과 두 무한대의 예외.
+- 단계 색: L1~L10의 글자·배경을 라이트·다크 모두 SEED 값과 대조한다.
 - 온도 글자: 36.0, 36.5, 36.46, 0.0, -0.0, 음수, 1e300. RTL에서도 글자 방향이 LTR.
 - `emote`: 받은 단계가 온도와 맞음, 차지하는 자리 24dp, 접근성 트리에 없음, 비우면 글자만 있음.
 - 미리보기 화면과 키는 다섯 쌍이다: `PushlogBadge`, `PushlogNotificationBadge`, `PushlogNotificationBadgeBox`, `PushlogMannerTemp`, `PushlogMannerTempBadge`.
@@ -478,13 +479,13 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 | | A 감싸는 컴포저블 | B 위치 `Modifier` | C 위치 값만 공개 |
 |---|---|---|---|
 | 정확성 | 위치, 앵커 크기, RTL을 컴포넌트 테스트로 확인한다. 숫자와 점의 위치가 자동으로 맞는다(확인) | `size`를 잘못 주면 조용히 어긋난다(확인) | 실제 위치가 호출하는 쪽마다 틀릴 수 있다 |
-| 안정성 | 기준선과 폭까지 한 곳에서 처리한다 | 배지 글자의 기준선이 `Box`로 올라간다(확인) | 같은 오류가 호출부마다 되풀이된다 |
+| 안정성 | 기준선과 폭까지 한 곳에서 처리한다(확인) | 배지 글자의 기준선이 `Box`로 올라간다(확인) | 같은 오류가 호출부마다 되풀이된다(추정) |
 | 확장성 | 위치가 바뀌어도 호출부는 그대로다. 새 앵커는 `Attach` 값으로 더한다 | 새 크기가 생기면 배지와 위치 양쪽을 고친다 | 값 다섯 개가 공개 API로 굳는다 |
 | 성능 | 폭이 바뀌어도 다시 재기가 이 `Layout`에서 멈춘다(확인). 미리보기 한 쌍이 는다 | 람다로 만들면 skip되지 않을 수 있다(추정) | 호출하는 쪽 구현에 달렸다(추정) |
 
 - 고른 안: A. 규칙을 한 곳에서 지키고 테스트한다. 잃는 것은 공개 이름 둘과 미리보기 한 쌍이다.
-- 숫자와 점은 parentData 대신 정렬선으로 가른다. parentData는 배지를 `AnimatedVisibility`로 감싸면 끊긴다(추정). 정렬선은 부모로 올라간다(확인: ui 1.12.0 `AlignmentLines.recalculate`).
-- 숫자를 `Text` 없이 그려 배지가 기준선을 내보내지 않는다. 앵커 기준선을 직접 넘기는 방식은 기준선이 없는 앵커에서 옆 글자의 기준선까지 망가뜨릴 수 있다(추정).
+- 숫자와 점은 parentData 대신 정렬선으로 가른다. parentData는 배지를 `AnimatedVisibility`로 감싸면 끊긴다(확인: ui 1.12.0 `NodeCoordinator.parentData`). 정렬선은 부모로 올라간다(확인: ui 1.12.0 `AlignmentLines.recalculate`).
+- 숫자를 `Text` 없이 그려 배지가 기준선을 내보내지 않는다. 앵커 기준선을 직접 넘기는 방식은 기준선이 없는 앵커에서 옆 글자의 기준선까지 망가뜨린다(확인: `Unspecified`는 `Int.MIN_VALUE`이고 `FirstBaseline`은 `min`으로 합친다).
 - 버린 안: B. 크기를 틀려도 드러나지 않고 기준선이 샌다. C. 쓰는 곳마다 배치 코드를 되풀이한다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 감싸는 구조로 붙일 수 없는 앵커가 생긴다. 또는 Compose가 정렬선을 부모로 올리는 방식을 바꿔 테스트가 깨진다.
@@ -522,7 +523,7 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 | | A 열지 않는다 | B `level: PushlogMannerTempLevel?` | C 변환 함수를 공개하고 기본값으로 |
 |---|---|---|---|
 | 정확성 | 글자와 색이 어긋날 수 없다. SEED의 `level`이 빠진다(확인) | SEED와 같다(확인). 20도에 L10도 그려진다 | B와 같다 |
-| 안정성 | 검사할 곳이 하나다 | `level`을 주면 `NaN` 검사가 빠질 수 있다 | B와 같고 예외도 공개 계약이 된다 |
+| 안정성 | 검사할 곳이 하나다 | `level`을 주면 `NaN` 검사가 빠질 수 있다(확인) | B와 같고 예외도 공개 계약이 된다 |
 | 확장성 | 공개 API가 가장 작다. 여는 것은 쉽다 | 서버가 준 단계를 받는다. 닫기 어렵다 | 변환을 다시 쓴다. 경계가 공개 약속이 된다 |
 | 성능 | 비교 최대 9번(추정) | `level`을 주면 비교를 건너뛴다(추정) | B와 같다(추정) |
 
@@ -536,7 +537,7 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 | | A 둘 다 막는다 | B L1과 L10으로 받는다 | C SEED와 같게 |
 |---|---|---|---|
 | 정확성 | 글자가 항상 유한한 온도다. 이전 스펙(`NaN`만)보다 좁다 | `∞°C`는 뜻 있는 온도가 아니다 | SEED와 같다(확인). `+∞`는 "80 이상"과 어긋난다 |
-| 안정성 | 규칙 하나로 `NaN`까지 막는다. 0으로 나눈 값이 오면 멈춘다 | 멈추지 않지만 잘못된 계산이 숨는다 | 부호에 따라 멈추거나 그려진다(확인) |
+| 안정성 | 규칙 하나로 `NaN`까지 막는다. 0으로 나눈 값이 오면 멈춘다(확인) | 멈추지 않지만 잘못된 계산이 숨는다 | 부호에 따라 멈추거나 그려진다(확인) |
 | 확장성 | 가장 좁은 약속이라 풀기 쉽다 | `∞` 표기까지 약속이 된다 | 양쪽 규칙이 달라 예외가 남는다 |
 | 성능 | 비교 한두 번 | 표기 갈래가 하나 는다(확인) | B와 같다(확인) |
 
