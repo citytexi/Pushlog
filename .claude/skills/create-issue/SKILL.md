@@ -59,7 +59,7 @@ description: Use when work in the Pushlog repo needs a GitHub issue that does no
 
 ### 3. Apply repo criteria
 
-설계 판단 기준(확장성, 안정성, 성능)을 이슈 본문에 반영한다.
+`docs/decision-criteria.md`의 네 지표를 이슈 본문에 반영한다.
 
 - 새 모듈이나 라이브러리가 들어가면 그 결정을 `참고 사항`에 적고, ADR이 필요하다고 표시한다. ADR 작성은 `propose-doc-update` 스킬이 맡는다.
 - 계약 이슈에는 정할 이름·타입을 적고, 고른 근거와 확정 시점을 적는다. 예: "Room 스키마 버전은 계약 이슈 #<N>에서 확정한다".

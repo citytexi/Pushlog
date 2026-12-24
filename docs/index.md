@@ -16,6 +16,7 @@
 | 빌드·검증·버전·배포 | [architecture/build-and-release.md](architecture/build-and-release.md) |
 | 디자인 시스템 토큰·컴포넌트 | [architecture/design-system/](architecture/design-system/README.md) |
 | Kotlin 주석·KDoc을 쓴다 | [code-conventions.md](code-conventions.md) |
+| 설계안을 비교하거나 스펙을 리뷰한다 | [decision-criteria.md](decision-criteria.md) |
 | 설계·계획 | [superpowers/specs/](superpowers/specs), [superpowers/plans/](superpowers/plans) |
 | 결정 이유, 구조 결정을 새로 하거나 바꾼다 | [adr/README.md](adr/README.md), `propose-doc-update` 스킬 |
 
@@ -32,4 +33,6 @@
 | `superpowers/plans/` | 구현 계획. 구현 완료분은 `archive/` |
 | `synthesis/open-questions.md` | 구현 미결의 단일 추적 장소 |
 | `code-conventions.md` | Kotlin 주석·KDoc 규약 |
+| `decision-criteria.md` | 설계 판단에 쓰는 네 지표, 비교 규칙, 결정 기록 형식 |
+| `team-profile.md` | `work-issue` 팀이 읽는 이 저장소의 스킬, 검증, 리뷰 분야, 멈출 조건 |
 | `script/` | `check_links` `search`. 저장소 루트에서 실행 |
