@@ -24,6 +24,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -159,6 +160,13 @@ class PushlogLinkTextTest {
         assertRingAround(linkBounds())
     }
 
+    // 화면 번역은 글 노드 안에서 다른 글로 바꿔 잰다. 링크가 있던 구간이 번역문에는 없을 수 있다.
+    @Test
+    fun shorterTranslationHidesRing() = assertTranslationHidesRing("Hi")
+
+    @Test
+    fun longerTranslationHidesRing() = assertTranslationHidesRing("Body text and a link")
+
     // 옮긴 뒤에도 포커스가 남은 것으로 알면 다음 포커스에서 고리가 나오지 않는다.
     @Test
     fun ringReturnsAfterContentMoves() {
@@ -168,6 +176,8 @@ class PushlogLinkTextTest {
         link().requestFocus()
         assertTrue(ringPoints().isNotEmpty())
         composeRule.runOnIdle { moved = true }
+        val focused = link().fetchSemanticsNode().config[SemanticsProperties.Focused]
+        assertEquals("ring matches link focus right after the move", focused, ringPoints().isNotEmpty())
         focusElsewhere()
         assertEquals(emptyList<Any>(), ringPoints())
         link().requestFocus()
@@ -210,6 +220,25 @@ class PushlogLinkTextTest {
         composeRule.runOnIdle { windowInputMode?.requestInputMode(InputMode.Keyboard) }
         focusElsewhere()
     }
+
+    private fun assertTranslationHidesRing(translation: String) {
+        showLinkText()
+        link().requestFocus()
+        assertRingAround(linkBounds())
+        showTranslation(translation)
+        composeRule.waitForIdle()
+        assertTrue(isShowingTranslation())
+        assertEquals(emptyList<Any>(), ringPoints())
+    }
+
+    private fun showTranslation(text: String) {
+        val node = composeRule.onNodeWithTag(TEXT)
+        node.performSemanticsAction(SemanticsActions.SetTextSubstitution) { it(AnnotatedString(text)) }
+        node.performSemanticsAction(SemanticsActions.ShowTextSubstitution) { it(true) }
+    }
+
+    private fun isShowingTranslation(): Boolean =
+        composeRule.onNodeWithTag(TEXT).fetchSemanticsNode().config[SemanticsProperties.IsShowingTextSubstitution]
 
     private fun link() = composeRule.onNode(hasClickAction())
 

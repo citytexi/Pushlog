@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -61,12 +62,25 @@ internal fun PushlogLinkText(
         modifier =
             modifier
                 .onFocusChanged { hasFocus = it.hasFocus }
-                .pushlogFocusRing(interactionSource, LinkBoundsShape(linkBounds, PushlogTheme.radius.r1)),
+                .pushlogFocusRing(
+                    interactionSource = interactionSource,
+                    shape = LinkBoundsShape(linkBounds, PushlogTheme.radius.r1),
+                    // 빈 상자도 넓혀 그리므로 글의 모서리에 점이 남는다.
+                    color = if (linkBounds.isEmpty) Color.Transparent else Color.Unspecified,
+                ),
         color = color,
         style = style,
-        onTextLayout = { linkBounds = it.getPathForRange(text.length, linkedText.length).getBounds() },
+        onTextLayout = { linkBounds = it.trailingLinkBounds(linkedText, text.length) },
     )
 }
+
+/** 화면 번역이 켜지면 [linkedText]가 아닌 번역문으로 잰 결과가 온다. 거기에는 링크가 없어 빈 상자다. */
+private fun TextLayoutResult.trailingLinkBounds(
+    linkedText: AnnotatedString,
+    linkStart: Int,
+): Rect =
+    // Text가 AnnotatedString을 다시 만들 수 있어 글자만 비교한다.
+    if (layoutInput.text.text == linkedText.text) getPathForRange(linkStart, linkedText.length).getBounds() else Rect.Zero
 
 /** 조합에 있는 동안 포커스를 가진 것으로 알린다. */
 @Composable
