@@ -39,21 +39,21 @@ class PushlogMenuSheetScreenshotTest {
     private val sources = List(LABELS.size) { MutableInteractionSource() }
 
     @Test
-    fun focusedFirst() = capture("menu_sheet_focus_first", index = 0, FocusInteraction.Focus())
+    fun focusedFirst() = capture("menu_sheet_focus_first", target = 0, FocusInteraction.Focus())
 
     @Test
-    fun focusedMiddle() = capture("menu_sheet_focus_middle", index = 1, FocusInteraction.Focus())
+    fun focusedMiddle() = capture("menu_sheet_focus_middle", target = 1, FocusInteraction.Focus())
 
     @Test
-    fun focusedLast() = capture("menu_sheet_focus_last", index = 2, FocusInteraction.Focus())
+    fun focusedLast() = capture("menu_sheet_focus_last", target = 2, FocusInteraction.Focus())
 
     @Test
-    fun pressedMiddle() = capture("menu_sheet_pressed", index = 1, PressInteraction.Press(Offset.Zero))
+    fun pressedMiddle() = capture("menu_sheet_pressed", target = 1, PressInteraction.Press(Offset.Zero))
 
     /** 상태를 넣고 전환이 끝난 뒤 한 번만 찍는다. 시계를 멈추고 직접 흘린다. */
     private fun capture(
         name: String,
-        index: Int,
+        target: Int,
         interaction: Interaction,
     ) {
         composeRule.mainClock.autoAdvance = false
@@ -76,7 +76,7 @@ class PushlogMenuSheetScreenshotTest {
                 }
             }
         }
-        composeRule.runOnIdle { sources[index].tryEmit(interaction) }
+        composeRule.runOnIdle { sources[target].tryEmit(interaction) }
         composeRule.mainClock.advanceTimeBy(800)
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }

@@ -70,13 +70,29 @@ class PushlogMenuSheetLayoutTest {
 
     @Test
     fun iconAnywhereAlignsAllToStartInRtl() {
-        // 라이브러리의 테스트 매니페스트에는 supportsRtl이 없어, 켜지 않으면 창이 받은 방향을 무시한다.
-        composeRule.activity.applicationInfo.flags = composeRule.activity.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         show(listOf("가"), listOf("나"), iconLabel = "나", layoutDirection = LayoutDirection.Rtl)
         val start = sheet().right.value - TEXT_START
         assertEquals("no icon", start, hugged("가").right.value, HALF_PIXEL)
         assertEquals("description", start, hugged("가 설명").right.value, HALF_PIXEL)
         assertEquals("after the icon", start - ICON_AND_GAP, hugged("나").right.value, HALF_PIXEL)
+    }
+
+    @Test
+    fun wrappedLinesAlignToStart() {
+        show(listOf(LONG_LABEL), iconLabel = LONG_LABEL)
+        val start = sheet().left.value + TEXT_START + ICON_AND_GAP
+        listOf(LONG_LABEL, "$LONG_LABEL 설명").forEach { text ->
+            wrappedLines(text).forEach { assertEquals("line $it", start, lineLeft(text, it), HALF_PIXEL) }
+        }
+    }
+
+    @Test
+    fun wrappedLinesAlignToStartInRtl() {
+        show(listOf(LONG_LABEL), iconLabel = LONG_LABEL, layoutDirection = LayoutDirection.Rtl)
+        val start = sheet().right.value - TEXT_START - ICON_AND_GAP
+        listOf(LONG_LABEL, "$LONG_LABEL 설명").forEach { text ->
+            wrappedLines(text).forEach { assertEquals("line $it", start, lineRight(text, it), HALF_PIXEL) }
+        }
     }
 
     @Test
@@ -211,6 +227,10 @@ class PushlogMenuSheetLayoutTest {
         fontScale: Float = 1f,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
+        if (layoutDirection == LayoutDirection.Rtl) {
+            // 라이브러리의 테스트 매니페스트에는 supportsRtl이 없어, 켜지 않으면 창이 받은 방향을 무시한다.
+            composeRule.activity.applicationInfo.flags = composeRule.activity.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        }
         composeRule.setContent {
             val icon = rememberVectorPainter(PreviewSampleIcons.Plus)
             val groups =
@@ -254,9 +274,18 @@ class PushlogMenuSheetLayoutTest {
     /** 라벨과 설명은 항목에 합쳐져 있어 항목 전체의 자리가 나온다. */
     private fun item(label: String): DpRect = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
 
-    private fun lineLeft(text: String): Float = textBounds(text).left.value + textLayout(text).getLineLeft(0)
+    private fun lineLeft(
+        text: String,
+        line: Int = 0,
+    ): Float = textBounds(text).left.value + textLayout(text).getLineLeft(line)
 
-    private fun lineRight(text: String): Float = textBounds(text).left.value + textLayout(text).getLineRight(0)
+    private fun lineRight(
+        text: String,
+        line: Int = 0,
+    ): Float = textBounds(text).left.value + textLayout(text).getLineRight(line)
+
+    private fun wrappedLines(text: String): IntRange =
+        (0 until textLayout(text).lineCount).also { assertTrue("$text is on one line", it.last > 0) }
 
     /** 글자에 꼭 맞는 자리. 글자보다 넓으면 이 자리로는 정렬을 알 수 없다. */
     private fun hugged(text: String): DpRect =

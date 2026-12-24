@@ -15,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.pressable.FocusRingPosition
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressScaleScope
@@ -67,10 +69,9 @@ internal fun MenuSheetItemRow(
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(dimension.x0Half),
-                // 글자에 너비를 채우고 textAlign으로만 맞추면, 오른쪽에서 시작하는 화면에서 한글 라벨이 아이콘의 반대쪽 끝으로 간다.
                 horizontalAlignment = if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
             ) {
-                val textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
+                val textAlign = if (alignStart) startTextAlign() else TextAlign.Center
                 Text(
                     text = item.label,
                     color = contentColor,
@@ -89,3 +90,7 @@ internal fun MenuSheetItemRow(
         }
     }
 }
+
+// TextAlign.Start는 화면이 아니라 글자의 방향을 따른다. 오른쪽에서 시작하는 화면에서 줄바꿈된 한글이 왼쪽에 붙는다.
+@Composable
+private fun startTextAlign(): TextAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
