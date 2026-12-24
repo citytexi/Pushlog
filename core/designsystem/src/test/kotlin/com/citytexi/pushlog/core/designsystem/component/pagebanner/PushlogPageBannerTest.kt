@@ -117,6 +117,24 @@ class PushlogPageBannerTest {
     }
 
     @Test
+    fun replacedClickCallbackIsCalled() {
+        var onClick by mutableStateOf({ add("old") })
+        show { PushlogActionablePageBanner("본문", onClick) }
+        composeRule.runOnIdle { onClick = { add("new") } }
+        actionNode().performTouchInput { click() }
+        assertEquals(listOf("new"), calls)
+    }
+
+    @Test
+    fun replacedDismissCallbackIsCalled() {
+        var onDismissRequest by mutableStateOf({ add("old") })
+        show { PushlogDismissiblePageBanner("본문", onDismissRequest) }
+        composeRule.runOnIdle { onDismissRequest = { add("new") } }
+        close().performTouchInput { click() }
+        assertEquals(listOf("new"), calls)
+    }
+
+    @Test
     fun blankActionHasNoNode() {
         show { PushlogPageBanner("본문", action = action.copy(text = "  ")) }
         actionNode().assertDoesNotExist()
@@ -171,6 +189,10 @@ class PushlogPageBannerTest {
         PushlogDismissiblePageBanner("본문", onDismissRequest = { calls += "dismiss" }, modifier = Modifier.testTag(BANNER))
 
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { PushlogTheme(darkTheme = false) { Box { content() } } }
+
+    private fun add(call: String) {
+        calls += call
+    }
 
     private fun close() = composeRule.onNode(hasContentDescription("닫기"))
 

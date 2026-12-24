@@ -108,6 +108,24 @@ class PushlogCalloutTest {
     }
 
     @Test
+    fun replacedClickCallbackIsCalled() {
+        var onClick by mutableStateOf({ add("old") })
+        show { PushlogActionableCallout("본문", onClick) }
+        composeRule.runOnIdle { onClick = { add("new") } }
+        composeRule.onNode(hasClickAction()).performTouchInput { click() }
+        assertEquals(listOf("new"), calls)
+    }
+
+    @Test
+    fun replacedDismissCallbackIsCalled() {
+        var onDismissRequest by mutableStateOf({ add("old") })
+        show { PushlogDismissibleCallout("본문", onDismissRequest) }
+        composeRule.runOnIdle { onDismissRequest = { add("new") } }
+        close().performTouchInput { click() }
+        assertEquals(listOf("new"), calls)
+    }
+
+    @Test
     fun linkAndCloseDoNotOverlap() {
         val longLink = link.copy(text = "이어지는 자세한 내용을 모두 보려면 여기를 눌러 주세요")
         show { Dismissible(Modifier.width(240.dp), description = "여러 줄로 길게 이어지는 안내 글입니다. ".repeat(3), link = longLink) }
@@ -172,6 +190,10 @@ class PushlogCalloutTest {
     )
 
     private fun show(content: @Composable () -> Unit) = composeRule.setContent { PushlogTheme(darkTheme = false) { Box { content() } } }
+
+    private fun add(call: String) {
+        calls += call
+    }
 
     private fun close() = composeRule.onNode(hasContentDescription("닫기"))
 

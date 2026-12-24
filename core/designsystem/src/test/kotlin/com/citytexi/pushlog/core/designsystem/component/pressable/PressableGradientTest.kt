@@ -8,9 +8,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -142,6 +145,17 @@ class PressableGradientTest {
     }
 
     @Test
+    fun movingClearsGradientPress() {
+        assertMoveClearsPress(idle = IDLE_BRUSH, pressed = PRESSED_BRUSH)
+    }
+
+    @Test
+    fun movingClearsColorPress() {
+        useSolid()
+        assertMoveClearsPress(idle = IDLE_SOLID, pressed = PRESSED_SOLID)
+    }
+
+    @Test
     fun rejectsSelectableGradient() {
         assertThrows(IllegalArgumentException::class.java) { setSurface(selected = false) }
     }
@@ -163,6 +177,43 @@ class PressableGradientTest {
         pressedColor = Color.Transparent
     }
 
+    /** 누른 채 다른 부모로 옮기면 같은 노드가 떨어졌다 다시 붙는다. */
+    private fun assertMoveClearsPress(
+        idle: Color,
+        pressed: Color,
+    ) {
+        var moved by mutableStateOf(false)
+        composeRule.setContent {
+            val surface = remember { movableContentOf { Surface() } }
+            PushlogTheme(darkTheme = false) {
+                Box(Modifier.testTag(TAG).background(BEHIND)) {
+                    if (moved) Box { surface() } else surface()
+                }
+            }
+        }
+        emit(PressInteraction.Press(Offset.Zero))
+        assertColor(pressed, center())
+        composeRule.runOnIdle { moved = true }
+        assertColor(idle, center())
+    }
+
+    @Composable
+    private fun Surface(
+        selected: Boolean? = null,
+        readOnly: Boolean = false,
+    ) = PushlogPressableSurface(
+        color = color,
+        pressedColor = pressedColor,
+        shape = RectangleShape,
+        enabled = true,
+        onClick = {},
+        modifier = Modifier.size(SIZE_DP.dp),
+        readOnly = readOnly,
+        selected = selected,
+        gradient = gradient,
+        interactionSource = source,
+    ) {}
+
     private fun setSurface(
         selected: Boolean? = null,
         readOnly: Boolean = false,
@@ -174,18 +225,7 @@ class PressableGradientTest {
             SideEffect { if (drawOnApply && solid && drawnOnApply == null) drawnOnApply = drawNow(view) }
             PushlogTheme(darkTheme = false) {
                 Box(Modifier.testTag(TAG).background(BEHIND)) {
-                    PushlogPressableSurface(
-                        color = color,
-                        pressedColor = pressedColor,
-                        shape = RectangleShape,
-                        enabled = true,
-                        onClick = {},
-                        modifier = Modifier.size(SIZE_DP.dp),
-                        readOnly = readOnly,
-                        selected = selected,
-                        gradient = gradient,
-                        interactionSource = source,
-                    ) {}
+                    Surface(selected, readOnly)
                 }
             }
         }

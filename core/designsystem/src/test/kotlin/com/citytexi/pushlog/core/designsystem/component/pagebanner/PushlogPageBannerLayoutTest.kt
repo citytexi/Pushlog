@@ -136,6 +136,16 @@ class PushlogPageBannerLayoutTest {
     }
 
     @Test
+    fun iconAndBesideActionMirrorInRtl() {
+        show(LayoutDirection.Rtl) { PushlogPageBanner("본문", Modifier.testTag(BANNER), prefixIcon = icon, action = action) }
+        assertEquals(bounds().left + 16.dp, textBounds(ACTION).left)
+        // 아이콘 16dp와 간격 8dp가 글의 오른쪽에 있다.
+        assertEquals(bounds().right - 40.dp, textBounds("본문").right)
+        val image = composeRule.bodyImage(BANNER)
+        assertColor(LightPushlogColors.fg.neutral, image[image.width - 24, 20])
+    }
+
+    @Test
     fun closeMirrorsInRtl() {
         show(LayoutDirection.Rtl) { PushlogDismissiblePageBanner("본문", {}, Modifier.testTag(BANNER)) }
         // 40dp 판정 영역이 여백 16dp 안의 16dp 자리에서 12dp씩 넘친다.
