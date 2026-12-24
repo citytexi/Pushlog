@@ -471,6 +471,7 @@ data class PushlogResultSectionAction(
   - `verticalScroll` 바깥에 `layout` modifier를 둔다. 최대 높이가 무한이면 `Constraints.fitPrioritizingWidth`로 표현할 수 있는 가장 큰 유한한 높이로 바꿔 넘긴다. 이 함수는 `Constraints.Infinity`를 그대로 돌려주므로 `maxHeight`에 `Constraints.Infinity - 1`을 준다. 최소 높이는 그대로 넘긴다.
   - `BoxWithConstraints`는 쓰지 않는다. intrinsic 측정에서 예외가 난다.
   - 안쪽 여백은 스크롤 안에 둔다. 스크롤 영역이 포커스 고리를 자르지 않게 하려는 것이다.
+  - 스크롤하는 바깥 `Box(propagateMinConstraints = true)`와 여백을 가진 안쪽 `Column`으로 나눈다. 한 노드에 두면 스크롤 영역이 여백 안쪽으로 잡혀, 여백 쪽으로 걸친 둘째 버튼에서 ui-test의 `performScrollTo`가 끝나지 않는다.
   - 스크롤 상태는 공개하지 않는다.
 - **접근성:** 제목에 `heading()`을 준다. 그림의 설명은 호출하는 쪽이 슬롯 안에서 준다. 로딩에서 결과로 바뀐 것은 스스로 안내하지 않는다. 안내가 필요한 화면이 맡는다고 KDoc에 적는다.
 
@@ -682,6 +683,7 @@ data class PushlogResultSectionAction(
 
 - 고른 안: D. `ScrollNode.measure`는 자식을 무한 높이로 재고 자기 높이를 `min(내용, 제한)`으로 정한다. 그래서 제한이 커도 높이는 내용만큼이고 스크롤 범위는 0이다. 잃는 것은 스크롤 노드 하나와, 전체 화면마다 `fillMaxSize`를 적는 일이다.
 - 버린 안: A와 C. `fillMaxSize`가 카드와 `Column`에서 틀린 배치를 만든다. B. 넘칠 때 다시 시도 버튼에 닿지 못한다. Compose 1.12.0 `RowColumnMeasurePolicy`는 뒤 자식을 남은 높이로 재고 0까지 줄인다.
+- 스크롤 노드와 여백 노드는 나눈다. 한 노드에 두면 스크롤 영역이 여백 안쪽으로 잡혀, 여백 쪽으로 걸친 둘째 버튼에서 ui-test의 `performScrollTo`가 끝나지 않는다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 부모의 스크롤이나 당겨서 새로고침과 충돌하거나, 화면이 스크롤 상태를 다뤄야 한다.
 
