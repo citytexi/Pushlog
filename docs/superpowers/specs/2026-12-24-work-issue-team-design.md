@@ -1,7 +1,8 @@
 # work-issue 팀 자동화 설계
 
 - 작성일: 2026-12-24
-- 상태: 검토 대기
+- 상태: 사용자 승인 (2026-12-24)
+- 이슈: #98
 - 범위: `.claude/skills/work-issue/`, `.claude/agents/`, `docs/decision-criteria.md`, `docs/team-profile.md`, 이 문서들을 가리키는 기존 문서. 앱 코드는 바꾸지 않는다.
 
 ## 1. 의도
