@@ -7,16 +7,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,7 +35,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -34,6 +44,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
@@ -99,6 +110,40 @@ class PushlogBottomSheetRevealTest {
         assertEquals("still visible", LOW, top)
         tabTo(FOOTER)
         assertEquals(HIGH, top)
+    }
+
+    // LaunchedEffect는 시트를 처음 잰 뒤에 돈다. v1 테스트 규칙은 조합 중에 바로 돌려 이 순서가 바뀐다.
+    @Test
+    fun footerFocusedByLaunchedEffectExpands() {
+        val requester = FocusRequester()
+        setSheet(footerModifier = Modifier.focusRequester(requester)) { LaunchedEffect(Unit) { requester.requestFocus() } }
+        composeRule.onNodeWithTag(FOOTER).assertIsFocused()
+        assertEquals(HIGH, top)
+    }
+
+    // 긴 입력은 포커스만 받아도 펼쳐진다. 다시 낮춘 뒤 커서만 옮긴다.
+    @Test
+    fun cursorMovedToHiddenLineExpands() {
+        val text = TextFieldState(List(LINES) { "줄" }.joinToString("\n"), TextRange.Zero)
+        setSheet {
+            CompositionLocalProvider(LocalWindowInfo provides FocusedWindow) {
+                BasicTextField(text, Modifier.testTag(FIELD).fillMaxWidth())
+            }
+        }
+        focus(FIELD)
+        repeat(2) {
+            composeRule.onNodeWithContentDescription("시트 손잡이").performSemanticsAction(SemanticsActions.Collapse)
+            composeRule.waitForIdle()
+        }
+        assertEquals(LOW, top)
+
+        moveCursor(text) { placeCursorBeforeCharAt(2) }
+        assertEquals("the second line is visible", LOW, top)
+        moveCursor(text) { placeCursorAtEnd() }
+
+        assertEquals(HIGH, top)
+        // 입력 칸에 포커스를 남긴 채 끝내면 뒤에 도는 popover 테스트의 창이 1px 크게 재어진다.
+        clearFocus()
     }
 
     @Test
@@ -389,6 +434,14 @@ class PushlogBottomSheetRevealTest {
         composeRule.waitForIdle()
     }
 
+    private fun moveCursor(
+        text: TextFieldState,
+        move: TextFieldBuffer.() -> Unit,
+    ) {
+        composeRule.runOnIdle { text.edit(move) }
+        composeRule.waitForIdle()
+    }
+
     private fun press(key: Key) {
         composeRule.sheetWindow().performKeyInput { pressKey(key) }
         if (composeRule.mainClock.autoAdvance) composeRule.waitForIdle()
@@ -437,6 +490,7 @@ class PushlogBottomSheetRevealTest {
 
     private fun setSheet(
         footerHeight: Int = 50,
+        footerModifier: Modifier = Modifier,
         content: @Composable () -> Unit,
     ) {
         composeRule.setContent {
@@ -450,7 +504,7 @@ class PushlogBottomSheetRevealTest {
                     snapPoints = snapPoints,
                     footer = {
                         Box(
-                            Modifier
+                            footerModifier
                                 .testTag(FOOTER)
                                 .fillMaxWidth()
                                 .height(footerHeight.dp)
@@ -464,6 +518,11 @@ class PushlogBottomSheetRevealTest {
             }
         }
         composeRule.dispatchSheetInsets()
+    }
+
+    /** 입력 칸은 창에 포커스가 있을 때만 커서를 따라간다. Robolectric의 `Dialog` 창에는 포커스가 오지 않는다. */
+    private object FocusedWindow : WindowInfo {
+        override val isWindowFocused = true
     }
 
     private companion object {
@@ -486,6 +545,7 @@ class PushlogBottomSheetRevealTest {
         const val TARGET_HEIGHT = 40
         const val ARROW_STEP = 40f
         const val TALL = 2000
+        const val LINES = 25
         const val SHORT = 100
         const val MAX_TABS = 10
         const val MAX_FRAMES = 60
