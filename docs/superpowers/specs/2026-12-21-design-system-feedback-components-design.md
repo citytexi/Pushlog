@@ -5,7 +5,7 @@
 - 이슈: #21 (최상위 #17), 하위 이슈 #76~#84. 이 스펙을 기다리는 이슈: #38
 - 범위: `core:designsystem`의 피드백 컴포넌트. SEED 이름으로 `alert-dialog`, `dialog`, `bottom-sheet`, `menu-sheet`, `snackbar`, `callout`, `page-banner`, `help-bubble`, `progress-circle`, `skeleton`, `badge`, `notification-badge`, `result-section`, `manner-temp`(+`manner-temp-badge`), 그리고 이 스펙에서 더한 `popover`.
 
-이 문서는 전체 분할과 오버레이 공용 계약을 정한다. PR1·PR2는 바로 계획을 쓸 수 있는 수준으로 적는다. PR3~PR9는 범위, 정해 둔 선택, 놓치기 쉬운 점을 적고, 세부는 각 이슈의 계획에서 정의 파일을 보고 정한다.
+이 문서는 전체 분할과 오버레이 공용 계약을 정한다. PR1~PR3은 바로 계획을 쓸 수 있는 수준으로 적는다. PR3의 세부는 2026-12-24에 팀이 더했고 근거는 §11에 있다. PR4~PR9는 범위, 정해 둔 선택, 놓치기 쉬운 점을 적고, 세부는 각 이슈의 계획에서 정의 파일을 보고 정한다.
 
 ## 1. 의도
 
@@ -228,6 +228,205 @@ fun PushlogBottomSheet(
 - `alert-dialog`는 바깥 탭으로 닫히지 않는다(SEED). 뒤로 가기는 `BACK`으로 전달하고 호출하는 쪽이 취소로 처리한다. 꼭 골라야 하면 무시할 수 있다. TalkBack 사용자가 갇히지 않게 기본 흐름은 취소다.
 - 버튼은 가로로 놓고, 라벨이 넘치면 세로로 바꾼다. 글자 200%에서도 잘리지 않아야 한다.
 
+아래는 이 문장들의 세부다(2026-12-24). 두 컴포넌트는 `component.dialog` 한 패키지에 둔다. 위치 계산, 입장 배율, 모션 값은 둘이 함께 쓰는 `internal` 코드 하나로 만들고 `overlay`에 넣지 않는다.
+
+#### 공개 API
+
+```kotlin
+@Composable
+fun PushlogDialog(
+    visible: Boolean,
+    onDismissRequest: (PushlogDismissReason) -> Unit,
+    modifier: Modifier = Modifier,
+    size: PushlogDialogSize = PushlogDialogSize.MEDIUM,
+    title: String? = null,
+    description: String? = null,
+    contentDescription: String? = null,   // title이 없으면 필수
+    showCloseButton: Boolean = true,
+    dismissOnOutsideTap: Boolean = true,
+    bodyPadding: PaddingValues = PushlogDialogDefaults.BodyPadding,   // 좌우 24dp
+    bodyScrollableState: ScrollableState? = null,
+    onExited: (() -> Unit)? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+)
+
+enum class PushlogDialogSize { MEDIUM, LARGE }
+
+@Composable
+fun PushlogAlertDialog(
+    visible: Boolean,
+    onDismissRequest: (PushlogDismissReason) -> Unit,
+    description: String,
+    primaryButton: PushlogAlertDialogPrimaryButton,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    secondaryButton: PushlogAlertDialogSecondaryButton? = null,
+    onExited: (() -> Unit)? = null,
+)
+
+data class PushlogAlertDialogPrimaryButton(
+    val label: String,
+    val onClick: () -> Unit,
+    val variant: PushlogAlertDialogPrimaryVariant = PushlogAlertDialogPrimaryVariant.NEUTRAL,
+)
+
+data class PushlogAlertDialogSecondaryButton(
+    val label: String,
+    val onClick: () -> Unit,
+    val variant: PushlogAlertDialogSecondaryVariant = PushlogAlertDialogSecondaryVariant.WEAK,
+)
+
+enum class PushlogAlertDialogPrimaryVariant { NEUTRAL, BRAND, CRITICAL }
+
+enum class PushlogAlertDialogSecondaryVariant { WEAK, GHOST }
+```
+
+버튼은 모두 `PushlogActionButton`의 `MEDIUM`이다. variant는 이렇게 옮긴다.
+
+| alert | `PushlogActionButtonVariant` | 글자색 |
+|---|---|---|
+| `NEUTRAL` / `BRAND` / `CRITICAL` | `NEUTRAL_SOLID` / `BRAND_SOLID` / `CRITICAL_SOLID` | variant 그대로 |
+| `WEAK` | `NEUTRAL_WEAK` | variant 그대로 |
+| `GHOST` | `GHOST` | `fg.neutralMuted`(SEED 예시). 글자색을 받는 `internal` 버튼 함수를 `button` 패키지에 두고 공개 함수도 그것을 부른다 |
+
+KDoc에 꼭 적을 계약
+
+- **둘 다:** §6.1의 `onDismissRequest`, `PARENT_CLOSED`, `onExited` 계약(`PushlogPopover`의 KDoc과 같은 내용). 너비는 컴포넌트가 정하고 `modifier`로 바꿀 수 없다.
+- **`PushlogDialog`:** 이름과 `description`의 `require`, `bodyPadding`과 `bodyScrollableState`의 주의는 `PushlogPopover`와 같다. 낮은 창에서 키보드가 올라오면 푸터가 가려질 수 있다.
+- **`PushlogAlertDialog`**
+  - 닫기 버튼이 없어도 접근성 닫기가 `CLOSE_BUTTON`을 보낸다. 이유를 가리지 말고 취소로 처리한다.
+  - 버튼을 누르면 그 안에서 `visible`을 동기로 `false`로 바꾼다. 진행과 오류는 화면이 보인다.
+  - 두 버튼과 닫기 요청은 다음 조합까지 하나만 불린다. `visible`을 나중에 바꾸면 그 사이의 두 번째 탭은 막지 못한다.
+  - `CRITICAL`은 무언가를 잃는 동작에만 쓴다.
+
+#### 너비, 높이, 위치
+
+`W`는 창 너비에서 좌우 안전 영역을 뺀 값, `H`는 창 전체 높이, `m`은 위아래 안전 영역 가운데 큰 값이다. 안전 영역은 시스템 바와 디스플레이 컷아웃이고 키보드는 넣지 않는다. `k`는 창 아래 끝에서 잰 키보드 높이이고, 아래쪽에 비우는 자리는 `b = max(m, k)`다.
+
+| | dialog | alert |
+|---|---|---|
+| 너비 | `min(480dp 또는 800dp, 0.9W)` | `min(272dp, W - 64dp)` |
+| 최대 높이 | `min(0.8H, H - m - b)` | `H - m - b` |
+
+- 너비는 최솟값과 최댓값이 같은 한 값이다. 내용이 짧아도 줄지 않는다. 높이는 내용에 맞추고 최대 높이까지만 커진다. 계산 결과가 음수면 0으로 본다.
+- 가로는 안전 영역의 가운데다. 세로는 창의 가운데 `(H - 높이) / 2`에 놓고, 아래 끝이 `H - b`를 넘으면 넘은 만큼만 위로 민다. 최대 높이 때문에 위 끝은 `m`보다 올라가지 않는다.
+- 예: `H` 800dp, `m` 24dp, `k` 300dp에서 높이 300dp인 dialog는 250~550dp에서 200~500dp로 옮겨 가고 키보드에 붙는다. 긴 dialog는 640dp에서 476dp로 줄어든다.
+- inset은 배치 단계에서 읽는다. 키보드가 움직이는 동안 조합하지 않고, 창이 뜬 첫 조합의 inset 0도 쓰지 않는다. 계산은 px를 받는 순수 함수로 둔다. 내용에는 이미 비운 inset을 소비한 것으로 알린다(`AnchorLayer`의 `consumeWindowInsets`와 같다).
+- 480, 800, 272dp와 0.9, 0.8에는 토큰이 없다. SEED 출처 주석을 단 `private` 상수로 둔다. 64dp는 `x8`의 두 배다.
+
+#### 값
+
+정의 `dialog.yaml`, `alert-dialog.yaml`, `dialog-close-button.yaml`에서 옮긴다.
+
+| | dialog | alert |
+|---|---|---|
+| 겉면 | `bg.layerFloating`, `r5`, 그림자 없음 | 같다 |
+| 제목 | `t8Bold`, `fg.neutral` | `t7Bold`, `fg.neutral` |
+| 설명 | `t5Regular`, `fg.neutralMuted` | `t5Regular`, `fg.neutral` |
+| 제목과 설명 사이 | `x1Half` | `x1Half` |
+| 헤더 여백 | 위 `x6`, 좌우 `x6`, 아래 `x4`. 닫기 버튼이 있으면 끝 52dp(`x13`) | 위 `x5`, 좌우 `x5`, 아래 없음 |
+| 푸터 여백 | 위 `x4`, 좌우 `x6`, 아래 `x6` | 위 `x4`, 좌우 `x5`, 아래 `x5`. `GHOST`가 있으면 아래 10dp |
+| 흐림 띠 | 본문 `x12`, 헤더 `x5` | 전체 `x5` |
+| 넘칠 때만 더하는 여백 | 본문 끝 `x12` | 없음 |
+| 구분선 | `stroke.neutralMuted`. 헤더나 닫기 버튼이 있을 때만 | 없음 |
+
+#### 모션
+
+| | 입장 | 퇴장 |
+|---|---|---|
+| scrim 투명도 | `d2`(100ms), `enter` | `d2`(100ms), `exit` |
+| 내용 투명도 | 0에서 1, `d4`(200ms), `enterExpressive` | 1에서 0, `d2`(100ms), `exit` |
+| 내용 배율 | 1.3에서 1, 투명도와 같은 진행값 | 바꾸지 않는다 |
+
+- `ModalMotion` 하나를 두 컴포넌트가 함께 쓴다. 투명도는 `state.progress`다. 배율도 새 애니메이션 없이 `state.progress`에서 계산한다. 기준점은 내용의 가운데다.
+- **입장 배율:** `p`가 지금 진행값, `s0`와 `p0`가 마지막으로 방향이 바뀐 때의 배율과 진행값이면 `lerp(s0, 1, ((p - p0) / (1 - p0)).coerceIn(0, 1))`이다. `p0 >= 1`이면 1이다. 처음 값은 `s0 = 1.3`, `p0 = 0`이다.
+- **퇴장 배율:** 마지막으로 그린 배율 그대로다. 다 열린 뒤 닫으면 1이다. 퇴장 중 다시 열면 그 배율에서 1로 이어진다.
+- **방향 판단:** 창 안에 `remember`한, 상태가 아닌 보관 객체가 `s0`, `p0`, 마지막 배율을 갖는다. `graphicsLayer` 블록에서 `state.acceptsInput`이 직전과 달라진 것을 처음 보는 순간 `s0 = 마지막 배율`, `p0 = p`로 적는다. 조합이나 effect에서 적으면 한 프레임 늦는다. 첫 호출은 방향과 상관없이 입장 식으로 계산한다. 그래야 처음부터 열린 dialog의 마지막 배율이 1이다.
+- 보관 객체를 창 밖에 두지 않는다. 두 번째로 열 때 1.3에서 시작하지 않는다.
+- "애니메이션 삭제"는 `state.progress`가 바로 끝 값이 되어 저절로 맞는다.
+- 계산은 순수 함수나 순수 클래스로 둔다.
+
+#### dialog의 헤더, 본문, 닫기 버튼
+
+- 자리가 모자라면 popover와 같은 규칙으로 줄인다. 푸터가 제 높이를 먼저 받고, 본문은 48dp까지 줄고, 헤더는 남은 자리에서 스크롤한다. 키보드가 올라와 있으면 헤더와 본문 48dp가 푸터보다 먼저이고 넘친 푸터는 잘린다.
+- 닫기 버튼은 그리는 크기 52dp, 아이콘 22dp다. 아이콘은 위에서 28dp(`x7`), 끝에서 24dp(`x6`)에 놓는다.
+
+  | | 제목 있음 | 제목 없음 |
+  |---|---|---|
+  | 터치 영역(위에서) | 13~65dp | 2~50dp |
+  | 눌림 배경 | 13~65dp | 13~65dp |
+  | 본문 시작 | 헤더 아래 | 50dp(아이콘 아래 끝) |
+
+- 제목도 닫기 버튼도 없으면 헤더 자리가 없고 본문이 위 끝에서 시작한다. 위 여백은 `bodyPadding`으로 준다.
+- 겉면의 빈 곳을 누른 탭은 겉면이 받는다. 바깥 탭으로 새면 안 된다.
+
+#### alert의 버튼과 스크롤
+
+- **판정:** 두 버튼을 직접 만든 `Layout`으로 놓는다. 절반 칸은 `(버튼 줄 너비 - 8dp) / 2`이고, 두 버튼의 `maxIntrinsicWidth` 가운데 하나라도 이를 넘으면 세로다. 같으면 가로다. 글자 배율로 판정하지 않는다.
+  - 폭 320dp 창에서 alert는 256dp, 절반 칸은 104dp, 라벨 자리는 72dp다.
+- **배치:** 아래 표를 따른다.
+
+  | 배치 | 너비 | 자리 | 놓는 순서 |
+  |---|---|---|---|
+  | 버튼 하나 | 버튼 줄 전체 | 판정하지 않는다 | |
+  | 가로 | 둘 다 절반 칸 | 보조가 시작 쪽, 주가 끝 쪽. 간격 `x2` | 보조, 주 |
+  | 세로 | 둘 다 버튼 줄 전체 | 주가 위, 보조가 아래. 간격 `x2` | 주, 보조 |
+  | 보조가 `GHOST` | 둘 다 버튼 줄 전체 | 늘 세로. 주가 위, 보조가 아래. 상자 사이 6dp | 주, 보조 |
+
+- Tab 순서는 놓는 순서를 따르므로 보이는 순서, Tab 순서, TalkBack 순서가 모두 같다. `traversalIndex`는 쓰지 않는다. RTL에서는 가로의 시작과 끝이 뒤집힌다.
+- **`GHOST`의 간격:** SEED 예시는 두 버튼을 `gap="x4"`로 놓고 `GHOST`에 `bleedY="asPadding"`을 준다. 기준 커밋의 `styled.tsx`와 `action-button.ts`에서 이것은 버튼의 위아래 여백만큼 음수 margin을 주는 것이다. `MEDIUM`의 위아래 여백은 10dp(`x2Half`)이므로 다음처럼 된다.
+  - 주 버튼과 `GHOST` 상자 사이는 16 - 10 = **6dp**다. 16dp는 주 버튼 아래 끝에서 `GHOST`의 안쪽 여백이 끝나는 곳까지의 거리다.
+  - `GHOST` 상자 아래의 푸터 여백은 20 - 10 = **10dp**다. 안쪽 여백까지 더하면 20dp다.
+  - 버튼의 높이(최소 40dp), 눌림 배경, 터치 영역은 줄이지 않는다. 10dp는 버튼 크기의 `paddingY`에서 읽는다.
+- **긴 라벨:** 세로에서도 넘치면 줄바꿈하고 버튼이 높아진다. `PushlogActionButton`의 글자 라벨에 `textAlign = TextAlign.Center`를 준다. 앱의 모든 두 줄 버튼이 가운데 정렬이 된다.
+- **버튼 탭:** `state.request { onClick }`으로 보낸다. 뒤로 가기, 접근성 닫기, 두 버튼이 다음 조합까지 하나만 나간다.
+- **스크롤:** 제목, 설명, 버튼을 `OverlayBody` 하나에 넣어 통째로 스크롤한다. `fogHeight`는 `x5`이고 `overflowPadding`과 `dividerColor`는 주지 않는다. 다 들어가면 스크롤도 띠도 없다.
+  - 긴 alert는 버튼이 안 보인 채 열린다. Page 키로 넘긴다. 아래 방향키는 [오버레이](../../architecture/design-system/components/overlay.md)의 규칙대로 스크롤하지 않고 첫 버튼으로 간다.
+- 열릴 때 포커스는 버튼이 아니라 내용 묶음에 있다. 창의 이름(`paneTitle`)은 `title`이고 없으면 `description`이다. `title`만 `heading()`이다.
+- `ModalLayer`에 `dismissOnOutsideTap = false`를 준다. `overlayPane`의 `onDismiss`는 `CLOSE_BUTTON`을 보낸다.
+
+#### `overlay`로 옮기는 popover 부품
+
+모두 `internal`이다. popover도 옮긴 것을 쓴다. 옮기기 전후로 popover 스크린샷 차이가 0건이어야 한다.
+
+| 지금 | 옮긴 이름 | 더하는 인자 | popover가 줄 값 | dialog가 줄 값 |
+|---|---|---|---|---|
+| `PopoverSurface` | `OverlayPanel` | `shadow: Modifier`, `closeIconTop: Dp` | `s3` 그림자, 27dp | 없음, `x7` |
+| `PopoverColumn` | `OverlayColumn` | 없음 | | |
+| `PopoverHeader` | `OverlayHeader` | `titleStyle`, `descriptionStyle` | `t7Bold`, `t4Regular` | `t8Bold`, `t5Regular` |
+| `PopoverBody`, `PopoverFooter` | `OverlayPanelBody`, `OverlayPanelFooter` | 없음 | | |
+| `PopoverCloseButton`, `PopoverCloseButtonSpace` | `OverlayCloseButton`, `OverlayCloseButtonSpace` | `iconTop: Dp` | 27dp | `x7` |
+
+- `PushlogPopover`, `PushlogPopoverDefaults`, 너비와 모션 값은 `popover`에 남긴다. 바텀시트의 닫기 버튼과 컬럼은 건드리지 않는다.
+- alert는 이 부품을 쓰지 않는다. `ModalLayer`, `overlayPane`, `OverlayBody`만 쓴다.
+- `components/overlay.md`의 부품 이름과 `related_code`를 함께 고친다.
+
+#### 경계 입력과 실패 동작
+
+| 입력 | 동작 |
+|---|---|
+| 열린 dialog에 `title`과 `contentDescription`이 모두 없음, `description`만 있음 | `require` 예외. 닫혀 있거나 퇴장 중이면 확인하지 않는다 |
+| 빈 문자열 이름이나 라벨 | 막지 않는다 |
+| 퇴장하면서 제목이나 내용을 비움 | 퇴장 중에 비어 보인다. `onExited`에서 비운다 |
+| 닫기 요청을 거부함 | 열린 채 남고 다음 조합부터 다시 요청할 수 있다. 같은 프레임에 뒤로 가기보다 늦게 온 버튼 탭은 사라진다 |
+| 버튼 `onClick`이 `visible`을 바꾸지 않음 | 열린 채 남고 다음 조합부터 다시 누를 수 있다 |
+| 퇴장 중의 탭, 키, 접근성 동작 | 무시한다(`ModalLayer`) |
+| 키보드에 밀려 올라간 dialog를 닫음 | 포커스가 묶음으로 옮겨 가 키보드가 내려가면 퇴장하는 동안 함께 내려올 수 있다(추정) |
+| 뒤 화면의 키보드가 떠 있을 때 alert를 엶 | 키보드가 남는지는 확인하지 못했다. 남아도 위치 계산이 같아 버튼에 닿는다 |
+
+#### SEED와 다르게 한 것
+
+`components/overlay.md`의 같은 이름 절에도 적는다.
+
+- dialog의 바깥 탭 기본값은 `true`다. SEED registry는 `closeOnInteractOutside = false`다. 시트, popover와 같은 기본값을 쓴다.
+- dialog의 너비는 창 너비와 상관없이 90%를 넘지 않는다. SEED는 768dp 이상에서 90% 대신 좌우 20dp만 비우고, 768dp 미만에서는 480·800dp로 제한하지 않는다.
+- 키보드를 피해 위로 민다. SEED에는 규칙이 없다.
+- 낮은 창에서 헤더도 스크롤한다. SEED는 헤더와 푸터를 줄이지 않는다.
+- 제목이 없을 때 본문이 50dp에서 시작하고 닫기 버튼의 터치 영역이 위로 올라간다. SEED는 40dp에서 시작해 아이콘과 10dp 겹친다.
+- alert가 넘치면 아래쪽에 20dp 흐림 띠를 보인다. SEED에는 띠가 없다.
+- alert의 `marginY`(64dp)는 쓰지 않는다. SEED 웹도 쓰지 않는다.
+
 ### 7.4 PR4 `PushlogMenuSheet`와 바텀시트 멈춤 높이
 
 - SEED React에서 `menu-sheet`는 deprecated이고 `swipeable-menu-sheet`가 대체한다. 디자인 문서의 `menu-sheet`는 현역이다. 그래서 이름과 값은 `menu-sheet` 정의를 쓰고, 동작은 끌어서 닫는 쪽을 따른다. PR1 시트 엔진 위에 만든다.
@@ -291,7 +490,31 @@ PR2
 - 위치 순수 함수: 12개 방향, 뒤집기, 밀기, 양쪽 모두 모자람, RTL, 안전 영역, 화면보다 큰 내용.
 - `BACK`과 `OUTSIDE`가 구분됨, 바깥 탭이 뒤 화면을 누르지 않음, 48dp 띠와 본문 여백의 경계, 분할 화면에서의 위치, 시트 안에서 연 popover, 글자 200%.
 
-PR3~PR9의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 최소 항목을 적는다.
+PR3
+
+- 닫기 계약
+  - alert: 바깥 탭에 아무 요청도 보내지 않는다. 뒤로 가기에 `BACK`을 한 번 보낸다. 접근성 닫기에 `CLOSE_BUTTON`을 보낸다.
+  - dialog: 바깥 탭 `OUTSIDE`, 닫기 버튼 `CLOSE_BUTTON`, 뒤로 가기 `BACK`. `dismissOnOutsideTap = false`면 바깥 탭에 보내지 않는다. 겉면의 빈 곳을 눌러도 닫기를 요청하지 않는다.
+  - alert 버튼: 한 프레임에 같은 버튼 두 번, 두 버튼, 뒤로 가기와 버튼이 겹쳐도 하나만 불린다. 거부한 뒤에는 다시 눌린다.
+  - 이름이 없을 때와 `description`만 있을 때 `require`. 닫혀 있으면 예외가 없다. 제목 없는 alert의 `paneTitle`은 `description`이다.
+- 위치 순수 함수(JVM): 창 너비 400, 700, 800, 1000dp의 medium과 large, 폭 320dp의 alert, 80% 상한, 위아래 inset이 다를 때의 가운데, 좌우 inset, 키보드와 겹치지 않음·겹침·최대 높이까지 줄어듦, 0이 되는 높이.
+- 배율 순수 계산(JVM): 처음 열기, 처음부터 열림(1), 입장 도중 닫기, 퇴장 도중 다시 열기, `p < p0`, `p0 = 1`.
+- 모션(화면): 입장 50ms 뒤 닫기와 퇴장 50ms 뒤 다시 열기에서 이어지는 두 프레임의 배율이 튀지 않는다. 두 번째로 열 때도 1.3에서 시작한다. "애니메이션 삭제"면 배율이 1이다.
+- alert 버튼 배치
+  - 1배에서 가로이고 2배에서 세로인 라벨("삭제하기")로 두 배치를 모두 확인한다. "취소"와 "확인"은 2배에서도 가로로 남을 수 있어 쓰지 않는다.
+  - 가로는 보조, 주 순서이고 세로는 주, 보조 순서다. Tab과 TalkBack(`traversalFrom`) 순서를 모두 본다. RTL도 본다.
+  - 버튼 하나는 폭을 채운다. `GHOST`는 짧은 라벨에서도 세로이고, 상자 사이가 6dp, 아래 여백이 10dp다.
+- 낮은 창: 글자 200%에서 alert를 끝까지 넘기면 두 버튼을 누를 수 있다. dialog는 헤더, 본문, 푸터에 모두 닿는다. 닫기 버튼의 터치 영역이 제목 유무에 따라 13~65dp와 2~50dp다. 키보드가 움직이는 동안 조합이 없다.
+- 스크린샷
+  - 공개 `@Composable` 둘 모두 `app-preview` 화면과 키, 라이트/다크/큰 글자(`Light font 2x`)를 둔다. alert는 버튼 하나, 가로, 세로, `GHOST`, 주 버튼 variant 셋을 찍는다.
+  - 글자 200%에서 "삭제하기"가 세로로 바뀌고 라벨이 잘리지 않는다.
+  - medium과 large가 다르게 보이는 넓은 창은 직접 쓴 스크린샷 테스트로 찍는다. 폭 1000dp면 480dp와 800dp가 된다. 미리보기 폭 320dp에서는 둘이 같다.
+  - 두 줄 라벨이 가운데 정렬된 버튼을 찍는다. 지금 자동으로 찍는 버튼 화면에는 긴 라벨이 없다.
+  - 기존 popover와 한 줄 라벨 버튼의 차이가 0건이다(`verifyRoborazziDebug`).
+- 테스트 도구: `OverlayTestSupport.kt`의 `testModalMotion`, `ENTER_MILLIS`, `EXIT_MILLIS`는 bottom-sheet 값(d6/d4)이다. 주석에서 dialog를 뺀다. dialog 테스트는 내용 d4/d2(200ms/100ms), scrim d2/d2(100ms/100ms)를 쓴다.
+- 기기 확인(PR 본문에 결과): 입력이 있는 dialog와 키보드, 뒤 화면의 키보드가 떠 있을 때 연 alert, TalkBack 읽는 순서와 접근성 닫기, 가로 화면.
+
+PR4~PR9의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 최소 항목을 적는다.
 
 ## 9. PR 나누기
 
@@ -329,3 +552,240 @@ PR3~PR9의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 �
 - snackbar 기본은 즉시 교체, 버튼 색은 `forest500`/`forest400`, 겹침 회피 계산 없음.
 - manner-temp 색은 컴포넌트 `internal`, 얼굴 그림은 슬롯.
 - callout·page-banner는 형태마다 함수를 나눔.
+
+## 11. 결정 기록
+
+형식과 기준은 [설계 판단 기준](../../decision-criteria.md)을 따른다. 아래는 모두 #78(PR3)의 결정이다. 칸에 "추정"이 없으면 코드, 테스트, SEED 파일이나 계산으로 확인한 것이다.
+
+### `PushlogDialog`의 제목
+
+| | 제목 선택, 없으면 `contentDescription` | 제목 필수 |
+|---|---|---|
+| 정확성 | §6.2가 전제한 경우를 지킨다. SEED `dialog.tsx`도 `title`이 선택이다 | 제목 없는 dialog를 만들 수 없다 |
+| 안정성 | 이름이 빠지면 열 때 예외가 난다. popover에 같은 테스트가 있다 | 컴파일에서 막힌다 |
+| 확장성 | 시트, popover와 인자 이름이 같다 | 제목 없는 dialog가 필요하면 공개 서명을 바꾼다 |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 제목 선택. 스펙과 SEED의 모양을 모두 담는다. 잃는 것은 컴파일 시점의 누락 검사이고 `require`가 대신한다.
+- 버린 안: 제목 필수. SEED에 있는 모양 하나가 빠진다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 이름 누락이 배포된 앱에서 예외로 드러난다.
+
+### 넓은 창의 dialog 너비
+
+| | SEED(768dp 미만 90%, 이상 `min(크기, W - 40dp)`) | 늘 `min(크기, 0.9W)` | 768dp 미만 `min(크기, 0.9W)`, 이상 `min(크기, W - 40dp)` |
+|---|---|---|---|
+| 정확성 | 정의와 같다. 약 534~767dp에서 medium이 480dp를 넘어 §7.3과 어긋난다 | §7.3의 480dp, 800dp, 90%를 모두 지킨다. 768~888dp의 large가 SEED보다 최대 40dp 좁다 | medium 480dp는 지킨다. 768dp 이상에서 90%를 넘는다 |
+| 안정성 | 768dp에서 medium이 690dp에서 480dp로 줄어 본문이 다시 줄바꿈된다 | 끊기는 곳이 없다 | large가 690dp에서 728dp로 뛴다 |
+| 확장성 | 저장소에 없는 breakpoint 상수가 생긴다 | 식 하나다 | breakpoint 상수가 생긴다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 늘 `min(크기, 0.9W)`. 승인된 문장을 모두 지키고 끊기는 곳이 없다. 잃는 것은 768~888dp 창에서 large가 SEED보다 좁은 것이다.
+- 버린 안: SEED는 medium 480dp를 어긴다. 섞은 안은 90%를 어기고 SEED에도 없는 조합이다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 공용 breakpoint가 생기거나 넓은 창에서 large가 좁다는 요구가 나온다.
+
+### alert 버튼 값의 타입
+
+| | 한 타입, 모든 variant | 자리마다 다른 타입 | 한 타입, 실행할 때 `require` |
+|---|---|---|---|
+| 정확성 | "취소"에 위험 색을 넣는 SEED의 잘못된 예를 막지 못한다 | 컴파일에서 막는다 | alert를 열 때 막는다 |
+| 안정성 | 틀린 모습이 그대로 나간다 | 실행 중 실패가 없다 | 드물게 여는 alert가 사용자 기기에서 죽을 수 있다(발견 시점은 추정) |
+| 확장성 | 새 버튼 variant가 저절로 열린다. 맞지 않는 것도 열린다 | 공개 타입이 넷이다. 새 variant마다 enum과 변환을 고친다 | 허용 목록을 고친다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 자리마다 다른 타입. 잘못된 조합이 컴파일되지 않는다. 잃는 것은 새 variant마다 enum을 고치는 일이다.
+- 버린 안: 모두 여는 안은 오용이 그대로 보인다. `require`는 늦게 드러난다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: alert에 필요한 버튼 variant가 계속 늘어난다.
+
+### alert 버튼의 `enabled`와 `loading`
+
+| | 받는다 | 받지 않는다 |
+|---|---|---|
+| 정확성 | §7.3에 없는 속성 둘을 더한다. SEED와는 맞는다 | §7.3이 적은 셋과 같다 |
+| 안정성 | 열어 둔 채 작업할 때 `loading`이 두 번째 탭을 막는다 | 열어 두면 다음 조합 뒤의 탭을 막을 수단이 없다. 바로 닫으면 문제가 없다 |
+| 확장성 | 빼면 호출부가 깨진다 | 기본값 있는 속성을 나중에 더해도 호출부가 그대로다(추정) |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 받지 않는다. 스펙 문장을 지키고 나중에 더할 수 있다. 잃는 것은 alert 안의 진행 표시이고, KDoc에 "누르면 닫고 진행은 화면이 보인다"를 적는다.
+- 버린 안: 받는다. 지금 쓰는 화면이 없고 스펙에 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 작업이 끝날 때까지 alert를 열어 두는 화면이 생긴다.
+
+### alert 보조 버튼의 `GHOST`
+
+| | 지원, `fg.neutralMuted` | 지원하지 않음 | 지원, 지금의 `fg.neutral` |
+|---|---|---|---|
+| 정확성 | SEED `nonpreferred.tsx`와 배치, 색이 같다 | SEED의 Nonpreferred 배치를 만들 수 없다 | 글자가 SEED보다 진하다 |
+| 안정성 | 버튼 내부를 나눈다. `PushlogActionButtonScreenshotTest`가 변화를 드러낸다 | 기존 코드를 고치지 않는다 | 버튼을 고치지 않는다 |
+| 확장성 | 버튼의 내부 갈래가 하나 는다 | 필요해지면 배치와 enum을 더한다 | 나중에 색만 바꿀 수 있다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 지원, `fg.neutralMuted`. §1의 표본 목적과 "variant를 담은 값"을 보조 버튼에서도 지킨다. 잃는 것은 버튼 내부가 한 겹 느는 것이다.
+- 버린 안: 지원하지 않으면 SEED의 모양이 빠진다. `fg.neutral`은 색이 다르다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 Nonpreferred 배치를 없애거나 `GHOST`의 기본 글자색이 바뀐다.
+
+### 세로 배치의 순서
+
+| | 주 버튼이 위, 읽는 순서도 같음 | 주 버튼이 위, 읽는 순서는 보조 먼저 | 보조 버튼이 위 |
+|---|---|---|---|
+| 정확성 | SEED `wrap-reverse`와 자리가 같고 보이는 순서대로 읽는다 | 자리는 같지만 포커스가 아래에서 위로 간다 | 읽는 순서는 맞지만 자리가 SEED와 반대다 |
+| 안정성 | 글자 크기에 따라 첫 버튼이 바뀐다 | Tab과 TalkBack을 두 장치로 맞춰야 한다 | 순서가 늘 같고 장치도 하나다 |
+| 확장성 | 차이 없음 | `traversalIndex`를 함께 유지한다 | 차이 없음 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 주 버튼이 위, 읽는 순서도 같음. SEED의 자리와 접근성 순서를 둘 다 지킨다. 잃는 것은 가로와 세로의 첫 버튼이 다른 것이다.
+- 버린 안: 읽는 순서만 다른 안은 접근성 순서가, 보조가 위인 안은 자리가 틀린다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 큰 글자에서 위험한 버튼을 먼저 읽는 것이 문제로 보고된다.
+
+### 가로에서 세로로 바꾸는 판정
+
+가능한 안이 하나라 표를 두지 않는다.
+
+- 고른 안: 배치 단계에서 두 버튼의 `maxIntrinsicWidth`를 절반 칸과 비교한다. SEED `ResponsivePair`의 최소 너비 `50% - gap/2`와 결과가 같다. 상태를 두지 않고, 글자 배치도 한 번 더 만들지 않는다(foundation 1.12.0 `ParagraphLayoutCache`).
+- 버린 안: `FlowRow`에는 절반 칸 판정과 거꾸로 쌓는 인자가 없다. 글자 배율로 정하면 1배의 긴 라벨이 넘친다. `SubcomposeLayout`은 다시 조합하고 intrinsic을 물으면 예외가 난다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 버튼이 셋 이상인 배치가 필요하다.
+
+### 두 줄 라벨의 정렬
+
+| | 모든 `PushlogActionButton`을 가운데로 | alert만 가운데로 | 고치지 않음 |
+|---|---|---|---|
+| 정확성 | 모든 두 줄 라벨이 가운데다 | alert만 가운데다 | 시작 쪽으로 치우쳐 보인다(추정) |
+| 안정성 | 앱의 두 줄 버튼이 바뀐다. 한 줄 라벨은 픽셀이 그대로다(`verifyRoborazziDebug --tests '*ActionButton*'` 통과) | 공개 함수의 모습은 그대로다 | 바뀌는 것이 없다 |
+| 확장성 | 한 곳을 고쳐 dialog 푸터와 다른 화면까지 해결한다 | 다른 곳에서 필요하면 `internal` 함수를 또 부른다. `feature`는 쓰지 못한다 | 호출하는 쪽이 고칠 방법이 없다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 모두 가운데로. 결론을 가른 칸은 한 줄 라벨의 픽셀이고, 차이가 없음을 확인했다. 잃는 것은 기존 두 줄 버튼의 모습이 바뀌는 것이다.
+- 버린 안: alert만 고치면 같은 라벨이 화면마다 다르게 정렬된다. 그대로 두면 문제가 남는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 시작 쪽 정렬이 필요한 두 줄 버튼이 생긴다.
+
+### alert의 접근성 닫기가 보내는 이유
+
+| | `BACK` | `CLOSE_BUTTON` |
+|---|---|---|
+| 정확성 | §6.2와 어긋난다 | §6.2와 같다. enum의 KDoc에도 "접근성 닫기 동작"이 있다 |
+| 안정성 | `BACK`만 처리하는 화면도 닫힌다 | `BACK`만 처리하는 화면에서는 아무 일도 없다. 뒤로 가기와 버튼은 남는다 |
+| 확장성 | 공용 규칙에 alert만의 예외가 생긴다 | 모든 모달이 같은 규칙을 쓴다 |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: `CLOSE_BUTTON`. 승인된 규칙을 예외 없이 지킨다. 잃는 것은 이유를 가려 처리하는 화면에서의 접근성 닫기이고, KDoc과 테스트로 알린다.
+- 버린 안: `BACK`. 승인된 스펙을 고쳐야 하고 이유의 뜻이 컴포넌트마다 달라진다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: `BACK`만 처리해 접근성 닫기가 듣지 않는 화면이 나온다.
+
+### alert 버튼과 닫기 요청의 중복
+
+| | 버튼도 `state.request`로 보냄 | 버튼이 `onClick`을 바로 부름 |
+|---|---|---|
+| 정확성 | 한 프레임의 여러 입력 가운데 하나만 나간다 | 삭제가 두 번, 또는 삭제와 취소가 함께 불릴 수 있다 |
+| 안정성 | 먼저 온 뒤로 가기를 거부하면 같은 프레임의 탭 한 번을 잃는다. `requestsBeforeNextFrameAreSentOnce`가 레이어에서 확인한다 | 메인 스레드가 밀리면 틈이 길어진다(빈도는 추정) |
+| 확장성 | 새 버튼도 같은 자리에서 막힌다 | 호출부마다 막아야 한다 |
+| 성능 | 탭마다 작은 조합 두 번. 무시할 수준 | 중복 탭이면 작업이 두 번 돈다 |
+
+- 고른 안: `state.request`. 잃는 것은 탭 한 번이고 다시 누르면 된다.
+- 버린 안: 바로 부름. 되돌릴 수 없는 작업이 두 번 실행될 수 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 한 프레임에 버튼이 여러 번 불려야 하는 쓰임이 생긴다.
+
+### 입장에만 있는 배율
+
+| | dialog에 `Animatable`을 더함 | `ModalLayerState`에 입장 진행값을 더함 | `progress`에서 계산 |
+|---|---|---|---|
+| 정확성 | "애니메이션 삭제"와 처음부터 열린 경우를 스스로 처리해야 한다 | 퇴장 뒤 초기화를 빠뜨리면 두 번째부터 1.3배가 사라진다 | 투명도와 "애니메이션 삭제"에 저절로 맞는다. 비율을 0~1로 막고 `p0 = 1`을 피해야 한다 |
+| 안정성 | 코루틴이 둘이라 어긋날 수 있다(추정) | 시트와 popover의 공용 코드를 고친다 | 공용 코드를 고치지 않고 위험이 순수 함수 하나에 모인다 |
+| 확장성 | 다른 오버레이가 쓰려면 옮겨야 한다 | 다음 오버레이가 바로 쓴다. 정해진 사용자는 없다 | 계산은 옮기기 쉽고 보관 객체는 쓰는 쪽마다 필요하다 |
+| 성능 | 애니메이션 셋 | 모든 모달에서 애니메이션 셋 | 애니메이션 둘 |
+
+- 고른 안: `progress`에서 계산. 공용 코드를 고치지 않고 진행값 하나에서 나온다. 잃는 것은 방향이 바뀐 순간을 적는 보관 객체가 필요한 것이다.
+- 버린 안: `Animatable`을 더하면 모션을 두 곳에서 맞춘다. 공용 상태에 더하면 쓰지 않는 시트와 popover까지 바뀐다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 입장과 퇴장의 모션이 다른 오버레이가 하나 더 생긴다.
+
+### 키보드가 올라왔을 때의 위치와 높이
+
+| | 남은 영역의 가운데, 80%는 창 높이로 | 겹친 만큼만 위로, 80%는 창 높이로 | 남은 영역의 가운데, 80%는 남은 높이로 |
+|---|---|---|---|
+| 정확성 | 입력과 버튼이 보인다. 키보드가 있으면 늘 가운데를 벗어난다 | 입력과 버튼이 보인다. 겹칠 때만 가운데를 벗어난다 | 80%의 뜻을 정의와 다르게 읽는다. 긴 내용이 76dp 덜 보인다 |
+| 안정성 | 겹치지 않는 dialog도 움직인다 | 겹치지 않으면 움직이지 않는다 | 위치와 최대 높이가 함께 바뀌고 낮은 창의 자리가 가장 작다(128dp, 나머지는 136dp) |
+| 확장성 | 차이 없음 | 차이 없음 | 차이 없음 |
+| 성능 | 매 프레임 위치가 바뀐다 | 겹칠 때만 바뀐다 | 매 프레임 다시 잰다 |
+
+- 고른 안: 겹친 만큼만 위로. 누르려던 자리가 가장 덜 바뀐다. 잃는 것은 키보드와의 간격이다. dialog와 alert에 같이 쓴다.
+- 버린 안: 남은 영역의 가운데로 옮기면 겹치지 않아도 움직인다. 80%를 남은 높이로 재면 자리가 이유 없이 준다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED에 키보드 규칙이 생기거나 키보드에 붙은 모습이 문제로 보고된다.
+
+### alert의 위아래 여백
+
+| | `marginY`를 쓰지 않음 | 안전 영역에 64dp씩 더함 |
+|---|---|---|
+| 정확성 | SEED 웹 recipe와 같다. 360dp 창, 글자 200%, 세로 버튼에서 글 자리가 약 132dp다(버튼 높이는 추정) | yaml의 값을 쓴다. 같은 조건에서 약 4dp다 |
+| 안정성 | 키보드가 있어도 자리가 남는다 | 남는 높이가 0이 될 수 있어 하한이 필요하다 |
+| 확장성 | 더할 규칙이 없다 | 글이나 버튼이 늘면 먼저 막힌다 |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 쓰지 않는다. 보통 창에서는 모습이 같고 낮은 창에서 글이 보인다. 잃는 것은 긴 alert가 안전 영역 끝까지 닿는 것이다.
+- 버린 안: 64dp씩 더함. 낮은 창에서 글이 사실상 보이지 않는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED 웹이 `marginY`를 쓰기 시작한다.
+
+### dialog가 줄어드는 순서
+
+| | popover 규칙(헤더도 스크롤, 본문 48dp) | 시트 규칙(헤더와 푸터 고정) |
+|---|---|---|
+| 정확성 | 낮은 창에서 헤더 고정을 벗어나지만 모든 부분에 닿는다 | 360dp 창, 글자 200%에서 헤더 254dp와 푸터 98dp가 288dp를 넘어 잘린다(높이는 추정) |
+| 안정성 | `doubledFontInShortWindowKeepsEveryPartReachable`이 popover에서 확인한다 | 키보드와 푸터 포커스 처리를 새로 만든다 |
+| 확장성 | 있는 컬럼을 함께 쓴다 | 세 번째 컬럼이 생긴다 |
+| 성능 | 처음 열 때 글자 배치가 최대 둘 더 든다 | 헤더를 한 번만 잰다 |
+
+- 고른 안: popover 규칙. 어떤 창에서도 버튼을 누를 수 있다. 잃는 것은 낮은 창에서 헤더가 고정되지 않는 것이다.
+- 버린 안: 시트 규칙. 낮은 창과 글자 200%에서 버튼을 누를 방법이 없을 수 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 스크롤 자리가 둘인 것이 문제로 보고된다.
+
+### alert의 긴 내용
+
+| | 통째로 스크롤 | 글만 스크롤, 버튼 고정 | 설명만 스크롤 |
+|---|---|---|---|
+| 정확성 | SEED recipe와 같다. 긴 내용에서는 버튼이 처음에 안 보인다 | SEED와 다르다. 버튼이 늘 보인다 | SEED와 다르다. 긴 제목에서 설명 자리가 0이 될 수 있다 |
+| 안정성 | 예외 규칙 없이 모든 내용에 닿는다 | 버튼만으로 자리가 차는 창의 규칙이 더 필요하다(추정) | 제목의 하한까지 필요하다(추정) |
+| 확장성 | 구조가 가장 단순하다 | 버튼이 늘어도 보인다 | 규칙이 가장 많다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 통째로 스크롤. SEED와 같고 어떤 높이에서도 닿는다. 잃는 것은 긴 alert의 버튼이 처음에 안 보이는 것이고, 20dp 띠로 더 있음을 알린다.
+- 버린 안: 버튼 고정은 규칙이 하나 더 필요하다. 설명만 스크롤하는 안은 경계에서 가장 약하다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 긴 설명 때문에 버튼을 찾지 못한다는 보고가 나온다.
+
+### popover 부품의 공유
+
+| | `overlay`로 옮김 | dialog에 새로 둠 | `popover`에 두고 가져다 씀 |
+|---|---|---|---|
+| 정확성 | 차이 없음 | 차이 없음 | 차이 없음 |
+| 안정성 | popover가 바뀔 수 있다. 기존 테스트가 부품 이름을 쓰지 않아 회귀를 잡는다 | popover는 그대로다. 규칙 두 벌이 갈라질 수 있다(추정) | 옮기지 않아 변경이 작다 |
+| 확장성 | 규칙이 한 벌이고 다음 오버레이가 popover에 기대지 않는다 | 터치 영역, 포커스, 키보드 규칙을 두 곳에서 고친다 | 규칙은 한 벌이지만 dialog가 popover 패키지에 기댄다 |
+| 성능 | 차이 없음 | 최대 네 파일, 321줄이 겹친다 | 차이 없음 |
+
+- 고른 안: `overlay`로 옮김. 잃는 것은 막 머지된 popover를 고치는 위험이고, 스크린샷 차이 0건으로 확인한다.
+- 버린 안: 새로 두면 규칙이 두 벌이다. `popover`에 두면 패키지 의존이 남는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED에서 popover와 dialog의 부품 모양이 갈라진다.
+
+### 제목이 없을 때 닫기 버튼과 본문의 자리
+
+| | 본문 50dp, 터치 영역 2~50dp | 본문 40dp, 터치 영역 13~65dp(SEED) | 본문 65dp, 터치 영역 13~65dp |
+|---|---|---|---|
+| 정확성 | 겹치지 않는다. 본문이 SEED보다 10dp 아래다 | 본문이 아이콘과 10dp 겹친다 | 겹치지 않는다. 본문이 25dp 아래다 |
+| 안정성 | popover의 `closeButtonTouchAreaEndsAboveBodyWithoutTitle`이 같은 규칙을 확인한다 | 본문 첫 25dp의 끝 쪽을 누르면 dialog가 닫힌다 | 낮은 창에서 15dp 먼저 자리가 모자란다 |
+| 확장성 | popover의 분기를 그대로 쓴다 | dialog용 조합이 생긴다 | dialog용 조합이 생긴다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 본문 50dp. 실수로 닫히지 않고 자리를 덜 쓴다. 잃는 것은 SEED보다 본문이 10dp 내려가는 것이다.
+- 버린 안: SEED 자리는 입력하던 dialog가 닫힐 수 있다. 65dp는 위쪽이 더 빈다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 제목 없는 dialog의 빈 헤더 높이를 바꾼다.
