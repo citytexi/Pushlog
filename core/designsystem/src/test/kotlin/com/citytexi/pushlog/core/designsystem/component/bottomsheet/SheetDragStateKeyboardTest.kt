@@ -205,6 +205,9 @@ class SheetDragStateKeyboardTest : SheetDragStateTestBase() {
             settle(state)
             frames(1)
             assertTrue(state.step(up = true))
+            frames(ENOUGH_FRAMES)
+            assertEquals(320f, state.offset)
+
             measureWithKeyboard(state, keyboard = 20f)
             frames(ENOUGH_FRAMES)
 

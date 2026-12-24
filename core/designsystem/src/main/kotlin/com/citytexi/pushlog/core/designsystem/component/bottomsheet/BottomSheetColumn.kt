@@ -20,6 +20,7 @@ private val MinBodyHeight = 48.dp
 
 /**
  * [header], [body], [footer]를 위에서부터 놓고 아래에 [ime]와 [navigationBar] 가운데 큰 쪽만큼 비운다. 자리가 모자라면 [body]만 줄어든다.
+ * 높이가 고정된 제약을 받으면 남는 자리는 [body]가 갖고 [footer]는 바닥에 붙는다.
  * 키보드 때문에 [body]가 최소 높이보다 작아질 때만 [footer]가 제 높이 그대로 키보드 뒤로 내려간다. 키보드가 없을 때의 자리보다 아래로는 가지 않는다.
  */
 @Composable
@@ -48,7 +49,8 @@ internal fun BottomSheetColumn(
         val fixedHeight = fixedTop.sumOf { it.height } + fixedBottom.sumOf { it.height }
         val minBodyHeight = minOf(MinBodyHeight.roundToPx(), withoutKeyboard - fixedHeight)
         val bodyMaxHeight = maxOf(available - fixedHeight, minBodyHeight, 0)
-        val scrolling = bodies.map { it.measure(loose.copy(maxHeight = bodyMaxHeight)) }
+        val bodyMinHeight = if (constraints.hasFixedHeight) bodyMaxHeight else 0
+        val scrolling = bodies.map { it.measure(loose.copy(minHeight = bodyMinHeight, maxHeight = bodyMaxHeight)) }
         val height = fixedHeight + scrolling.sumOf { it.height } + inset
         layout(constraints.maxWidth, constraints.constrainHeight(height)) {
             var y = 0

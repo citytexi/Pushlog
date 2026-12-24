@@ -52,7 +52,7 @@ internal fun ComposeTestRule.releaseStill() {
     waitForIdle()
 }
 
-/** [distance]를 일정한 속도 [velocity](px/s)로 끌고 그대로 놓는다. */
+/** [distance]를 일정한 속도 [velocity](px/s)로 끌고 그대로 놓는다. 위로 튕기려면 둘 다 음수로 준다. */
 internal fun ComposeTestRule.flick(
     start: Offset,
     distance: Float,
@@ -61,7 +61,7 @@ internal fun ComposeTestRule.flick(
     sheetWindow().performTouchInput {
         down(start)
         val step = velocity * FLICK_PERIOD_MILLIS / 1000
-        val moves = ceil((distance + viewConfiguration.touchSlop) / step).toInt()
+        val moves = ceil((distance + distance.sign * viewConfiguration.touchSlop) / step).toInt()
         repeat(moves) { moveBy(Offset(0f, step), delayMillis = FLICK_PERIOD_MILLIS) }
         up()
     }

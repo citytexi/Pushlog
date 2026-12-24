@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +56,7 @@ internal class SheetDragInput(
 
 /**
  * [ModalLayerState]의 창 안에서 부른다. 끌기 상태가 창과 함께 사라져 다시 연 시트는 늘 첫 자리에서 시작한다.
+ * 화면을 돌리면 지금 자리의 번호만 남는다.
  * 퇴장 중 다시 열리면 [moveSpec]으로 지금 자리에 돌아간다.
  */
 @Composable
@@ -71,11 +73,12 @@ internal fun rememberSheetDragInput(
     val currentCanDismiss by rememberUpdatedState(canDismiss)
     val currentSpec by rememberUpdatedState(moveSpec)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val current = rememberSaveable { mutableIntStateOf(0) }
     val input =
         remember(layer) {
             // visible이 아니라 레이어에 묻는다. 부모가 닫혀 함께 닫히는 시트는 visible이 true로 남는다.
             val isVisible = { layer.acceptsInput }
-            val drag = SheetDragState(scope, mutableIntStateOf(0), { currentSpec }, isVisible, { currentCanDismiss })
+            val drag = SheetDragState(scope, current, { currentSpec }, isVisible, { currentCanDismiss })
             SheetDragInput(
                 drag = drag,
                 isVisible = isVisible,

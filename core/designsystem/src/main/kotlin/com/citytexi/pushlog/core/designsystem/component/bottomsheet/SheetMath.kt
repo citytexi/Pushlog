@@ -43,6 +43,20 @@ internal fun snapSheetHeight(
     imeBottom: Int,
 ): Int = min(tallest + imeBottom, windowHeight - topInset)
 
+/** 준 순서의 [heights]를 번호 순서로 늘어놓은 자리들. [fadeFromIndex]는 준 순서의 번호다. */
+internal fun sheetSnaps(
+    heights: List<Int>,
+    sheetHeight: Int,
+    fadeFromIndex: Int,
+): SheetSnaps {
+    val order = snapOrder(heights)
+    return SheetSnaps(
+        offsets = order.map { (sheetHeight - heights[it]).toFloat() },
+        fadeFrom = order.indexOf(fadeFromIndex),
+        hasSnapPoints = true,
+    )
+}
+
 /**
  * 닫힘이면 [SHEET_CLOSED], 아니면 [offsets]의 번호. 오프셋은 아래가 +이고 0은 다 펼친 자리다.
  *
