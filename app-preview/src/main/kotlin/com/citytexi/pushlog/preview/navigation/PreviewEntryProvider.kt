@@ -5,9 +5,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.citytexi.pushlog.preview.component.loadingContentPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogActionButtonPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogActionableCalloutPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogAlertDialogPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogBottomSheetPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogCalloutPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogCardNumberInputPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogCheckboxGroupPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogCheckboxPreviewEntry
@@ -15,6 +17,7 @@ import com.citytexi.pushlog.preview.component.pushlogCheckmarkPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogChipPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogContextualFloatingButtonPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogDialogPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogDismissibleCalloutPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldLabelPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogInputButtonPreviewEntry
@@ -106,5 +109,8 @@ fun previewEntryProvider(
         pushlogProgressCirclePreviewEntry(onBack)
         pushlogSkeletonPreviewEntry(onBack)
         pushlogResultSectionPreviewEntry(onBack)
+        pushlogCalloutPreviewEntry(onBack)
+        pushlogActionableCalloutPreviewEntry(onBack)
+        pushlogDismissibleCalloutPreviewEntry(onBack)
         loadingContentPreviewEntry(onBack)
     }
