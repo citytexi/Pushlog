@@ -121,4 +121,4 @@ tags: [architecture, design-system]
 - page-banner의 배경은 받은 너비를 다 칠하고 내용만 `contentWindowInsets`를 피한다. SEED의 `extendSafeAreaX`는 배경을 넓히는 방식이라 고리와 축소의 기준이 안전 영역 안의 너비지만, 여기서는 배너 전체 너비다.
 - `contentWindowInsets`에 `safeDrawing`을 권하지 않는다. `ime`가 들어 있어 키보드가 움직이는 동안 좌우 여백을 프레임마다 다시 잰다.
 - 꺾쇠는 RTL에서 뒤집는다. SEED처럼 두면 나아가는 방향이 아니라 글 쪽을 가리킨다.
-- page-banner의 앞 아이콘은 첫 줄 가운데에 맞춘다. SEED처럼 2px만 내리면 큰 글자에서 아이콘이 첫 줄보다 위로 올라간다.
+- page-banner의 앞 아이콘은 첫 줄 가운데에 맞춘다. SEED처럼 2px만 내리면 큰 글자에서 아이콘이 첫 줄 가운데보다 위에 놓인다.

@@ -1144,7 +1144,7 @@ internal fun PushlogLinkText(
 - **배치:** 본문을 줄바꿈 없이 잰 너비 + `x1Half` + 버튼 너비가 내용 너비 안에 들어가면 나란히 둔다. 같으면 들어가는 것으로 본다. 나란하면 버튼은 끝 쪽이고 둘을 세로 가운데로 맞춘다. 들어가지 않으면 버튼을 `x1Half` 아래 줄의 **시작 쪽**에 둔다. SEED `flex-wrap`과 같다.
 - 판단은 `internal` 순수 함수로 둔다. `SnackbarContentLayout`은 기준과 놓는 쪽이 달라 쓰지 않는다. 너비는 `maxIntrinsicWidth`로 묻는다. `BoxWithConstraints`는 intrinsic을 재는 부모 안에서 예외가 나므로 쓰지 않는다. 최대 너비가 무한이면 나란히 둔다.
 - 배치에 알리는 크기는 글자 크기다. 버튼이 한 줄 배너의 높이를 늘리지 않는다. 내려간 버튼이 내용보다 넓으면 내용 너비 안에서 줄을 바꾼다.
-- **판정 영역:** 글자 한 줄이면 높이가 40dp(`x10`)다. 사방으로 넓히는 양은 SEED 식대로 `(x10 - t3Bold 한 줄 높이) / 2`이고 0보다 작으면 0이다. 한 줄 높이는 `rememberLineHeight`로 재므로 200%에서도 40dp다. 다만 절반 값을 위아래에서 각각 반올림해서 1px까지 클 수 있다. 순서는 `overhang` → `pushlogClickArea` → `pushlogPressScale` → `pushlogFocusRing` → 같은 양의 `padding` → 글자다.
+- **판정 영역:** 글자 한 줄이면 높이가 40dp(`x10`)다. 사방으로 넓히는 양은 SEED 식대로 `(x10 - t3Bold 한 줄 높이) / 2`이고 0보다 작으면 0이다. 한 줄 높이는 `rememberLineHeight`로 재므로 200%에서도 40dp다. 다만 절반 값을 위아래에서 각각 반올림해서 1px까지 클 수 있다. 그때는 고리도 배너 위로 1px 나가고, 부모가 `clip`하면 그만큼 잘린다. 순서는 `overhang` → `pushlogClickArea` → `pushlogPressScale` → `pushlogFocusRing` → 같은 양의 `padding` → 글자다.
 - 눌리면 버튼만 준다. 눌림 배경은 없다. 색은 배너의 variant가 정한다. 역할은 `Role.Button`이다.
 
 #### 닫기 버튼
