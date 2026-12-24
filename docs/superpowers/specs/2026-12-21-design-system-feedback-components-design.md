@@ -299,7 +299,7 @@ fun PushlogNotificationBadge(count: Int, modifier: Modifier = Modifier)
 - 숫자는 `Text` 노드 없이 그린다. `rememberTextMeasurer`로 재고 `drawText`로 가운데에 그린다. `Text`를 쓰면 글자의 `FirstBaseline`이 앵커 쪽으로 올라가 줄 맞춤을 바꾼다. 측정과 그리기에 쓰는 글자 스타일은 `t1Bold`에 `TextDirection.Ltr`을 더한 것이다. 방향을 고정하지 않으면 RTL에서 `+99`로 보일 수 있다.
 - 글자는 `t1-static`이라 `fontScale = 1f`인 `Density`로 잰다. 글자 200%에서도 배지 크기가 같다.
 - 배지는 `clearAndSetSemantics {}`로 접근성 트리에서 숨긴다. 붙은 요소의 이름에 "새 알림 3개"처럼 넣는 것은 호출하는 쪽이 한다. KDoc에 적는다.
-- 점은 `internal` 사용자 정의 `AlignmentLine` 하나를 내보낸다. 아래 `PushlogNotificationBadgeBox`가 숫자와 점을 가르는 데만 쓴다. 숫자 배지는 기준선 대신 다른 `internal` 정렬선 하나를 내보낸다. 이 값은 읽지 않는다. 정렬선이 하나도 없으면 감싼 레이아웃에 이전 점의 정렬선이 남기 때문이다(결정 기록 5).
+- 점은 `internal` 사용자 정의 `AlignmentLine` 하나를 내보낸다. 아래 `PushlogNotificationBadgeBox`가 숫자와 점을 가르는 데만 쓴다. 숫자 배지는 기준선 대신 다른 `internal` 정렬선 하나를 내보낸다. 이 값은 읽지 않는다. 정렬선이 하나도 없으면 감싼 레이아웃에 이전 점의 정렬선이 남기 때문이다(결정 기록 5). 점과 숫자가 겹치는 전환은 fade만 쓴 `AnimatedVisibility` 둘만 받친다.
 
 **`PushlogNotificationBadgeBox`**
 
@@ -485,11 +485,12 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 
 - 고른 안: A. 규칙을 한 곳에서 지키고 테스트한다. 잃는 것은 공개 이름 둘과 미리보기 한 쌍이다.
 - 숫자와 점은 parentData 대신 정렬선으로 가른다. parentData는 배지를 `AnimatedVisibility`로 감싸면 끊긴다(확인: ui 1.12.0 `NodeCoordinator.parentData`). 정렬선은 부모로 올라간다(확인: ui 1.12.0 `AlignmentLines.recalculate`).
-- 숫자 배지도 자기 정렬선을 내보낸다. Compose는 정렬선이 하나도 없는 배치로 바뀐 것을 조상에 알리지 않는다. 그래서 `Box`나 `AnimatedVisibility`로 감싼 배지가 점에서 숫자로 바뀌면 숫자가 점의 자리에 놓였다(확인: 구현 뒤 리뷰에서 찾아 테스트로 재현).
+- 숫자 배지도 자기 정렬선을 내보낸다. Compose는 정렬선이 없는 노드가 새로 생긴 것을 조상에 알리지 않는다. 그래서 `Box`나 `AnimatedVisibility`로 감싼 배지가 점에서 숫자로 바뀌면 숫자가 점의 자리에 놓였다(확인: 구현 뒤 리뷰에서 찾아 테스트로 재현).
+- 점과 숫자가 겹치는 전환의 한계를 받아들인다. `Crossfade`와 기본 효과의 `AnimatedVisibility` 둘은 자리가 어긋난 채 끝난다(확인: 임시 테스트). 정렬선을 읽는 방식 자체의 한계이고, 지금 이렇게 쓰는 곳이 없다.
 - 숫자를 `Text` 없이 그려 배지가 기준선을 내보내지 않는다. 앵커 기준선을 직접 넘기는 방식은 기준선이 없는 앵커에서 옆 글자의 기준선까지 망가뜨린다(확인: `Unspecified`는 `Int.MIN_VALUE`이고 `FirstBaseline`은 `min`으로 합친다).
 - 버린 안: B. 크기를 틀려도 드러나지 않고 기준선이 샌다. C. 쓰는 곳마다 배치 코드를 되풀이한다.
 - 결정: 팀 (2026-12-24)
-- 다시 볼 조건: 감싸는 구조로 붙일 수 없는 앵커가 생긴다. 또는 Compose가 정렬선을 부모로 올리는 방식을 바꿔 테스트가 깨진다.
+- 다시 볼 조건: 감싸는 구조로 붙일 수 없는 앵커가 생긴다. fade가 아닌 점·숫자 전환이 필요해진다. 또는 Compose가 정렬선을 부모로 올리는 방식을 바꿔 테스트가 깨진다.
 
 ##### 6-1. 온도 타입
 

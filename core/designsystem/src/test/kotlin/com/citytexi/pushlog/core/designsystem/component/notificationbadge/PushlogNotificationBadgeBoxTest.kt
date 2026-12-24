@@ -1,6 +1,8 @@
 package com.citytexi.pushlog.core.designsystem.component.notificationbadge
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -183,6 +185,28 @@ class PushlogNotificationBadgeBoxTest {
             listOf("box", "animated").forEach { id ->
                 if (it) assertBadgeAt(id, x = 16f, y = -4f) else assertBadgeAt(id, x = 17f, y = 1f)
             }
+        }
+    }
+
+    @Test
+    fun fadingBetweenKindsMovesBadge() {
+        var showCount by mutableStateOf(false)
+        setThemedContent {
+            PushlogNotificationBadgeBox(
+                badge = {
+                    AnimatedVisibility(visible = !showCount, enter = fadeIn(), exit = fadeOut()) {
+                        PushlogNotificationBadge(Modifier.record(badges, "dot"))
+                    }
+                    AnimatedVisibility(visible = showCount, enter = fadeIn(), exit = fadeOut()) {
+                        PushlogNotificationBadge(count = 3, Modifier.record(badges, "count"))
+                    }
+                },
+            ) { Box(Modifier.size(24.dp).record(anchors, "dot").record(anchors, "count")) }
+        }
+        listOf(false, true, false).forEach {
+            showCount = it
+            composeRule.waitForIdle()
+            if (it) assertBadgeAt("count", x = 16f, y = -4f) else assertBadgeAt("dot", x = 17f, y = 1f)
         }
     }
 

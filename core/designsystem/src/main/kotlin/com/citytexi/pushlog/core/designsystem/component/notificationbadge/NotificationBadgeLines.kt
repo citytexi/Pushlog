@@ -8,7 +8,7 @@ internal val NotificationBadgeDotLine = VerticalAlignmentLine(::minOf)
 /**
  * 숫자 배지가 내보내는 정렬선. 자리를 정할 때 읽지 않는다.
  *
- * 정렬선이 하나도 없으면 Compose가 바뀐 것을 조상에 알리지 않는다. 그러면 배지를 감싼 레이아웃에
+ * 새로 생긴 노드에 정렬선이 하나도 없으면 Compose가 조상에 알리지 않는다. 그러면 배지를 감싼 레이아웃에
  * 이전 점의 [NotificationBadgeDotLine]이 남아, 점에서 바뀐 숫자가 점의 자리에 놓인다.
  */
 internal val NotificationBadgeCountLine = VerticalAlignmentLine(::minOf)
