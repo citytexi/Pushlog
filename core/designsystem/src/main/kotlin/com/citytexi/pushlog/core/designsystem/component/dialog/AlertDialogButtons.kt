@@ -15,7 +15,7 @@ internal val AlertDialogButtonSize = PushlogActionButtonSize.MEDIUM
 
 /**
  * alert의 버튼 줄. 두 라벨이 모두 절반 칸에 한 줄로 들어가면 나란히, 아니면 주 버튼을 위로 해서 세로로 놓는다.
- * 받은 최대 너비를 모두 쓴다. [onPress]는 두 버튼의 탭을 받아 하나만 내보낸다.
+ * 받은 최대 너비를 모두 쓰고, 무한이면 모든 라벨이 한 줄로 들어가는 가장 좁은 너비를 쓴다. [onPress]는 두 버튼의 탭을 받아 하나만 내보낸다.
  */
 @Composable
 internal fun AlertDialogButtons(
@@ -49,11 +49,19 @@ internal fun AlertDialogButtons(
         },
         modifier = modifier,
     ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val half = (width - rowGap.roundToPx()) / 2
-        val fitsInRow = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
+        val gap = rowGap.roundToPx()
+        val widest = measurables.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val canSitInRow = measurables.size > 1 && !alwaysStacks
+        val width =
+            when {
+                constraints.hasBoundedWidth -> constraints.maxWidth
+                // 바깥에서 고유 너비를 물으면 무한으로 잰다. 무한은 버튼의 고정 너비로 줄 수 없다.
+                canSitInRow -> 2 * widest + gap
+                else -> widest
+            }
+        val half = (width - gap) / 2
         when {
-            measurables.size > 1 && !alwaysStacks && fitsInRow -> placeInRow(measurables, width, half)
+            canSitInRow && widest <= half -> placeInRow(measurables, width, half)
             else -> placeStacked(measurables, width, stackGap.roundToPx())
         }
     }

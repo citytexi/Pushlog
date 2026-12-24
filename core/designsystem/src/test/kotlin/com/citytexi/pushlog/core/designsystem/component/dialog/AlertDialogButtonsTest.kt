@@ -2,10 +2,12 @@ package com.citytexi.pushlog.core.designsystem.component.dialog
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
@@ -55,6 +57,9 @@ class AlertDialogButtonsTest {
     val composeRule = createComposeRule()
 
     private var fontScale by mutableStateOf(1f)
+
+    /** 버튼 줄이 받는 최대 너비. `null`이면 무한이다. */
+    private var rowWidth by mutableStateOf<Int?>(ROW_WIDTH)
     private var neutral = Color.Unspecified
     private var neutralMuted = Color.Unspecified
     private var inputModeManager: InputModeManager? = null
@@ -105,6 +110,26 @@ class AlertDialogButtonsTest {
         assertEquals("keeps the button height", 40.dp, bounds(CANCEL).height)
         assertNotEquals(neutral, neutralMuted)
         assertEquals(neutralMuted, labelLayout(CANCEL).layoutInput.style.color)
+    }
+
+    @Test
+    fun unboundedWidthFitsWiderButtonTwice() {
+        rowWidth = null
+        show()
+        val wide = bounds(DELETE).width
+        assertTrue("wider label decides", wide > 0.dp && bounds(CANCEL).width == wide)
+        assertEquals(DpRect(0.dp, 0.dp, wide, 40.dp), bounds(CANCEL))
+        assertEquals(DpRect(wide + 8.dp, 0.dp, wide * 2 + 8.dp, 40.dp), bounds(DELETE))
+        assertEquals("one line", 1, labelLayout(DELETE).lineCount)
+    }
+
+    @Test
+    fun unboundedWidthStacksGhostAtWiderButton() {
+        rowWidth = null
+        show(secondaryVariant = PushlogAlertDialogSecondaryVariant.GHOST)
+        val wide = bounds(DELETE).width
+        assertEquals("one line", 1, labelLayout(DELETE).lineCount)
+        assertEquals(DpRect(0.dp, 46.dp, wide, 86.dp), bounds(CANCEL))
     }
 
     @Test
@@ -207,7 +232,7 @@ class AlertDialogButtonsTest {
                 neutral = PushlogTheme.color.fg.neutral
                 neutralMuted = PushlogTheme.color.fg.neutralMuted
                 inputModeManager = LocalInputModeManager.current
-                Column(Modifier.width(ROW_WIDTH.dp)) {
+                Column(rowWidth?.let { Modifier.width(it.dp) } ?: Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) {
                     PushlogActionButton(BEFORE, {}, Modifier.width(ROW_WIDTH.dp))
                     AlertDialogButtons(
                         primary = PushlogAlertDialogPrimaryButton(primary, {}),

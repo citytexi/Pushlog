@@ -1,6 +1,8 @@
 package com.citytexi.pushlog.core.designsystem.component.dialog
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -145,6 +147,14 @@ class PushlogAlertDialogTest {
     }
 
     @Test
+    fun intrinsicWidthModifierKeepsWidth() {
+        show(modifier = Modifier.width(IntrinsicSize.Max))
+        assertEquals(272.dp, alert().width)
+        assertEquals("side by side", bounds(PRIMARY).top, bounds(SECONDARY).top)
+        assertEquals("half of the row", 112.dp, bounds(PRIMARY).width)
+    }
+
+    @Test
     fun ghostLeavesTenBelow() {
         show(secondaryVariant = PushlogAlertDialogSecondaryVariant.GHOST)
         assertEquals(6.dp, bounds(SECONDARY).top - bounds(PRIMARY).bottom)
@@ -281,6 +291,7 @@ class PushlogAlertDialogTest {
         title: String? = TITLE,
         description: String = DESCRIPTION,
         secondaryVariant: PushlogAlertDialogSecondaryVariant = PushlogAlertDialogSecondaryVariant.WEAK,
+        modifier: Modifier = Modifier,
     ) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
@@ -290,7 +301,7 @@ class PushlogAlertDialogTest {
                         onDismissRequest = { calls += it },
                         description = description,
                         primaryButton = PushlogAlertDialogPrimaryButton(PRIMARY, { calls += PRIMARY }),
-                        modifier = Modifier.testTag(ALERT),
+                        modifier = modifier.testTag(ALERT),
                         title = title,
                         secondaryButton = PushlogAlertDialogSecondaryButton(SECONDARY, { calls += SECONDARY }, secondaryVariant),
                     )
