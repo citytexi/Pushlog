@@ -5,7 +5,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.Dp
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressableGradient
+import com.citytexi.pushlog.core.designsystem.component.pressable.focusRingExtent
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.toBrush
 
@@ -108,4 +110,18 @@ enum class PushlogPageBannerVariant {
             NEUTRAL_SOLID, INFORMATIVE_SOLID, POSITIVE_SOLID, WARNING_SOLID, CRITICAL_SOLID -> contentColor()
             NEUTRAL_WEAK, INFORMATIVE_WEAK, POSITIVE_WEAK, WARNING_WEAK, CRITICAL_WEAK, MAGIC -> Color.Unspecified
         }
+
+    /**
+     * 배너 전체를 두르는 고리의 inset. 진한 배경에서는 고리가 글자색이라 화면 바탕과 같은 색일 수 있다.
+     * 가장자리에 붙이면 바탕과 이어져 보이지 않으므로 띄워서 양쪽에 배너 배경을 남긴다.
+     */
+    @Composable
+    internal fun rootFocusRingInset(): Dp {
+        val dimension = PushlogTheme.dimension
+        return when (this) {
+            NEUTRAL_SOLID, INFORMATIVE_SOLID, POSITIVE_SOLID, WARNING_SOLID, CRITICAL_SOLID ->
+                dimension.focusRingExtent + dimension.x0Half
+            NEUTRAL_WEAK, INFORMATIVE_WEAK, POSITIVE_WEAK, WARNING_WEAK, CRITICAL_WEAK, MAGIC -> dimension.focusRingExtent
+        }
+    }
 }

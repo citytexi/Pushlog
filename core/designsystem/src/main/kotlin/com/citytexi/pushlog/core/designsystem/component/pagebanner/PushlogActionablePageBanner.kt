@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import com.citytexi.pushlog.core.designsystem.component.icon.drawChevronRightLineIcon
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressScaleScope
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
-import com.citytexi.pushlog.core.designsystem.component.pressable.focusRingExtent
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
 /**
@@ -38,7 +37,6 @@ fun PushlogActionablePageBanner(
     contentWindowInsets: WindowInsets = WindowInsets(0),
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val dimension = PushlogTheme.dimension
     val contentColor = variant.contentColor()
     PushlogPressableSurface(
         color = variant.surfaceColor(),
@@ -48,13 +46,13 @@ fun PushlogActionablePageBanner(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         scaleScope = PressScaleScope.CONTENT,
-        focusRingInset = dimension.focusRingExtent,
+        focusRingInset = variant.rootFocusRingInset(),
         focusRingColor = variant.focusRingColor(),
         gradient = variant.gradient(),
         interactionSource = interactionSource,
     ) {
         PageBannerContent(description, title, prefixIcon, variant, contentWindowInsets) {
-            Canvas(Modifier.size(dimension.x4)) { drawChevronRightLineIcon(contentColor) }
+            Canvas(Modifier.size(PushlogTheme.dimension.x4)) { drawChevronRightLineIcon(contentColor) }
         }
     }
 }
