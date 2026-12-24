@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.R
+import com.citytexi.pushlog.core.designsystem.component.icon.drawXmarkLineIcon
 import com.citytexi.pushlog.core.designsystem.component.pressable.overhang
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogClickArea
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressIndication

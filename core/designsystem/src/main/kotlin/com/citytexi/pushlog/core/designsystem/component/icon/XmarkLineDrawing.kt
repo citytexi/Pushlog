@@ -1,4 +1,4 @@
-package com.citytexi.pushlog.core.designsystem.component.overlay
+package com.citytexi.pushlog.core.designsystem.component.icon
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
