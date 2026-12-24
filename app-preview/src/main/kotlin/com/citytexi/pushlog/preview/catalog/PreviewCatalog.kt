@@ -2,6 +2,7 @@ package com.citytexi.pushlog.preview.catalog
 
 import com.citytexi.pushlog.preview.component.LoadingContentPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogActionButtonPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogAlertDialogPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogBottomSheetPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogCardNumberInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogCheckboxGroupPreviewKey
@@ -75,5 +76,6 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogBottomSheet", PushlogBottomSheetPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogPopover", PushlogPopoverPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogDialog", PushlogDialogPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogAlertDialog", PushlogAlertDialogPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )

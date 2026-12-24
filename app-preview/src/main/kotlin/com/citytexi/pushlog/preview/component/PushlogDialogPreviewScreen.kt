@@ -47,7 +47,7 @@ fun PushlogDialogPreviewContent() {
 
 /** Saveable, so rotating the device shows a dialog that is open from the first frame. */
 @Composable
-private fun DialogDemo(
+internal fun DialogDemo(
     label: String,
     dialog: @Composable (visible: Boolean, close: () -> Unit) -> Unit,
 ) {
