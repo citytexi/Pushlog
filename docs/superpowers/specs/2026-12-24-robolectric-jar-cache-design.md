@@ -13,7 +13,7 @@ Robolectric은 테스트 실행 중에 `android-all-instrumented` jar를 Maven C
 - 캐시가 저장된 뒤 `unit-test`와 `render`가 이 jar를 Maven Central에서 받지 않는다.
 - `develop` push 런만 저장한다. PR 런은 읽기만 한다.
 - 필요한 jar가 모두 있고 SHA-512가 맞을 때만 저장한다.
-- 필요한 jar가 목록에서 빠지면 `unit-test`가 실패하고 고칠 내용을 알린다.
+- 테스트가 받은 jar가 목록에 없거나 SHA-512가 목록과 다르면 `unit-test`가 실패하고 고칠 내용을 알린다.
 - 받았는지를 런 로그로 확인할 수 있다.
 
 ## 비목표
@@ -87,7 +87,7 @@ python3 .github/scripts/robolectric_sdks/sdks.py <verify|fetch|report> --dir <�
 3. 요약을 출력하고 0으로 끝난다. jar가 없거나 지운 jar가 있어도 0이다.
 
 ```text
-::warning::SHA-512가 목록과 달라 지웠다: <버전>. 런마다 되풀이되면 Gradle cache purge로 캐시를 비운다
+::warning::SHA-512가 목록과 달라 지웠다: <버전>. 런마다 되풀이되면 gh cache list --key gradle-robolectric-sdks- 로 키를 찾아 gh cache delete <키> 로 이 캐시만 지운다
 robolectric sdks: verified=<맞는 수>/<목록 수> removed=<지운 수>
 ```
 
@@ -96,15 +96,15 @@ robolectric sdks: verified=<맞는 수>/<목록 수> removed=<지운 수>
 1. `verify`를 한다.
 2. 목록 순서대로 없는 jar를 받는다. 주소는 `https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/<버전>/android-all-instrumented-<버전>.jar`다.
 3. 최종 경로 옆의 `<jar 이름>.part`에 나눠 쓰면서 SHA-512를 계산한다. 맞으면 `os.replace`로 최종 경로에 옮기고 스냅샷을 다시 쓴다.
-4. 하나라도 실패하면 거기서 멈추고 1로 끝난다. 앞서 받은 jar는 남긴다. 예외로 끝나는 경로에서도 `.part`를 지운다.
+4. 하나라도 실패하면 거기서 멈추고 1로 끝난다. 재시도하지 않는 실패는 `::error`로, 재시도를 다 쓴 실패는 `::warning`으로 낸다. 앞서 받은 jar는 남긴다. 예외로 끝나는 경로에서도 `.part`를 지운다.
 5. 모두 갖추면 0으로 끝난다. 성공과 실패 모두 끝에 스냅샷과 요약을 쓴다.
 
 | 상황 | 처리 |
 |---|---|
 | HTTP 408, 429, 5xx | 재시도 |
 | 연결 오류, 시간 초과, `http.client.HTTPException`, 받은 크기가 `Content-Length`보다 작음 | 재시도 |
-| 다른 4xx | 바로 실패 |
-| 다 받았는데 SHA-512가 다름 | 바로 실패. 목록이나 원본이 틀린 것이다 |
+| 다른 4xx | 바로 실패. 목록의 버전이 틀린 것으로 본다 |
+| 다 받았는데 SHA-512가 다름 | 바로 실패. 목록의 SHA-512가 틀린 것으로 본다 |
 
 - jar마다 첫 시도를 포함해 최대 5번 시도한다.
 - 대기는 5, 10, 20, 40초다. `Retry-After`가 있으면 둘 중 긴 쪽을 쓰고 60초를 넘기지 않는다. `Retry-After`는 초와 HTTP 날짜를 모두 읽고, 읽지 못하면 무시한다.
@@ -112,7 +112,8 @@ robolectric sdks: verified=<맞는 수>/<목록 수> removed=<지운 수>
 
 ```text
 robolectric sdks: retry <버전> attempt=<다음 시도>/5 wait=<초>s reason=<HTTP 코드 또는 예외 이름>
-robolectric sdks: fetch failed <버전> reason=<HTTP 코드, 예외 이름 또는 sha512-mismatch>
+::warning::Robolectric SDK jar를 받지 못했다. 다음 develop 런이 다시 시도한다: <버전> reason=<HTTP 코드 또는 예외 이름>
+::error file=.github/scripts/robolectric_sdks/jars.txt::Robolectric SDK jar를 받을 수 없다. 목록의 이 줄을 고친다: <버전> reason=<HTTP 코드 또는 sha512-mismatch>
 robolectric sdks: fetched=<받은 수> present=<갖춘 수>/<목록 수>
 ```
 
@@ -120,15 +121,18 @@ robolectric sdks: fetched=<받은 수> present=<갖춘 수>/<목록 수>
 
 1. 지금 폴더에는 있고 스냅샷에는 없는 버전을 테스트 중에 받은 것으로 센다.
 2. 요약을 출력하고, 받은 jar마다 한 줄을 더 출력한다.
-3. 폴더에 목록에 없는 jar가 있으면 그 파일의 SHA-512를 계산해 jar마다 오류를 내고 1로 끝난다. 없으면 0이다.
+3. 폴더에 목록에 없는 jar가 있으면 그 파일의 SHA-512를 계산해 넣을 줄을 오류로 낸다.
+4. 테스트 중에 받은 jar가 목록에 있으면 SHA-512를 계산한다. 목록과 다르면 고칠 줄을 오류로 낸다.
+5. 오류는 해당하는 jar마다 모두 낸다. 하나라도 있으면 1로, 없으면 0으로 끝난다.
 
 ```text
 robolectric sdks: before=<스냅샷 수> downloaded=<받은 수>
 robolectric sdks: downloaded <버전>
 ::error file=.github/scripts/robolectric_sdks/jars.txt::목록에 없는 Robolectric SDK jar를 받았다. 이 줄을 더한다: <버전> <SHA-512>
+::error file=.github/scripts/robolectric_sdks/jars.txt::목록의 SHA-512가 받은 jar와 다르다. 이 줄로 고친다: <버전> <받은 jar의 SHA-512>
 ```
 
-목록에 있는 jar를 받은 것은 실패가 아니다. 캐시가 아직 없을 때의 정상 동작이다.
+목록에 있고 SHA-512가 맞는 jar를 받은 것은 실패가 아니다. 캐시가 아직 없을 때의 정상 동작이다. Robolectric은 받은 jar를 Maven Central의 `.sha512`로 검증하므로, 목록과 다르면 목록이 틀린 것으로 본다.
 
 ### `setup-android-build`
 
@@ -252,8 +256,8 @@ outputs:
 `build-and-release.md`의 `CI 캐시` 절에 아래를 적고 이 스펙을 링크한다.
 
 - 무엇을 저장하고, 누가 언제 저장하는가
-- 목록을 고치는 때와 방법: Robolectric 버전이나 테스트 SDK를 바꾸면 `unit-test` 오류가 알려 주는 줄을 더하고, 쓰지 않는 줄은 지운다.
-- 비우는 방법: `Gradle cache purge`와 이 캐시만 지우는 명령
+- 목록을 고치는 때와 방법: Robolectric 버전이나 테스트 SDK를 바꾸면 `unit-test` 오류가 알려 주는 대로 줄을 더하거나 고친다. 줄을 지울 때는 그 SDK를 쓰는 테스트가 없는지 먼저 확인한다. 목록만 바꾼 PR에서는 테스트가 FROM-CACHE여서 검사가 잡지 못할 수 있다.
+- 비우는 방법: 이 캐시만 지우는 명령을 먼저 적고, 모든 Gradle 캐시를 지우는 `Gradle cache purge`를 그다음에 적는다.
 - 로그를 읽는 방법: `downloaded=0`은 테스트가 실제로 실행됐을 때만 증거다.
 
 ## 경계 입력과 실패 동작
@@ -262,19 +266,22 @@ outputs:
 |---|---|
 | 캐시가 없거나 복원에 실패한 PR | Robolectric이 지금처럼 받는다. 저장하지 않는다 |
 | 복원한 jar가 깨짐 | `verify`가 지운다. PR에서는 Robolectric이, `develop`에서는 `fetch`가 다시 받는다. `cache-hit`이 `"true"`라 저장은 하지 않는다. 경고를 보고 캐시를 비워야 끝난다 |
-| `develop`에서 받기 실패나 시간 초과 | 저장하지 않고 테스트로 간다. 없는 jar는 Robolectric이 받는다. 다음 `develop` 런이 같은 키로 다시 시도한다 |
+| `develop`에서 받기가 일시적으로 실패(재시도를 다 씀, 단계 시간 초과) | 저장하지 않고 테스트로 간다. 없는 jar는 Robolectric이 받는다. 다음 `develop` 런이 같은 키로 다시 시도한다. 재시도를 다 쓰면 `::warning`이 남는다 |
+| `develop`에서 받기가 영구히 실패(408·429가 아닌 4xx, SHA-512 불일치) | 저장하지 않고 테스트로 간다. 다음 런도 똑같이 실패하므로 `::error`를 보고 목록을 고쳐야 한다. 받기 단계 자체는 잡을 실패시키지 않는다 |
 | 테스트가 모두 FROM-CACHE인 `develop` 런 | `fetch`가 테스트와 무관하게 받아 저장한다 |
 | 저장 실패 | 액션이 경고만 남긴다. 다음 `develop` 런이 다시 시도한다 |
 | 저장 뒤 테스트 실패나 취소 | 캐시는 남는다. 테스트 전에 검증한 jar만 들어 있어 안전하다 |
 | 목록을 바꾼 PR | 새 키가 없어 모든 jar를 Robolectric이 받는다. 머지 뒤 첫 `develop` 런이 새 키로 저장한다 |
 | 목록에 없는 SDK를 쓰는 PR | 그 테스트가 실행된 `unit-test`가 실패하고 넣을 줄을 알린다. 이 설계보다 먼저 만든 브랜치도 같다. 의도한 동작이다 |
+| 목록의 SHA-512가 틀린 PR | 테스트가 그 jar를 받으면 `unit-test`가 실패하고 고칠 줄을 알린다 |
+| 목록만 바꾼 PR | `jars.txt`는 Gradle 입력이 아니라서 테스트가 FROM-CACHE일 수 있다. 그러면 `report`가 볼 jar가 없다. 필요한 줄을 지우거나 SHA-512를 틀리게 적은 PR이 통과하고, 그 SDK를 쓰는 테스트가 실행되는 다음 PR이 실패할 수 있다. 오류가 알려 주는 대로 목록을 고친다 |
 | 목록 형식 오류 | PR의 스크립트 테스트가 먼저 실패한다. `render`에서는 `verify`가 2로 끝나 잡이 실패한다 |
 | 캐시가 만료되거나 비워짐 | 다음 `develop` push가 다시 채운다 |
 
 `render`의 확인은 알리기만 한다. 두 경우를 알고 읽어야 한다.
 
 - 목록에서 옛 줄을 지운 PR은 base 렌더가 옛 jar를 받아 오류 문구가 나올 수 있다. 이때는 줄을 더하지 않는다. 목록이 맞는지는 `unit-test`로 판단한다.
-- `targetSdk`만 올리면 새 SDK를 `render`의 프리뷰 캡처만 쓸 수 있다. `testStarter`는 프리뷰 캡처를 돌리지 않으므로 `unit-test`는 실패하지 않는다. `render`의 오류 문구를 보고 목록을 고친다.
+- 프리뷰 캡처만 쓰는 SDK가 생기면 `unit-test`는 그 누락을 잡지 못한다. `testStarter`가 프리뷰 캡처를 돌리지 않기 때문이다. `render`의 오류 문구를 보고 목록을 고친다. `targetSdk`만 올리는 변경은 여기에 들지 않는다. `core/designsystem`의 직접 쓴 테스트도 `testOptions.targetSdk`(`AndroidConfig.kt`)를 따라 새 SDK를 받는다.
 
 ## 테스트로 확인할 것
 
@@ -283,10 +290,10 @@ outputs:
 - 목록: 주석과 빈 줄을 무시한다. 위의 형식 오류마다 실패한다. 저장소의 `jars.txt`가 읽힌다.
 - `verify`: 맞는 jar는 남기고 틀린 jar만 지운다. 폴더가 없어도 0으로 끝나고 빈 스냅샷을 쓴다.
 - `fetch` 성공: 있는 jar는 받지 않는다. 받은 jar가 최종 경로에 있고 `.part`가 없으며 스냅샷에 들어간다.
-- `fetch` 재시도: 429 뒤 성공, 5xx 뒤 성공, 연결 오류 뒤 성공, 잘린 응답 뒤 성공. 5번 모두 실패하면 1로 끝난다.
+- `fetch` 재시도: 429 뒤 성공, 5xx 뒤 성공, 연결 오류 뒤 성공, 잘린 응답 뒤 성공. 5번 모두 실패하면 `::warning`을 내고 1로 끝난다. `::error`는 내지 않는다.
 - `fetch` 대기: 5, 10, 20, 40초 순서, `Retry-After`의 초와 날짜, 60초 상한, 읽지 못하는 값.
-- `fetch` 바로 실패: 404와 SHA-512 불일치는 한 번만 요청하고, 최종 경로에 파일을 남기지 않는다.
-- `report`: 받은 것이 없으면 `downloaded=0`과 0. 목록에 있는 jar를 받으면 이름을 출력하고 0. 목록에 없는 jar가 있으면 넣을 줄을 출력하고 1. 스냅샷이 없으면 2.
+- `fetch` 바로 실패: 404와 SHA-512 불일치는 한 번만 요청하고, 목록을 고치라는 `::error`를 내고 1로 끝난다. 최종 경로에 파일을 남기지 않는다.
+- `report`: 받은 것이 없으면 `downloaded=0`과 0. 목록에 있고 SHA-512가 맞는 jar를 받으면 이름을 출력하고 0. 목록에 있지만 SHA-512가 다른 jar를 받으면 고칠 줄을 출력하고 1. 목록에 없는 jar가 있으면 넣을 줄을 출력하고 1. 스냅샷이 없으면 2.
 
 `test_prune.py`에는 `gradle-robolectric-sdks-v1-<64자리>` 키로 아래를 더한다.
 
@@ -319,7 +326,7 @@ python3 -m unittest discover -s .github/scripts/gradle_cache -p 'test_*.py'
    - `Task :core:designsystem:testDebugUnitTest` 줄에 `FROM-CACHE`가 없다. `render`는 `Render base`와 `Render head`에서 본다. 렌더 실패가 잡을 실패시키지 않으므로 `Failed to fetch maven artifact`가 없는 것도 본다.
    - `robolectric sdks: before=2 downloaded=0`
 
-확인한 런 번호는 이슈에 남긴다.
+머지 뒤에만 확인되는 조건이 있으므로 PR은 이슈를 `Refs #104`로 연결한다. `Closes`처럼 머지로 이슈를 닫는 말은 쓰지 않는다. 머지한 뒤 확인한 런 번호를 이슈에 남긴다. 이슈를 닫는 것은 사용자가 정한다.
 
 ## 결정 기록
 
@@ -348,11 +355,11 @@ python3 -m unittest discover -s .github/scripts/gradle_cache -p 'test_*.py'
 | 확장성 | SDK나 버전이 바뀌면 사람이 고친다. 누락을 검사로 드러낼 수 있다 | 지금 표기에서는 자동이다. 표기가 늘면 파서를 고친다 | 고칠 것이 없다 |
 | 성능 | 차이가 작다. 누락하면 그 jar를 매번 받는다 | 차이가 작다. 놓친 SDK를 매번 받는다 | 뺀 SDK의 jar가 남아 복원이 150~213MB 늘 수 있다 |
 
-- 고른 안: A와 누락 검사. 완전함을 이름과 해시로 판정하는 유일한 안이다. 잃는 것은 자동 추종이다. 목록에 없는 jar가 테스트 뒤에 있으면 `unit-test`를 실패시켜 막는다.
+- 고른 안: A와 누락 검사. 완전함을 이름과 해시로 판정하는 유일한 안이다. 잃는 것은 자동 추종이다. 목록에 없거나 SHA-512가 목록과 다른 jar를 테스트가 받으면 `unit-test`를 실패시켜 막는다.
 - 버린 안: B. jar 이름을 몰라 틀린 jar를 가려내지 못하고 결정 3의 미리 받기에 쓸 수 없다. C. 완전함을 보장하지 못한다.
 - `restore-keys`는 쓰지 않는다. 옛 묶음의 jar가 섞이면 누락 검사가 틀리고, 저장 전에 옛 jar를 골라내야 한다. 잃는 것은 목록을 바꾼 PR이 바뀌지 않은 jar까지 다시 받는 것이고, 드물다.
 - 결정: 팀 (2026-12-24)
-- 다시 볼 조건: 목록을 고치는 일이 잦아진다. `render`에서만 쓰는 SDK의 누락이 실제로 지나간다.
+- 다시 볼 조건: 목록을 고치는 일이 잦아진다. 프리뷰 캡처만 쓰는 SDK가 생긴다.
 
 ### 3. 완전한 캐시만 저장하는 방법
 
@@ -375,7 +382,7 @@ python3 -m unittest discover -s .github/scripts/gradle_cache -p 'test_*.py'
 | 정확성 | `--all`이 지운다. 64자리 해시라 옛 캐시 정리에 걸리지 않는다(`SHA_SUFFIX_RE`) | 옛 항목도 지운다. 목록을 되돌리면 쓰는 항목을 지울 수 있다 | `Gradle cache purge`로 지워지지 않는다 |
 | 안정성 | 깨진 항목을 기존 비우기 한 번으로 지운다 | 비우기는 A와 같다. 쓰는 항목을 지우는 경로가 생긴다 | PR이 계속 읽어 깨진 항목이 만료되지 않는다 |
 | 확장성 | 코드가 늘지 않는다. `gradle-`가 `setup-gradle`만 뜻하지 않게 된다 | 다음 캐시를 더하기 쉽다. 스크립트와 테스트를 고친다 | 캐시마다 손으로 비우는 절차가 는다 |
-| 성능 | 옛 항목 약 365MB가 만료까지 남는다 | 용량이 가장 작다 | A와 같다 |
+| 성능 | 옛 항목 약 365MB가 만료되거나 밀려날 때까지 남는다. 저장소 캐시는 152개, 10,601,267,286바이트로 한도 10GB에 닿아 있다(2026-12-24). 새 항목만큼 오래 쓰이지 않은 항목부터 밀려난다 | 옛 항목을 바로 지워 용량이 가장 작다. 한도와 밀려나는 순서는 A와 같다 | A와 같다 |
 
 - 고른 안: A. 깨진 항목을 기존 비우기로 지우고 코드가 늘지 않는다. 잃는 것은 접두사의 뜻이 넓어지는 것이고 설명을 고쳐 맞춘다.
 - 버린 안: B. 쓰는 항목을 지우는 경로가 생긴다. C. 깨진 항목이 비우기 뒤에도 남는다.
