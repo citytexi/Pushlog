@@ -9,6 +9,7 @@ data class PushlogColors(
     val bg: PushlogBgColors,
     val fg: PushlogFgColors,
     val stroke: PushlogStrokeColors,
+    val gradient: PushlogGradientColors,
 )
 
 /** SEED `daangn/seed-design@5f25880e` 연결 그대로, carrot은 forest로 바꿨다. */
@@ -106,6 +107,7 @@ internal val LightPushlogColors =
                 warningSolid = LightPalette.yellow700,
                 warningWeak = LightPalette.yellow300,
             ),
+        gradient = LightPushlogGradientColors,
     )
 
 /** 라이트와 같은 연결이되 `bg.brandSolid`·`brandSolidPressed`만 다크 예외다(`docs/architecture/design-system/foundation.md`). */
@@ -203,4 +205,5 @@ internal val DarkPushlogColors =
                 warningSolid = DarkPalette.yellow700,
                 warningWeak = DarkPalette.yellow300,
             ),
+        gradient = DarkPushlogGradientColors,
     )
