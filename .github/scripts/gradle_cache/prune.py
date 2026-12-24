@@ -5,7 +5,7 @@
 - `--ref --discard-sha <SHA> --job <잡 id>`: 그 잡이 그 커밋에서 저장한 Gradle User Home 캐시를 지운다.
   `setup-gradle` 은 잡이 실패해도 캐시를 저장하므로, 실패한 런의 거의 빈 캐시가 묶음의 최신이 되어 PR 런이 그것을 복원한다.
   이 항목을 지우면 직전 정상 캐시가 다시 최신이 되고, 같은 SHA 로 다시 돌린 런이 캐시를 새로 저장할 수 있다.
-- `--all`: 저장소의 Gradle 캐시(`gradle-` 로 시작하는 키)를 모두 지운다. 캐시가 깨졌다고 의심될 때 쓴다.
+- `--all`: `gradle-` 로 시작하는 키를 모두 지운다. `setup-gradle` 이 저장한 캐시와 Robolectric SDK jar 캐시다. 캐시가 깨졌다고 의심될 때 쓴다.
 """
 
 import argparse
@@ -43,7 +43,10 @@ def select_superseded(caches: list[dict], ref: str) -> list[dict]:
 
 
 def select_gradle(caches: list[dict]) -> list[dict]:
-    """`setup-gradle` 이 저장한 캐시(`gradle-` 로 시작하는 키)만 돌려준다. 다른 Actions 캐시는 건드리지 않는다."""
+    """`gradle-` 로 시작하는 키만 돌려준다. `setup-gradle` 이 저장한 캐시와 Robolectric SDK jar 캐시다.
+
+    다른 Actions 캐시는 건드리지 않는다.
+    """
     return [c for c in caches if c.get("key", "").startswith(GRADLE_KEY_PREFIX)]
 
 

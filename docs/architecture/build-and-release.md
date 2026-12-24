@@ -60,7 +60,14 @@ CI는 `gradle/actions/setup-gradle`로 Gradle User Home(의존성, 로컬 build 
 - **옛 캐시는 `develop` 런 끝의 `prune-cache` 잡이 지운다.** 키 끝 커밋 SHA만 다른 캐시 중 최신 하나만 남긴다(`.github/scripts/gradle_cache/prune.py`).
 - **빌드 잡이 실패하거나 취소된 `develop` 런은 옛 캐시를 지우지 않고, 그 런이 저장한 Gradle User Home 캐시를 지운다.** `setup-gradle`은 잡이 실패해도 캐시를 저장한다. 외부 오류(예: Maven Central `429`)로 초반에 실패한 런은 거의 빈 캐시를 남기고, 그것이 최신이 되면 PR 런이 빈 캐시를 복원한다. 같은 SHA 키가 있으면 `setup-gradle`이 덮어쓰지 않아 재실행만으로는 고쳐지지 않는다. 지우고 나면 직전 정상 캐시가 다시 쓰인다.
 - **만료는 GitHub 기본(7일 미사용 삭제, 10GB 초과 시 오래된 것부터)을 쓴다.** 더 줄이지 않는다. 머지가 며칠 없으면 마지막 캐시까지 사라져 다음 PR이 빈 상태에서 시작하기 때문이다.
-- **캐시가 깨졌다고 의심되면** Actions에서 `Gradle cache purge`를 돌린다(`dry_run`으로 대상만 볼 수 있다). `gradle-`로 시작하는 캐시만 지운다. 다음 `develop` push가 다시 채운다.
+- **캐시가 깨졌다고 의심되면** Actions에서 `Gradle cache purge`를 돌린다(`dry_run`으로 대상만 볼 수 있다). `gradle-`로 시작하는 캐시만 지운다. Robolectric jar 캐시도 여기에 든다. 다음 `develop` push가 다시 채운다.
+
+테스트가 쓰는 Robolectric `android-all-instrumented` jar는 따로 캐시한다. Robolectric이 Maven Central에서 재시도 없이 받아 `429` 한 번에 테스트가 실패하기 때문이다. 설계는 [CI Robolectric jar 캐시 설계](../superpowers/specs/2026-12-24-robolectric-jar-cache-design.md)에 있다.
+
+- **저장은 `develop` push의 `unit-test`만 한다.** 테스트 전에 `.github/scripts/robolectric_sdks/jars.txt`에 적힌 jar를 모두 받아 SHA-512가 맞을 때만 저장한다. 키는 이 목록 파일의 해시다. PR의 `unit-test`와 `render`는 읽기만 하고, 캐시가 없으면 Robolectric이 테스트 중에 받는다.
+- **Robolectric 버전이나 테스트 SDK를 바꾸면 `jars.txt`를 고친다.** `unit-test` 오류가 알려 주는 대로 줄을 더하거나 고친다. 줄을 지울 때는 그 SDK를 쓰는 테스트가 없는지 먼저 확인한다. 목록만 바꾼 PR에서는 테스트가 `FROM-CACHE`여서 검사가 틀린 목록을 잡지 못할 수 있다.
+- **jar 캐시가 깨졌다고 의심되면** 이 캐시만 지운다. `gh cache list --key gradle-robolectric-sdks-`로 키를 찾아 `gh cache delete <키>`로 지운다. 모든 Gradle 캐시를 함께 비우려면 `Gradle cache purge`를 돌린다.
+- **받았는지는 `Report Robolectric SDK downloads` 단계의 로그로 본다.** `robolectric sdks: before=2 downloaded=0`은 있던 jar가 2개이고 테스트 중에 받은 것이 없다는 뜻이다. `downloaded=0`은 테스트가 실제로 실행됐을 때만 증거다. 테스트 태스크가 `FROM-CACHE`면 jar를 쓰지 않아 늘 0이다.
 
 ## 앱 버전
 
