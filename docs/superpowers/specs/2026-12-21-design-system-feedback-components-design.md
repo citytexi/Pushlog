@@ -455,13 +455,303 @@ KDoc에 꼭 적을 계약
 - **버튼 색을 SEED와 다르게 한다.** 정의는 `fg.brand`지만 forest는 `bg.neutralSolid` 위에서 4.5:1이 안 된다. M3 `inversePrimary`와 같은 팔레트 단계(라이트 `forest500`, 다크 `forest400`)를 쓴다. `BrandContrastTest`가 이미 같은 조합을 확인한다.
 - 플로팅 버튼 위로 피하는 계산(`AvoidOverlap`)은 만들지 않는다. `Scaffold`가 배치를 맡는다.
 
-### 7.7 PR7 `PushlogBadge`, `PushlogNotificationBadge`, `PushlogMannerTemp`, `PushlogMannerTempBadge`
+### 7.7 PR7 `PushlogBadge`, `PushlogNotificationBadge`, `PushlogNotificationBadgeBox`, `PushlogMannerTemp`, `PushlogMannerTempBadge`
 
-- `badge`: 크기 2 × variant 3 × tone. `magic`은 `weak`만 있다. 없는 조합은 컴파일할 수 없게 하거나 `require`로 막는다. 계획에서 정한다.
-- `notification-badge`: 큰 것(숫자)과 작은 것(점). 아이콘이나 글자에 붙는 위치는 정의 값. 큰 것의 글자는 `t1-static`이라 `fontScale = 1f`로 그린다(휠과 같은 방식). 배지 자체는 접근성 트리에서 숨기고, 붙은 요소의 이름에 "새 알림 3개"처럼 넣는 것은 호출하는 쪽이 한다. KDoc에 적는다.
-- `manner-temp`: 온도를 받아 10단계로 바꾼다. 경계는 30, 36, 36.5, 37, 40, 45, 55, 65, 80이고 아래 경계를 포함한다. `NaN`은 `require`로 막는다.
-- 단계 색 `manner-temp.l1~l10`(글자·배경)은 foundation 스펙이 당근 전용이라 뺐다. 공개 토큰에 넣지 않고 컴포넌트 패키지의 `internal` 값으로 둔다. 다른 화면이 쓸 색이 아니다.
-- 얼굴 그림은 넣지 않는다. SEED 저장소에도 파일이 없고 당근 CDN 주소만 있어 라이선스를 확인할 수 없다. `emote` 슬롯(단계를 받는 `@Composable`)으로 열고, 비우면 글자만 보인다. 미리보기는 자체로 그린 단순 도형을 넣는다.
+이슈: #82. 공개 API와 붙이는 방식은 아래 `결정 기록 (#82)`에서 정했다.
+
+SEED 컴포넌트 넷을 공개 `@Composable` 다섯으로 만든다. `PushlogNotificationBadgeBox`는 배지를 앵커에 붙인다. 모두 읽기 전용 표시다. 패키지는 `component.badge`, `component.notificationbadge`, `component.mannertemp` 셋이다. `manner-temp` 둘은 단계와 단계 색을 함께 써서 한 패키지에 둔다.
+
+**`PushlogBadge`**
+
+```kotlin
+enum class PushlogBadgeSize { LARGE, MEDIUM }
+enum class PushlogBadgeVariant { SOLID, OUTLINE, WEAK }
+enum class PushlogBadgeTone { NEUTRAL, BRAND, INFORMATIVE, POSITIVE, WARNING, CRITICAL }
+
+@Composable
+fun PushlogBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    size: PushlogBadgeSize = PushlogBadgeSize.MEDIUM,
+    variant: PushlogBadgeVariant = PushlogBadgeVariant.SOLID,
+    tone: PushlogBadgeTone = PushlogBadgeTone.NEUTRAL,
+    prefixIcon: Painter? = null,
+)
+```
+
+- 크기 2 × variant 3 × tone 6이고 모든 조합이 유효하다. SEED 배지에는 `magic` 톤이 없다.
+- 구조는 `PushlogChip`처럼 `Row`에 아이콘과 라벨을 둔다. 라벨은 `weight(1f, fill = false)`에 한 줄 말줄임이고, 아이콘은 줄지 않는다. 아이콘은 글자색을 따른다.
+- `OUTLINE` 테두리는 안쪽에 그려 크기가 변하지 않는다. 1dp는 토큰이 없어 `private` 상수로 둔다.
+- `NEUTRAL` × `SOLID` 배경은 `pushlogThemedColor(LightPalette.gray800, DarkPalette.gray800)`이다. `bg.neutralSolidMuted`는 다크가 `gray400`이라 쓰지 않는다.
+- 최대 너비를 두지 않는다. SEED 디자인 문서는 10글자 이상이면 말줄임된다고 적었지만 정의와 recipe에 값이 없다. 너비는 호출하는 쪽이 `modifier`로 정한다.
+- 경계: 빈 문자열은 여백만 있는 배지다. 폭이 아주 좁으면 아이콘만 남는다. 글자 200%에서는 글자를 따라 커지고 아이콘 크기는 그대로다.
+- 접근성: 라벨은 일반 글자로 읽힌다. 아이콘은 장식이라 `contentDescription = null`이다.
+
+**`PushlogNotificationBadge`**
+
+```kotlin
+/** 점 */
+@Composable
+fun PushlogNotificationBadge(modifier: Modifier = Modifier)
+
+/** 숫자 */
+@Composable
+fun PushlogNotificationBadge(count: Int, modifier: Modifier = Modifier)
+```
+
+- `count`가 1~99면 그 수, 100 이상이면 `99+`다. 글자는 `internal` 순수 함수가 `toString()`으로 만들어 로캘과 관계없이 0~9로 나온다.
+- `count`가 0 이하면 아무 노드도 만들지 않는다. `modifier`도 적용되지 않는다. 음수를 넘긴 실수가 드러나지 않는다는 점을 KDoc에 적는다.
+- 숫자는 `Text` 노드 없이 그린다. `rememberTextMeasurer`로 재고 `drawText`로 가운데에 그린다. `Text`를 쓰면 글자의 `FirstBaseline`이 앵커 쪽으로 올라가 줄 맞춤을 바꾼다. 측정과 그리기에 쓰는 글자 스타일은 `t1Bold`에 `TextDirection.Ltr`을 더한 것이다. 방향을 고정하지 않으면 RTL에서 `+99`로 보일 수 있다.
+- 글자는 `t1-static`이라 `fontScale = 1f`인 `Density`로 잰다. 글자 200%에서도 배지 크기가 같다.
+- 배지는 `clearAndSetSemantics {}`로 접근성 트리에서 숨긴다. 붙은 요소의 이름에 "새 알림 3개"처럼 넣는 것은 호출하는 쪽이 한다. KDoc에 적는다.
+- 점은 `internal` 사용자 정의 `AlignmentLine` 하나를 내보낸다. 아래 `PushlogNotificationBadgeBox`가 숫자와 점을 가르는 데만 쓴다. 숫자 배지는 기준선 대신 다른 `internal` 정렬선 하나를 내보낸다. 이 값은 읽지 않는다. 정렬선이 하나도 없으면 감싼 레이아웃에 이전 점의 정렬선이 남기 때문이다(결정 기록 5). 점과 숫자가 겹치는 전환은 fade만 쓴 `AnimatedVisibility` 둘을 `badge` 슬롯에 바로 나란히 둘 때만 받친다.
+
+**`PushlogNotificationBadgeBox`**
+
+```kotlin
+enum class PushlogNotificationBadgeAttach { ICON, TEXT }
+
+@Composable
+fun PushlogNotificationBadgeBox(
+    badge: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    attach: PushlogNotificationBadgeAttach = PushlogNotificationBadgeAttach.ICON,
+    content: @Composable () -> Unit,
+)
+```
+
+- `Layout` 하나가 두 슬롯을 잰다. 슬롯마다 `Box`를 덧대지 않는다. 앵커(`content`)는 받은 제약 그대로, 배지는 제약 없이(`Constraints()`) 잰다. 앵커 폭으로 제한하면 `99+`가 잘린다.
+- 부모에는 앵커 크기만 알린다. 배지는 앵커 위에 그리고 `placeRelative`로 놓는다. 앵커의 기준선은 그대로 올라가므로 정렬선을 따로 넘기지 않는다. 아이콘처럼 기준선이 없는 앵커에서 `Unspecified`를 넘기면 바깥에서 합칠 때 옆 글자의 기준선까지 망가질 수 있다.
+- 위치는 배지의 시작 쪽 위 모서리 기준이다. `W`는 앵커 폭, `h`는 배지 높이다.
+
+| `attach` | 숫자 | 점 |
+|---|---|---|
+| `ICON` | x = `W` − 8dp, y = 14dp − `h` | x = `W` − 7dp, y = 7dp − `h` |
+| `TEXT` | x = `W` + 2dp, y = 0 | x = `W` + 2dp, y = 0 |
+
+- 배지 placeable에 점의 정렬선이 있으면 점 위치, 없으면 숫자 위치를 쓴다. 정렬선은 `AnimatedVisibility`나 `Box`로 감싸도 부모로 올라간다. 예외를 던지지 않으므로 슬롯에 다른 컴포저블을 넣으면 숫자 위치에 놓인다. 슬롯에는 `PushlogNotificationBadge`만 넣는다고 KDoc에 적는다.
+- 배지 슬롯이 비면(`count`가 0 이하인 경우 포함) 앵커만 놓는다.
+- 한 슬롯이 레이아웃을 여럿 내면 앵커는 시작 쪽 위에 겹쳐 놓고 가장 큰 크기를 알리며, 배지는 저마다 위 규칙으로 놓는다. `content`가 비면 최소 제약 크기다.
+- 배지는 앵커 밖으로 나간다. 조상 가운데 자기 경계로 자르는 것(`clip`, 스크롤 컨테이너)이 있으면 그 밖이 잘린다. 끝 쪽 자리는 부모에 알리지 않으므로 옆 형제와 겹치지 않게 호출하는 쪽이 비운다. 둘 다 KDoc에 적는다.
+- 접근성: 앵커의 의미 정보를 바꾸지 않는다.
+
+**`PushlogMannerTemp`, `PushlogMannerTempBadge`**
+
+```kotlin
+enum class PushlogMannerTempLevel { L1, L2, L3, L4, L5, L6, L7, L8, L9, L10 }
+
+@Composable
+fun PushlogMannerTemp(
+    temperature: Double,
+    modifier: Modifier = Modifier,
+    emote: (@Composable (PushlogMannerTempLevel) -> Unit)? = null,
+)
+
+@Composable
+fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
+```
+
+- 온도를 10단계로 바꾼다. 경계는 30, 36, 36.5, 37, 40, 45, 55, 65, 80이고 아래 경계를 포함한다. 변환 함수는 `internal`이고 두 컴포넌트가 함께 쓴다.
+- `NaN`과 무한대는 변환 함수의 `require(temperature.isFinite())`로 막는다. 조합 중 예외라 앱이 멈춘다. KDoc에 유한한 값만 받는다고 적는다. 유한한 값은 아무리 크거나 작아도 L1이나 L10이다.
+- 글자는 `BigDecimal(temperature.toString()).stripTrailingZeros().toPlainString()` 뒤에 `°C`를 붙인다. 36.0은 `36°C`, 36.46은 `36.46°C`다. 0과 -0.0은 변환하지 않고 `0`으로 쓴다. API 26의 `stripTrailingZeros()`가 0을 `0.0`으로 남길 수 있어서다(추정). 소수점은 로캘과 관계없이 `.`이다. 글자 방향은 `TextDirection.Ltr`로 고정한다. 고정하지 않으면 RTL에서 음수 부호의 자리가 바뀔 수 있다(추정).
+- 반올림하지 않는다. `36.6f.toDouble()`이나 계산 오차가 있는 값은 긴 소수로 보인다. 호출하는 쪽이 넘기기 전에 반올림하면 글자와 단계가 함께 맞는다. KDoc에 적는다.
+- 글자는 한 줄 말줄임이다. 1e300은 301자리라 제한이 없으면 레이아웃이 깨질 수 있다.
+- 단계 색 `manner-temp.l1~l10`(글자·배경)은 foundation 스펙이 당근 전용이라 뺐다. 공개 토큰에 넣지 않고 컴포넌트 패키지의 `internal` 값으로 둔다. 다른 화면이 쓸 색이 아니다. 값은 기준 커밋의 `packages/rootage/color.yaml`에 있다.
+- 얼굴 그림은 넣지 않는다. SEED 저장소에도 파일이 없고 당근 CDN 주소만 있어 라이선스를 확인할 수 없다. `emote` 슬롯(단계를 받는 `@Composable`)으로 열고, 비우면 글자만 보이고 간격도 없다. 미리보기는 자체로 그린 단순 도형을 넣는다.
+- `emote`는 글자 뒤에 4dp 띄워 둔다. 32dp로 그리되 사방 4dp씩 겹쳐 자리는 24dp만 차지한다(`overhang`). 세로는 글자와 가운데를 맞춘다. 글자가 줄어도 `emote`는 줄지 않는다.
+- 접근성: 온도 글자는 일반 글자로 읽힌다. `emote` 슬롯은 접근성 트리에서 숨긴다.
+- `emote`는 항상 마지막 인자다. 새 인자는 그 앞에 넣는다. 뒤에 더하면 `PushlogMannerTemp(36.5) { … }`로 쓴 호출이 깨진다.
+
+**SEED와 다르게 하는 것**
+
+| 컴포넌트 | SEED | Pushlog |
+|---|---|---|
+| badge | 라벨 뒤 (i) 버튼 `action` | 만들지 않는다. 모양은 #80이 앵커 API를 정한 뒤 정한다 |
+| badge, notification-badge | brand 색이 carrot | forest([foundation 스펙](2026-11-13-design-system-foundation-design.md)) |
+| notification-badge | `size`와 문자열 라벨. 줄이거나 검사하지 않는다 | 오버로드 둘과 `Int`. 상한 `99+`와 0 숨김을 컴포넌트가 지킨다 |
+| notification-badge 위치 | recipe가 `right`(물리 방향)를 쓴다 | 정의 이름 `InsetEnd`대로 끝 기준이다. RTL에서 뒤집힌다 |
+| notification-badge 글자 옆 위치 | recipe에 `top` 값이 없다 | 배지의 위를 앵커의 위에 맞춘다. SEED도 CSS 규칙으로는 같은 자리다(추정) |
+| manner-temp, manner-temp-badge | `level`로 단계를 직접 줄 수 있다 | 온도에서만 계산한다 |
+| manner-temp, manner-temp-badge | `-Infinity`는 l1, `+Infinity`는 오류 | 둘 다 막는다 |
+| manner-temp, manner-temp-badge | 아주 크거나 작은 수는 지수로 나온다. 말줄임이 없다 | 지수를 쓰지 않고 한 줄 말줄임이다 |
+| manner-temp | 얼굴 그림을 항상 그린다 | `emote` 슬롯. 기본은 비어 있다 |
+
+색 대비가 낮은 조합은 SEED 값을 그대로 옮긴 결과다. 라이트의 `manner-temp` 글자색은 자기 배경 위에서 L10(5.15:1)만 4.5:1을 넘고 L4는 2.44:1이다. 다크는 L1~L10이 모두 4.5:1을 넘고 최저는 L8의 5.92:1이다. 고치지 않고 `components/feedback.md`에 적는다. `action`을 뺀 이유도 같은 문서에 적는다.
+
+**테스트로 확인할 것**
+
+- badge: 18개 조합의 색, 아이콘이 있을 때의 긴 라벨 말줄임, `OUTLINE`과 `SOLID`의 크기가 같음.
+- 숫자 글자: 1, 99, 100, `Int.MAX_VALUE`. 0과 음수는 노드가 없음.
+- 숫자 배지: `fontScale` 1과 2에서 크기가 같음(글자 200% 스크린샷은 `@PushlogPreview`의 `Light font 2x`가 찍는다), 접근성 트리에 없음(점도 같다). RTL의 `99+` 순서는 의미 트리로 볼 수 없으므로 측정 함수를 `internal`로 두고 `TextLayoutResult`의 글자 위치로 확인한다.
+- 붙이기: `attach` 둘 × 숫자·점의 위치, RTL 위치, `AnimatedVisibility`로 감싼 점의 위치, 배지가 있어도 앵커 크기가 그대로, 좁은 앵커에서 `99+`가 잘리지 않음, 배지 슬롯이 빈 경우(자식 0개).
+- 기준선: 기준선이 있는 앵커와 없는 앵커 각각에서, 배지가 있을 때와 없을 때 바깥의 기준선이 같음.
+- 온도 단계: 경계 9개의 양쪽 값, `NaN`과 두 무한대의 예외.
+- 단계 색: L1~L10의 글자·배경을 라이트·다크 모두 SEED 값과 대조한다.
+- 온도 글자: 36.0, 36.5, 36.46, 0.0, -0.0, 음수, 1e300. RTL에서도 글자 방향이 LTR.
+- `emote`: 받은 단계가 온도와 맞음, 차지하는 자리 24dp, 접근성 트리에 없음, 비우면 글자만 있음.
+- 미리보기 화면과 키는 다섯 쌍이다: `PushlogBadge`, `PushlogNotificationBadge`, `PushlogNotificationBadgeBox`, `PushlogMannerTemp`, `PushlogMannerTempBadge`.
+
+#### 결정 기록 (#82)
+
+"확인"은 비교 리뷰나 팀장이 코드, SEED 자료, 실행으로 본 것이고 "추정"은 확인하지 못한 것이다.
+
+##### 1. badge의 `magic` 톤
+
+| | A 뺀다 | B 타입으로 `weak` 전용 | C `require`로 `weak` 전용 |
+|---|---|---|---|
+| 정확성 | SEED와 같다. `badge.yaml`, `badge.ts`, `badge.mdx`에 `magic`이 없다(확인) | 글자색을 대조할 SEED 값이 없다(확인) | B와 같다(확인) |
+| 안정성 | 18개 조합이 모두 유효해 실패 경로가 없다(확인) | 잘못된 조합이 컴파일되지 않는다(확인) | 기본이 `SOLID`라 `tone = MAGIC`만 주면 멈춘다(확인) |
+| 확장성 | 값을 하나씩 더한다. C로 옮겨도 시그니처가 같다(확인) | `entries`가 없고 저장소의 다른 variant와 모양이 다르다(확인) | 전용 톤마다 `require`와 도달하지 않는 갈래가 는다(확인) |
+| 성능 | enum 비교뿐이다(확인) | 작은 객체가 생긴다. skip은 유지된다(추정) | 분기 하나가 더해진다(확인) |
+
+- 고른 안: A. 네 지표에서 같거나 낫다. 이 스펙의 이전 문장("`magic`은 `weak`만 있다")은 사실과 달라 고쳤다.
+- 버린 안: B, C. SEED에 없는 글자색을 공개 동작으로 떠안는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 기준 커밋을 올렸을 때 SEED 배지에 `magic`이 생긴다.
+
+##### 2. badge의 `prefix`와 `action`
+
+| | A 둘 다 없음 | B `prefix`만 | C 둘 다 |
+|---|---|---|---|
+| 정확성 | SEED 정의의 두 슬롯이 빠진다(확인) | `prefix` 정의를 만족하고 `action`이 빠진다(확인) | 다 담는다. 동시 사용은 `badge.mdx`(금지)와 `badge.tsx`(허용)가 다르다(확인) |
+| 안정성 | 실패할 곳이 가장 적다 | `PushlogChip`과 같은 구조다(확인). 아주 좁으면 라벨이 사라진다(추정) | 배지가 `clip`을 쓰면 버튼의 넓힌 판정 영역이 잘린다(확인) |
+| 확장성 | 인자를 뒤에 더할 수 있다(확인) | `PushlogChip`, `PushlogActionButton`과 이름·타입이 같다(확인) | #80과 연결할 때 공개 모양이 바뀔 수 있다(추정) |
+| 성능 | 노드가 가장 적다(추정) | `Row`와 아이콘 노드가 는다(확인) | `action`을 준 배지마다 누르는 표면이 더해진다(확인) |
+
+- 고른 안: B. SEED 정의의 `prefix`를 선례 있는 구조로 담는다. 얻는 정의 충족이 `Row` 하나의 비용보다 크다.
+- 버린 안: A. SEED 정의를 이유 없이 뺀다. C. `action`은 help-bubble을 여는 자리인데 앵커 오버레이는 부른 자리의 부모 레이아웃을 앵커로 쓴다(`AnchorLayer.kt`). 접근성 이름과 `onClick`만 받는 인자로는 버튼을 `Box`로 감쌀 수 없어 말풍선이 배지 전체에 붙는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: #80이 앵커 API를 정한다. 그때 `action`을 뒤 인자로 더한다.
+
+##### 3. 숫자와 점의 API
+
+| | A `count: Int?` 하나 | B 오버로드 둘 | C `size`와 `count` |
+|---|---|---|---|
+| 정확성 | 못 읽은 수를 `null`로 넘기면 점이 보인다(확인) | 잘못된 조합과 A의 오류를 컴파일러가 막는다(확인) | `SMALL` + `count` 오류는 실행 중에만 드러난다(확인) |
+| 안정성 | 예외가 없지만 실패가 조용하다(확인) | 전환 때 노드를 새로 만든다. 잃을 상태는 없다(추정) | 인자 없는 호출이 멈춘다(확인) |
+| 확장성 | `null`이 "없음"과 부딪히고 셋째 형태를 더할 자리가 없다 | 새 형태를 오버로드로 더한다. `PushlogActionButton` 선례(확인) | 형태마다 `require`가 는다 |
+| 성능 | 전환 때 바깥 노드를 다시 쓸 수 있다(추정) | 전환 순간 한 번 노드를 만든다(추정) | A와 같고 분기가 더해진다(추정) |
+
+- 고른 안: B. 잘못된 조합이 컴파일되지 않는다. 잃는 것은 전환 때의 노드 재생성뿐이다.
+- 버린 안: A. 틀린 표시가 조용히 남는다. C. 기본 인자만으로 부르면 앱이 멈춘다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 숫자와 점 사이의 전환을 애니메이션으로 이어야 한다.
+
+##### 4-1. 숫자 글자를 만드는 곳
+
+| | A `Int`를 받아 컴포넌트가 | B 문자열을 받아 호출하는 쪽이 |
+|---|---|---|
+| 정확성 | 최대 4자와 0 숨김을 지키고 단위 테스트로 확인한다(확인) | SEED 구현과 입력이 같다(확인). `"0"`과 5자 이상이 그대로 그려진다 |
+| 안정성 | `Int.MAX_VALUE`도 상한 안이다 | 빈 문자열과 긴 글자가 들어온다. 0 숨김을 호출부마다 되풀이한다 |
+| 확장성 | 규칙을 한 곳에서 바꾼다. 문자열 오버로드를 나중에 더할 수 있다(확인) | 숫자가 아닌 상태도 받는다(확인). 규칙이 흩어진다 |
+| 성능 | 재조합 때 `toString()` 한 번(추정) | 호출하는 쪽이 같은 일을 한다(추정) |
+
+- 고른 안: A. 규칙을 컴포넌트가 지킨다. 못 넣는 `N` 같은 글자는 이슈와 스펙이 요구하지 않는다.
+- 버린 안: B. 상한과 0 숨김을 빠뜨리기 쉽다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 숫자가 아닌 라벨이 필요한 화면이 생긴다.
+
+##### 4-2. 숫자 상한
+
+| | A 99 고정 | B 999 고정 | C `maxCount` 인자 |
+|---|---|---|---|
+| 정확성 | SEED 스토리의 `99+`와 같다(확인) | 문서의 최대 4자를 다 쓴다(확인) | `require(maxCount in 1..999)`가 있어야 4자를 지킨다 |
+| 안정성 | 실패 경로가 없다 | 더 넓어 이웃과 겹치기 쉽다(추정) | 멈추는 경로가 는다 |
+| 확장성 | 나중에 C로 넓혀도 호출부가 그대로다 | A와 같다 | 코드를 고치지 않고 바꾼다. 공개 인자라 빼기 어렵다 |
+| 성능 | 최대 3자(추정) | 최대 4자. 차이는 무시할 수준이다(추정) | B와 같다(추정) |
+
+- 고른 안: A. SEED 예시와 같고 멈추는 경로가 없다. 인자는 나중에 호환되게 더할 수 있다.
+- 버린 안: B. 넓어지는 만큼 얻는 것이 적다. C. 지금 쓸 곳이 없는데 멈추는 경로가 는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 99보다 큰 수를 그대로 보여야 하는 화면이 생긴다.
+
+##### 4-3. 0과 음수
+
+| | A 그리지 않는다 | B 둘 다 `require` | C 0은 숨기고 음수는 `require` |
+|---|---|---|---|
+| 정확성 | 0은 SEED 문서와 맞다. 음수 입력이 숨는다 | 0에서 멈춰 SEED의 "Badge는 즉시 사라져"와 어긋난다(확인) | 0은 문서와 맞고 음수가 드러난다 |
+| 안정성 | 어떤 `Int`에서도 멈추지 않는다 | `if` 하나를 빠뜨리면 다 읽은 순간 멈춘다 | 읽음 처리를 먼저 빼 잠깐 -1이 되면 멈춘다(추정) |
+| 확장성 | 감싸는 쪽이 0을 그대로 넘긴다 | 쓰는 곳마다 `if`가 필요하다 | A와 같다 |
+| 성능 | 노드를 만들지 않는다(추정) | `if`로 감싸면 같다(추정) | A와 같다(추정) |
+
+- 고른 안: A. 0은 정상 값이고, 음수 때문에 표시 하나가 앱을 멈추게 하지 않는다. 음수가 숨는 비용은 KDoc에 적는다.
+- 버린 안: B. 정상 값에서 멈춘다. C. 잠깐의 음수에도 앱이 멈춘다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 음수가 숨어 실제 버그를 늦게 찾은 일이 생긴다.
+
+##### 5. 붙이는 방식
+
+| | A 감싸는 컴포저블 | B 위치 `Modifier` | C 위치 값만 공개 |
+|---|---|---|---|
+| 정확성 | 위치, 앵커 크기, RTL을 컴포넌트 테스트로 확인한다. 숫자와 점의 위치가 자동으로 맞는다(확인) | `size`를 잘못 주면 조용히 어긋난다(확인) | 실제 위치가 호출하는 쪽마다 틀릴 수 있다 |
+| 안정성 | 기준선과 폭까지 한 곳에서 처리한다(확인) | 배지 글자의 기준선이 `Box`로 올라간다(확인) | 같은 오류가 호출부마다 되풀이된다(추정) |
+| 확장성 | 위치가 바뀌어도 호출부는 그대로다. 새 앵커는 `Attach` 값으로 더한다 | 새 크기가 생기면 배지와 위치 양쪽을 고친다 | 값 다섯 개가 공개 API로 굳는다 |
+| 성능 | 폭이 바뀌어도 다시 재기가 이 `Layout`에서 멈춘다(확인). 미리보기 한 쌍이 는다 | 람다로 만들면 skip되지 않을 수 있다(추정) | 호출하는 쪽 구현에 달렸다(추정) |
+
+- 고른 안: A. 규칙을 한 곳에서 지키고 테스트한다. 잃는 것은 공개 이름 둘과 미리보기 한 쌍이다.
+- 숫자와 점은 parentData 대신 정렬선으로 가른다. parentData는 배지를 `AnimatedVisibility`로 감싸면 끊긴다(확인: ui 1.12.0 `NodeCoordinator.parentData`). 정렬선은 부모로 올라간다(확인: ui 1.12.0 `AlignmentLines.recalculate`).
+- 숫자 배지도 자기 정렬선을 내보낸다. Compose는 정렬선이 없는 노드가 새로 생긴 것을 조상에 알리지 않는다. 그래서 `Box`나 `AnimatedVisibility`로 감싼 배지가 점에서 숫자로 바뀌면 숫자가 점의 자리에 놓였다(확인: 구현 뒤 리뷰에서 찾아 테스트로 재현).
+- 점과 숫자가 겹치는 전환의 한계를 받아들인다. `Crossfade`와 기본 효과의 `AnimatedVisibility` 둘은 자리가 어긋난 채 끝난다(확인: 임시 테스트). 정렬선을 읽는 방식 자체의 한계이고, 지금 이렇게 쓰는 곳이 없다.
+- 숫자를 `Text` 없이 그려 배지가 기준선을 내보내지 않는다. 앵커 기준선을 직접 넘기는 방식은 기준선이 없는 앵커에서 옆 글자의 기준선까지 망가뜨린다(확인: `Unspecified`는 `Int.MIN_VALUE`이고 `FirstBaseline`은 `min`으로 합친다).
+- 버린 안: B. 크기를 틀려도 드러나지 않고 기준선이 샌다. C. 쓰는 곳마다 배치 코드를 되풀이한다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 감싸는 구조로 붙일 수 없는 앵커가 생긴다. fade가 아닌 점·숫자 전환이 필요해진다. 또는 Compose가 정렬선을 부모로 올리는 방식을 바꿔 테스트가 깨진다.
+
+##### 6-1. 온도 타입
+
+| | A `Float` | B `Double` |
+|---|---|---|
+| 정확성 | `36.4999999`가 `36.5`가 돼 L4다(확인) | SEED `number`와 정밀도가 같다(확인) |
+| 안정성 | `Double`을 넘기면 컴파일되지 않아 변환이 드러난다 | `36.6f.toDouble()`은 긴 소수로 보인다(확인) |
+| 확장성 | `PushlogSlider`와 바로 이어진다 | `36.5` 리터럴을 그대로 받는다 |
+| 성능 | 표기 한 번 111~130ns(확인, JVM) | 94~100ns(확인, JVM) |
+
+- 고른 안: B. SEED와 정밀도가 같고 경계 바로 아래 값이 넘어가지 않는다. `Float`에서 온 긴 소수는 호출하는 쪽의 반올림으로 푼다.
+- 버린 안: A. 경계에 가까운 값의 단계가 바뀐다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 온도를 `Float`로만 가진 호출부가 대부분이 된다.
+
+##### 6-2. 온도 표기
+
+| | A 값 그대로, 끝의 0만 뗀다 | B 소수 첫째 자리로 반올림 | C 표기 함수를 인자로 |
+|---|---|---|---|
+| 정확성 | 보통 범위에서 SEED와 같다(확인) | 29.95가 `30°C`인데 L1이다(확인) | 기본값에 따라 A나 B와 같다 |
+| 안정성 | 계산 오차가 긴 소수로 보인다(확인) | 오차가 짧아진다(확인) | 호출하는 쪽의 예외와 긴 글자가 들어온다 |
+| 확장성 | 나중에 C로 넓힐 수 있다 | A와 같다 | `°F`와 로캘을 받는다. 공개 인자라 빼기 어렵다 |
+| 성능 | 94~100ns(확인, JVM) | 100~115ns(확인, JVM) | 넘긴 함수에 달렸다(추정) |
+
+- 고른 안: A. 글자와 단계가 같은 값에서 나온다. 긴 소수는 호출하는 쪽이 넘기기 전에 반올림하면 없어지고, 그때도 둘이 맞는다.
+- 버린 안: B. 글자와 색이 어긋난다. 단계까지 반올림하면 경계의 뜻이 바뀐다. C. 두 컴포넌트가 같은 온도를 다르게 보일 수 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: `°F`나 로캘 소수점이 필요하다.
+
+##### 7. 단계 직접 지정
+
+| | A 열지 않는다 | B `level: PushlogMannerTempLevel?` | C 변환 함수를 공개하고 기본값으로 |
+|---|---|---|---|
+| 정확성 | 글자와 색이 어긋날 수 없다. SEED의 `level`이 빠진다(확인) | SEED와 같다(확인). 20도에 L10도 그려진다 | B와 같다 |
+| 안정성 | 검사할 곳이 하나다 | `level`을 주면 `NaN` 검사가 빠질 수 있다(확인) | B와 같고 예외도 공개 계약이 된다 |
+| 확장성 | 공개 API가 가장 작다. 여는 것은 쉽다 | 서버가 준 단계를 받는다. 닫기 어렵다 | 변환을 다시 쓴다. 경계가 공개 약속이 된다 |
+| 성능 | 비교 최대 9번(추정) | `level`을 주면 비교를 건너뛴다(추정) | B와 같다(추정) |
+
+- 고른 안: A. "온도를 받아 10단계로 바꾼다"와 같고 글자와 색이 항상 맞는다. `emote`를 마지막 인자로 두어 나중에 그 앞에 `level`을 더할 수 있다.
+- 버린 안: B, C. 어긋난 표시를 막지 못하고 한 번 열면 닫기 어렵다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 경계가 다르거나 단계를 따로 받는 시스템에서 쓴다.
+
+##### 8. 무한대 입력
+
+| | A 둘 다 막는다 | B L1과 L10으로 받는다 | C SEED와 같게 |
+|---|---|---|---|
+| 정확성 | 글자가 항상 유한한 온도다. 이전 스펙(`NaN`만)보다 좁다 | `∞°C`는 뜻 있는 온도가 아니다 | SEED와 같다(확인). `+∞`는 "80 이상"과 어긋난다 |
+| 안정성 | 규칙 하나로 `NaN`까지 막는다. 0으로 나눈 값이 오면 멈춘다(확인) | 멈추지 않지만 잘못된 계산이 숨는다 | 부호에 따라 멈추거나 그려진다(확인) |
+| 확장성 | 가장 좁은 약속이라 풀기 쉽다 | `∞` 표기까지 약속이 된다 | 양쪽 규칙이 달라 예외가 남는다 |
+| 성능 | 비교 한두 번 | 표기 갈래가 하나 는다(확인) | B와 같다(확인) |
+
+- 고른 안: A. `BigDecimal`이 무한대를 받지 못하고(확인) 무한대는 뜻 있는 온도가 아니다. 나중에 푸는 것은 호환된다.
+- 버린 안: B. 잘못된 계산을 숨기고 표기 갈래가 필요하다. C. 부호마다 동작이 다르다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 무한대를 정상 값으로 넘기는 호출부가 생긴다.
 
 ### 7.8 PR8 `PushlogCallout`, `PushlogPageBanner`
 
