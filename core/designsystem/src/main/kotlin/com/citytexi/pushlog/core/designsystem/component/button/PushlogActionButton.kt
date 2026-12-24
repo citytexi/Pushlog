@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
@@ -43,7 +44,37 @@ fun PushlogActionButton(
     loading: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val contentColor = variant.contentColor(enabled)
+    ActionLabelButton(
+        text = text,
+        onClick = onClick,
+        contentColor = variant.contentColor(enabled),
+        modifier = modifier,
+        variant = variant,
+        size = size,
+        prefixIcon = prefixIcon,
+        enabled = enabled,
+        loading = loading,
+        interactionSource = interactionSource,
+    )
+}
+
+/**
+ * 글자색을 받는 글자 버튼. [contentColor]는 [enabled]·[loading]과 상관없이 그대로 글자와 아이콘에 칠하고,
+ * 로딩 중에는 진행 원의 진행 호에도 쓴다. 비활성 색도 호출하는 쪽이 골라 넘긴다.
+ */
+@Composable
+internal fun ActionLabelButton(
+    text: String,
+    onClick: () -> Unit,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    variant: PushlogActionButtonVariant,
+    size: PushlogActionButtonSize,
+    prefixIcon: Painter? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+) {
     val metrics = size.metrics()
     ActionButtonSurface(
         variant = variant,
@@ -65,7 +96,7 @@ fun PushlogActionButton(
             if (prefixIcon != null) {
                 Icon(painter = prefixIcon, contentDescription = null, modifier = Modifier.size(metrics.prefixIconSize), tint = contentColor)
             }
-            Text(text = text, style = metrics.labelStyle, color = contentColor)
+            Text(text = text, style = metrics.labelStyle, color = contentColor, textAlign = TextAlign.Center)
         }
     }
 }
