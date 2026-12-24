@@ -4,6 +4,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -11,15 +12,24 @@ import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.AnchorLayer
 import com.citytexi.pushlog.core.designsystem.component.overlay.AnchorWidth
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalMotion
+import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayCloseButtonSpace
+import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayHeader
+import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayPanel
+import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayPanelBody
+import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayPanelFooter
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogPlacement
 import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPaneTitle
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
+import com.citytexi.pushlog.core.designsystem.theme.shadow.pushlogShadow
 
 // SEED popover 정의의 너비와 최대 높이, 입장·퇴장 배율. 토큰이 없다.
 private val Width = AnchorWidth.Range(min = 320.dp, max = 480.dp)
 private val MaxHeight = 600.dp
 private const val HIDDEN_SCALE = 0.95f
+
+// SEED popover 정의의 닫기 버튼 위치. 토큰이 없다.
+private val CloseIconTop = 27.dp
 
 // 앵커 양쪽이 모두 좁을 때 앵커 위로 겹쳐서라도 지키는 높이. 글자 크기 1배 기준이다. SEED에는 없는 값이다.
 private val MinHeightWhenCramped = 240.dp
@@ -87,21 +97,30 @@ fun PushlogPopover(
         dismissOnOutsideTap = dismissOnOutsideTap,
         onExited = onExited,
     ) { state ->
-        PopoverSurface(
+        OverlayPanel(
             state = state,
             paneTitle = paneTitle,
             onClose = { onDismissRequest(PushlogDismissReason.CLOSE_BUTTON) },
             showCloseButton = showCloseButton,
             hasTitle = title != null,
+            closeIconTop = CloseIconTop,
             header = {
                 when {
-                    title != null -> PopoverHeader(title, description, avoidsCloseButton = showCloseButton)
-                    showCloseButton -> PopoverCloseButtonSpace()
+                    title != null ->
+                        OverlayHeader(
+                            title = title,
+                            description = description,
+                            titleStyle = PushlogTheme.typography.t7Bold,
+                            descriptionStyle = PushlogTheme.typography.t4Regular,
+                            avoidsCloseButton = showCloseButton,
+                        )
+                    showCloseButton -> OverlayCloseButtonSpace(CloseIconTop)
                 }
             },
-            body = { PopoverBody(bodyPadding, bodyScrollableState, hasHeader = title != null || showCloseButton, content) },
-            footer = { if (footer != null) PopoverFooter(footer) },
+            body = { OverlayPanelBody(bodyPadding, bodyScrollableState, hasHeader = title != null || showCloseButton, content) },
+            footer = { if (footer != null) OverlayPanelFooter(footer) },
             modifier = modifier,
+            shadow = Modifier.pushlogShadow(PushlogTheme.shadow.s3, RoundedCornerShape(PushlogTheme.radius.r5)),
         )
     }
 }

@@ -1,4 +1,4 @@
-package com.citytexi.pushlog.core.designsystem.component.popover
+package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,15 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import com.citytexi.pushlog.core.designsystem.component.overlay.overlayKeyScroll
-import com.citytexi.pushlog.core.designsystem.component.overlay.scrollFog
+import androidx.compose.ui.text.TextStyle
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
 /** [avoidsCloseButton]이면 제목과 설명이 닫기 버튼 자리를 비운다. 받은 높이에 다 들어가지 않으면 스스로 스크롤하고 아래쪽이 흐려진다. */
 @Composable
-internal fun PopoverHeader(
+internal fun OverlayHeader(
     title: String,
     description: String?,
+    titleStyle: TextStyle,
+    descriptionStyle: TextStyle,
     avoidsCloseButton: Boolean,
 ) {
     val dimension = PushlogTheme.dimension
@@ -40,13 +41,13 @@ internal fun PopoverHeader(
             text = title,
             modifier = Modifier.semantics { heading() },
             color = PushlogTheme.color.fg.neutral,
-            style = PushlogTheme.typography.t7Bold,
+            style = titleStyle,
         )
         if (description != null) {
             Text(
                 text = description,
                 color = PushlogTheme.color.fg.neutralMuted,
-                style = PushlogTheme.typography.t4Regular,
+                style = descriptionStyle,
             )
         }
     }

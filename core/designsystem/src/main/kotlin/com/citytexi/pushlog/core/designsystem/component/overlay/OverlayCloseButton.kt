@@ -1,4 +1,4 @@
-package com.citytexi.pushlog.core.designsystem.component.popover
+package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,27 +15,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.R
-import com.citytexi.pushlog.core.designsystem.component.overlay.drawXmarkLineIcon
 import com.citytexi.pushlog.core.designsystem.component.pressable.overhang
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogClickArea
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressIndication
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
-// SEED popover-close-button 정의의 아이콘 크기와 popover 정의의 버튼 위치. 토큰이 없다.
+// SEED popover-close-button 정의의 아이콘 크기. 토큰이 없다.
 private val IconSize = 22.dp
-private val IconTop = 27.dp
 
 /**
- * 겉면의 위쪽 끝 모서리에 맞춰 놓는다. 여백은 아이콘 자리를 기준으로 스스로 준다.
+ * 겉면의 위쪽 끝 모서리에 맞춰 놓는다. 여백은 아이콘 자리를 기준으로 스스로 준다. [iconTop]은 겉면 위에서 아이콘까지의 거리다.
  *
  * 판정 영역은 눌림 배경과 같은 SEED 자리다. [bodyStartsBelowIcon]이면 아이콘 아래 끝에서 끝나고 위로 48dp를 채운다.
- * 이때 SEED 자리를 쓰면 [PopoverCloseButtonSpace] 바로 아래에서 시작하는 본문을 덮는다. 눌림 배경은 옮기지 않는다.
+ * 이때 SEED 자리를 쓰면 [OverlayCloseButtonSpace] 바로 아래에서 시작하는 본문을 덮는다. 눌림 배경은 옮기지 않는다.
  */
 @Composable
-internal fun PopoverCloseButton(
+internal fun OverlayCloseButton(
     onClick: () -> Unit,
+    iconTop: Dp,
     bodyStartsBelowIcon: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -44,7 +44,7 @@ internal fun PopoverCloseButton(
     val label = stringResource(R.string.designsystem_close)
     val source = remember { MutableInteractionSource() }
     val pressedOverhang = (dimension.x13 - IconSize) / 2
-    val touchTop = if (bodyStartsBelowIcon) IconTop + IconSize - dimension.x12 else IconTop - pressedOverhang
+    val touchTop = if (bodyStartsBelowIcon) iconTop + IconSize - dimension.x12 else iconTop - pressedOverhang
     val touchHeight = if (bodyStartsBelowIcon) dimension.x12 else dimension.x13
     Box(
         modifier
@@ -77,4 +77,4 @@ internal fun PopoverCloseButton(
  * SEED의 빈 헤더(40dp)는 아이콘과 9dp 겹쳐 아이콘 아래 끝까지 비운다.
  */
 @Composable
-internal fun PopoverCloseButtonSpace() = Spacer(Modifier.height(IconTop + IconSize))
+internal fun OverlayCloseButtonSpace(iconTop: Dp) = Spacer(Modifier.height(iconTop + IconSize))
