@@ -22,6 +22,9 @@ import com.citytexi.pushlog.preview.foundation.PreviewSectionTitle
 import com.citytexi.pushlog.preview.scaffold.PreviewScaffold
 
 private val SampleWidth = 72.dp
+
+// 네 개가 320dp 캔버스에 눌리지 않고 들어가는 너비.
+private val RadiusSampleWidth = 64.dp
 private val SampleHeight = 40.dp
 private val TextColumnWidth = 140.dp
 
@@ -47,7 +50,7 @@ private fun RadiusSection() {
     PreviewSectionTitle("radius")
     Row(horizontalArrangement = Arrangement.spacedBy(PushlogTheme.dimension.x2)) {
         PushlogSkeletonRadius.entries.forEach {
-            PushlogSkeleton(Modifier.size(SampleWidth, SampleHeight), radius = it)
+            PushlogSkeleton(Modifier.size(RadiusSampleWidth, SampleHeight), radius = it)
         }
     }
 }

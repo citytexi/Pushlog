@@ -33,6 +33,7 @@ fun PushlogResultSectionPreviewContent() {
         LargeSection()
         MediumSection()
         TextOnlySection()
+        ActionsOnlySection()
     }
 }
 
@@ -72,6 +73,16 @@ private fun TextOnlySection() {
     PushlogResultSection(title = "검색 결과가 없어요", description = "다른 낱말로 찾아 보세요")
 }
 
+@Composable
+private fun ActionsOnlySection() {
+    PreviewSectionTitle("actions only")
+    PushlogResultSection(
+        title = "연결 실패",
+        primaryAction = PushlogResultSectionAction("다시 시도", onClick = {}),
+        secondaryAction = PushlogResultSectionAction("도움말", onClick = {}),
+    )
+}
+
 @PushlogPreview
 @Composable
 private fun PushlogResultSectionLargePreview() {
@@ -88,4 +99,10 @@ private fun PushlogResultSectionMediumPreview() {
 @Composable
 private fun PushlogResultSectionTextOnlyPreview() {
     PushlogPreviewTheme { PreviewBody { TextOnlySection() } }
+}
+
+@PushlogPreview
+@Composable
+private fun PushlogResultSectionActionsOnlyPreview() {
+    PushlogPreviewTheme { PreviewBody { ActionsOnlySection() } }
 }
