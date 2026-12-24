@@ -11,7 +11,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 
-private const val FULL_TURN = 360f
+internal const val FULL_TURN = 360f
+
+/** 12시 방향. */
+internal const val START_ANGLE = -90f
 
 /**
  * 진행 원의 트랙과 호를 그린다. [startAngle]과 [sweepAngle]은 도 단위로 오른쪽이 0, 위쪽이 -90이다.
