@@ -1174,7 +1174,7 @@ internal fun DismissButton(
 | 대상 | 위치 | 기준 모양 | 선 가운데의 반지름 (SEED) | 색 |
 |---|---|---|---|---|
 | `PushlogActionableCallout` | 바깥 | `r2Half`(표면과 같음) | 표면 고리의 공통 규칙 | `stroke.focusRing` |
-| `PushlogActionablePageBanner` | 안쪽 | 네모 | 0dp (0dp) | `*_SOLID`는 글자색, 나머지는 `stroke.focusRing` |
+| `PushlogActionablePageBanner` | 안쪽. `*_SOLID`는 2~4dp, 나머지는 0~2dp | 네모 | 0dp (0dp) | `*_SOLID`는 글자색, 나머지는 `stroke.focusRing` |
 | callout 닫기 버튼 | 바깥 | `r2` | 표면 고리의 공통 규칙 | `stroke.focusRing` |
 | page-banner 닫기 버튼 | 안쪽 | `r1`(4dp) | 7dp (7dp) | 뿌리와 같음 |
 | page-banner action | 안쪽 | `r0Half`(2dp) | 5dp (3dp) | 뿌리와 같음 |
@@ -1184,8 +1184,10 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 
 **고리 색:** 안쪽 고리는 배너 배경 위에 그려진다. `*_SOLID`에서는 `stroke.focusRing`이 배경과 구분되지 않아 글자색을 쓴다. 다크의 `INFORMATIVE_SOLID`는 배경과 고리가 같은 `blue600`이다.
 
+**진한 배경의 뿌리 고리 자리:** `*_SOLID`의 뿌리 고리는 `focusRingInset`에 `x0Half`(2dp)를 더해 가장자리에서 2~4dp 안쪽에 그린다. 글자색은 화면 바탕과 같은 색일 수 있어, 가장자리에 붙이면 고리가 바탕과 이어져 보이지 않는다. 띄우면 양쪽이 모두 배너 배경이다. 닫기 버튼과 action의 고리는 세로 변이 배너 안쪽에 있어 바탕색과 상관없이 보이므로 그대로 둔다.
+
 - `pushlogFocusRing`에 `color: Color = Color.Unspecified`를, `PushlogPressableSurface`에 `focusRingColor: Color = Color.Unspecified`를 더한다. `Unspecified`면 지금처럼 `stroke.focusRing`이다. 기존 호출은 기본값이라 모습이 같다.
-- 색은 `PushlogPageBannerVariant`의 `internal` 멤버가 `else` 없는 `when (this)`로 답한다. `*_SOLID` 다섯은 글자색, `*_WEAK` 다섯과 `MAGIC`은 `Color.Unspecified`다. 뿌리, 닫기 버튼, action이 이 값을 함께 쓴다.
+- 색은 `PushlogPageBannerVariant`의 `internal` 멤버가 `else` 없는 `when (this)`로 답한다. `*_SOLID` 다섯은 글자색, `*_WEAK` 다섯과 `MAGIC`은 `Color.Unspecified`다. 뿌리, 닫기 버튼, action이 이 값을 함께 쓴다. 뿌리 고리의 inset도 같은 방식의 `internal` 멤버가 답한다.
 
 #### 아이콘
 
@@ -1230,6 +1232,7 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 | page-banner | 앞 아이콘을 글자 크기와 상관없이 2px 내린다 | 첫 줄 가운데에 맞춘다 |
 | page-banner action | 안쪽 고리의 선 가운데 반지름이 3dp | 5dp |
 | page-banner `*_SOLID` | 고리 색이 어디서나 같은 색 하나다 | 뿌리, 닫기 버튼, action의 고리가 글자색이다 |
+| page-banner `*_SOLID` | 뿌리 고리가 가장자리에서 0~2dp 안쪽이다 | 2~4dp 안쪽이다 |
 | callout 링크 | 밑줄이 글자에서 2px 떨어진다 | `TextDecoration.Underline`의 기본 자리 |
 | callout 링크 | `inline-block`이라 한 덩어리로 줄을 바꾼다 | 본문처럼 줄 중간에서 나뉠 수 있다. 고리는 전체를 감싸는 상자 하나다 |
 | 단색 톤의 눌림 | 배경이 즉시 바뀐다 | 150ms로 바뀐다. magic은 SEED처럼 즉시라 두 톤이 다르다 |
@@ -1248,7 +1251,7 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 - 눌림: callout은 배경까지 줄고 page-banner는 배경이 그대로다. "애니메이션 삭제"면 줄지 않는다. magic은 다음 프레임에 눌림 배경이고 떼면 바로 돌아온다.
 - 누르는 도중의 교체: 단색에서 magic, magic에서 단색으로 바꿔도 눌림이 이어지고 떼면 남지 않는다. magic에서 단색으로 바뀔 때 뒤 화면이 비치지 않는다. `interactionSource`를 바꾸면 눌림이 남지 않는다.
 - 막는 조합: `gradient`와 `selected`, `gradient`와 `readOnly`는 예외다.
-- 고리: 키보드 포커스에서 callout은 바깥, page-banner는 안쪽이다. 링크에 포커스가 오면 글 노드의 `hasFocus`가 참이고 고리가 보인다. 포커스를 잃거나 포커스를 가진 링크가 사라지면 고리도 사라진다.
+- 고리: 키보드 포커스에서 callout은 바깥, page-banner는 안쪽이다. `*_SOLID` 다섯의 뿌리는 가장 바깥 2dp가 배너 배경이고 2~4dp가 고리다. `NEUTRAL_WEAK`는 0~2dp가 고리다. 링크에 포커스가 오면 글 노드의 `hasFocus`가 참이고 고리가 보인다. 포커스를 잃거나 포커스를 가진 링크가 사라지면 고리도 사라진다.
 - 고리 색: `*_SOLID` 다섯의 뿌리, 닫기 버튼, action은 글자색이고 `*_WEAK`, `MAGIC`, callout은 `stroke.focusRing`이다. 색을 주지 않은 `pushlogFocusRing`과 `PushlogPressableSurface`도 `stroke.focusRing`이다.
 - 직접 쓴 스크린샷(라이트·다크): 눌린 magic과 단색, 두 컴포넌트의 고리, 닫기 버튼·action·링크의 고리, 다크 `INFORMATIVE_SOLID`의 고리, RTL의 chevron.
 - 미리보기 화면과 키는 여섯 쌍이다. 함수마다 톤이나 variant 전부, 긴 제목, 긴 본문, 아이콘 유무를 보인다. 링크와 action은 받는 형태에서 보인다. 캔버스 320×470을 넘지 않게 섹션을 나눈다.
@@ -1454,7 +1457,7 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 없음(내부 배치)
 
-##### 15. 진한 page-banner의 고리 색
+##### 15. 진한 page-banner의 고리 색과 자리
 
 | | A `*_SOLID`는 글자색 | B 지금 색을 두고 한계만 기록 |
 |---|---|---|
@@ -1475,6 +1478,8 @@ action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, 
 
 - 고른 안: A. 포커스 위치가 보이는 것이 SEED와 같은 색보다 크다. `NEUTRAL_SOLID`는 지금 색도 보이지만 `*_SOLID`의 규칙을 하나로 둔다.
 - 버린 안: B. 다크의 `INFORMATIVE_SOLID`에서는 고리가 배경과 같은 색이다.
+- 뿌리 고리의 자리: 위 비교는 배너 배경과의 대비만 보고 화면 바탕과의 대비는 보지 않았다. 스크린샷에서 가장자리에 붙은 뿌리 고리가 `bg.layerDefault`와 이어져 배너가 줄어든 것처럼 보였다(확인). 라이트는 `WARNING_SOLID`를 뺀 넷, 다크는 `NEUTRAL_SOLID`가 바탕과 같은 색이고 다크 `WARNING_SOLID`도 거의 같다. 그래서 `*_SOLID`의 뿌리 고리를 2dp 띄워 2~4dp 안쪽에 그린다. 양쪽이 배너 배경이라 바탕색과 상관없이 위의 대비가 적용된다. 잃는 것은 SEED와 자리가 2dp 다른 것이다.
+- 닫기 버튼과 action의 고리는 그대로 둔다. 세로 변이 배너 안쪽에 있어 바탕색과 상관없이 보인다(스크린샷으로 확인).
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: SEED가 진한 배경 위의 고리 색을 정한다.
 
