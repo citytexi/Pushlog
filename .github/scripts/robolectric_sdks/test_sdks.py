@@ -205,6 +205,14 @@ class FetchTest(TempDirTest):
         code, _ = net.fetch(self.root, self.snapshot, {V1: HASH1})
         self.assertEqual((code, net.waits), (0, [30]))
 
+    def test_fetch_stops_when_retry_after_exceeds_limit(self):
+        # Maven Central 은 많이 받은 IP 에 하루 가까운 Retry-After 를 준다
+        net = FakeNetwork(http_error(429, {"Retry-After": "86216"}))
+        code, out = net.fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual((code, len(net.urls), net.waits), (1, 1, []))
+        self.assertIn(f"{V1} reason=429\n", out)
+        self.assertNotIn("::error", out)
+
     def test_fetch_gives_up_after_five_attempts(self):
         net = FakeNetwork(*(http_error(429) for _ in range(5)))
         code, out = net.fetch(self.root, self.snapshot, {V1: HASH1})
@@ -277,7 +285,9 @@ class FetchTest(TempDirTest):
             (4, None, 40),
             (1, "30", 30),
             (3, "7", 20),
-            (1, "600", 60),
+            (1, "60", 60),
+            (1, "61", None),
+            (1, "Fri, 25 Dec 2026 12:00:00 GMT", None),
             (1, "Thu, 24 Dec 2026 12:00:45 GMT", 45),
             (1, "Thu, 24 Dec 2026 11:00:00 GMT", 5),
             (1, "-3", 5),

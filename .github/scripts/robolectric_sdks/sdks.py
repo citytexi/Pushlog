@@ -119,14 +119,17 @@ def verify(root: Path, snapshot: Path, jars: dict[str, str]) -> int:
     return 0
 
 
-def retry_wait(attempt: int, retry_after: str | None, now: datetime) -> float:
-    """`attempt` 번째 시도가 실패한 뒤 기다릴 초. 기본 대기와 `Retry-After` 중 긴 쪽이고 상한이 있다."""
+def retry_wait(attempt: int, retry_after: str | None, now: datetime) -> float | None:
+    """`attempt` 번째 시도가 실패한 뒤 기다릴 초. 기본 대기와 `Retry-After` 중 긴 쪽이다.
+
+    상한을 넘으면 None 이다. 막힌 IP 는 하루 가까운 값을 받으므로 짧게 다시 시도해도 풀리지 않는다.
+    """
     wait: float = FIRST_WAIT_SECONDS * 2 ** (attempt - 1)
     if retry_after:
         # 읽지 못하는 값은 무시한다. 음수와 지난 날짜는 기본 대기보다 작아 쓰이지 않는다
         with contextlib.suppress(ValueError, OverflowError):
             wait = max(wait, _retry_after_seconds(retry_after.strip(), now))
-    return min(wait, MAX_WAIT_SECONDS)
+    return wait if wait <= MAX_WAIT_SECONDS else None
 
 
 def _retry_after_seconds(value: str, now: datetime) -> float:
@@ -207,6 +210,8 @@ def _download_with_retry(root: Path, version: str, expected: str, open_url, slee
             if not e.transient or attempt == MAX_ATTEMPTS:
                 raise
             wait = retry_wait(attempt, e.retry_after, datetime.now(timezone.utc))
+            if wait is None:
+                raise
             attempt += 1
             say(f"robolectric sdks: retry {version} attempt={attempt}/{MAX_ATTEMPTS} wait={wait:.0f}s reason={e.reason}")
             sleep(wait)
