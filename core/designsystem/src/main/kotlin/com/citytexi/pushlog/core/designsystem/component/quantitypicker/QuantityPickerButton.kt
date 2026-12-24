@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
-import com.citytexi.pushlog.core.designsystem.component.loading.PushlogProgressCircle
+import com.citytexi.pushlog.core.designsystem.component.loading.ProgressCircleSpinner
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressScaleScope
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
 import com.citytexi.pushlog.core.designsystem.component.pressable.overhang
@@ -73,7 +73,7 @@ internal fun QuantityPickerButton(
             contentAlignment = Alignment.Center,
         ) {
             if (showsLoading) {
-                PushlogProgressCircle(
+                ProgressCircleSpinner(
                     size = metrics.iconSize,
                     trackColor = pushlogThemedColor(LightPalette.gray500, DarkPalette.gray500),
                     rangeColor = color.fg.neutral,

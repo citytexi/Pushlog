@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import com.citytexi.pushlog.core.designsystem.component.loading.PushlogProgressCircle
+import com.citytexi.pushlog.core.designsystem.component.loading.ProgressCircleSpinner
 import com.citytexi.pushlog.core.designsystem.theme.LocalPushlogDarkTheme
 
 /** 눌림 부품에 넘길 평상시 표면색. 비활성은 눌려도 같은 색이고, 로딩은 눌림 색을 쓴다. */
@@ -43,7 +43,7 @@ internal fun PushlogLoadingContent(
     Box(contentAlignment = Alignment.Center) {
         Box(Modifier.alpha(if (loading) 0f else 1f)) { content() }
         if (loading) {
-            PushlogProgressCircle(size = progressSize, trackColor = trackColor, rangeColor = rangeColor)
+            ProgressCircleSpinner(size = progressSize, trackColor = trackColor, rangeColor = rangeColor)
         }
     }
 }
