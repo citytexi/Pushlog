@@ -46,7 +46,7 @@ private val SnapPointCounts = 2..3
  * 키보드가 있는 동안은 자리와 상관없이 다 펼친다. [snapPoints]가 있으면 [dismissOnDrag]를 꺼도 자리 사이는 끌 수 있고, 끌어서 닫을 수만 없다.
  *
  * 뒤 화면은 [fadeFromIndex] 자리부터 다 어둡고, 바로 아래 자리로 내려가며 투명해진다. 번호는 정렬하기 전 [snapPoints]의 것이다.
- * 기본값처럼 [fadeFromIndex] 자리보다 낮은 자리가 없으면 그 아래로, 곧 닫히는 쪽으로 끌 때 옅어진다.
+ * [fadeFromIndex] 자리보다 낮은 자리가 없으면 그 아래로, 곧 닫히는 쪽으로 끌 때 옅어진다.
  * 투명해도 모달이라 뒤 화면은 눌리지 않는다. 누르면 [PushlogDismissReason.OUTSIDE]를 보낸다.
  */
 @Composable

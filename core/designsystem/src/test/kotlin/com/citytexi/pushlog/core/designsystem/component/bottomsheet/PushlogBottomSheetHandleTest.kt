@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
@@ -167,6 +168,19 @@ class PushlogBottomSheetHandleTest {
         assertEquals(NONE, reasons)
     }
 
+    // 끌기를 탭으로도 처리하면 낮은 자리에 놓은 시트가 한 칸 올라간다.
+    @Test
+    fun slowHandleDragDownStaysAtLowerSnap() {
+        setSheet()
+        expand()
+        assertEquals(MIDDLE, top)
+        composeRule.dragAndHold(Offset(HANDLE_X, top + 8f), 150f)
+        assertEquals("the handle drags the sheet", MIDDLE + 150f, top, 1f)
+        composeRule.releaseStill()
+        assertEquals(LOW, top)
+        assertEquals(NONE, reasons)
+    }
+
     @Test
     fun tapWithoutSnapPointsDoesNothing() {
         snapPoints = null
@@ -265,6 +279,9 @@ class PushlogBottomSheetHandleTest {
 
     private companion object {
         const val HANDLE = "handle"
+
+        // 너비 400인 창의 가운데.
+        const val HANDLE_X = 200f
         const val KEYBOARD = 300
         const val LOW = 560f
         const val MIDDLE = 320f
