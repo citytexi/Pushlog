@@ -142,7 +142,7 @@ onDismissRequest: (PushlogDismissReason) -> Unit,
 - **바깥 탭:** scrim은 `pressable`의 탭 영역 부품으로 받는다. `Dialog`의 `dismissOnClickOutside`는 쓰지 않는다. 창이 화면 전체라 바깥이 없다. scrim은 접근성 트리에 넣지 않는다. TalkBack 사용자는 닫기 버튼, 뒤로 가기, `dismiss` 접근성 동작으로 닫는다. `dismiss` 동작은 `CLOSE_BUTTON`을 보낸다. 명시적으로 닫겠다는 뜻이 같다.
 - **뒤로 가기:** 창이 받아 `BACK`으로 전달한다.
 - **포커스:** 열리면 내용 묶음에 포커스를 준다(SEED: 첫 요소가 아니라 내용). 닫히면 열기 전에 포커스를 가진 요소로 돌아간다. 창이 되돌려 주는지 테스트하고, 안 되면 레이어가 직접 되돌린다.
-- **접근성:** 제목이 `paneTitle`이다. 제목이 없으면 `contentDescription`이 필수이고 둘 다 없으면 `require`로 막는다. 제목 글자는 `heading()`이다.
+- **접근성:** 제목이 `paneTitle`이다. 제목이 없으면 `contentDescription`이 필수이고 둘 다 없으면 `require`로 막는다. alert-dialog는 제목이 없으면 `description`이 이름을 대신한다. 제목 글자는 `heading()`이다.
 - **겹침:** 나중에 연 창이 위에 있고 뒤로 가기와 바깥 탭을 먼저 받는다. 감싼 오버레이의 `visible`이 `false`가 되면 안에서 연 오버레이에 `PARENT_CLOSED`를 한 번 보내고, 답과 상관없이 함께 퇴장한다. 자식의 창은 부모 창의 조합 안에 있으므로 부모가 먼저 사라지면 자식의 `onExited`가 빠진다. 그래서 부모는 자식의 퇴장이 끝난 뒤 창을 없앤다. 자식은 `internal` `CompositionLocal`로 부모에 등록한다. 호출하는 쪽은 `PARENT_CLOSED`를 받으면 자식의 `visible`도 `false`로 바꾼다. 바꾸지 않으면 부모를 다시 열 때 자식도 열린 채 나타난다. KDoc에 적는다.
 - **모션 값**은 배치·그리기 단계에서만 읽는다. "애니메이션 삭제"면 즉시 끝 값이 된다.
 
@@ -171,7 +171,7 @@ onDismissRequest: (PushlogDismissReason) -> Unit,
 
 ### 6.4 공용 부품 (`internal`)
 
-- **scroll fog:** 본문 아래쪽이 흐려지는 띠. 아래로 더 스크롤할 수 있을 때만 보인다. 높이는 인자로 받고 정의 값을 넘긴다. bottom-sheet는 20dp(`scroll-fog` 정의), popover와 dialog는 48dp(`body.paddingBottom`)다. PR1에서 `internal`로 만들고, 공개 컴포넌트로 여는 것은 #22가 한다.
+- **scroll fog:** 본문 아래쪽이 흐려지는 띠. 아래로 더 스크롤할 수 있을 때만 보인다. 높이는 인자로 받고 정의 값을 넘긴다. bottom-sheet는 20dp(`scroll-fog` 정의), popover와 dialog는 48dp(`body.paddingBottom`), alert-dialog는 20dp(`x5`)다. PR1에서 `internal`로 만들고, 공개 컴포넌트로 여는 것은 #22가 한다.
 - **본문 아래 여백:** popover와 dialog는 본문이 넘칠 때만 띠 높이와 같은 여백을 본문 끝에 더한다. 넘치는지는 이 여백을 뺀 높이로 판단한다. 여백까지 넣어 재면 경계에서 붙었다 떨어졌다 할 수 있다.
 - **본문 여백 바꾸기:** `bodyPadding`을 받는다. 기본값은 정의의 좌우 여백이다. 화면 폭에 꽉 차는 목록은 0을 넘긴다. 위의 본문 아래 여백은 `bodyPadding`과 별개로 더한다.
 - **닫기 아이콘:** SEED `IconXmarkLine` 경로를 Canvas로 그린다(값 조절 스펙 §6.7과 같은 방식). 접근성 이름은 string 리소스 "닫기".
@@ -400,7 +400,13 @@ KDoc에 꼭 적을 계약
 
 - `PushlogPopover`, `PushlogPopoverDefaults`, 너비와 모션 값은 `popover`에 남긴다. 바텀시트의 닫기 버튼과 컬럼은 건드리지 않는다.
 - alert는 이 부품을 쓰지 않는다. `ModalLayer`, `overlayPane`, `OverlayBody`만 쓴다.
-- `components/overlay.md`의 부품 이름과 `related_code`를 함께 고친다.
+
+함께 고칠 문서
+
+- `docs/architecture/design-system/components/overlay.md`: 부품 이름과 `related_code`.
+- `docs/architecture/design-system/pressable.md`: 부품 표의 닫기 버튼과 겉면 사용처.
+- `docs/architecture/design-system/components/action.md`: 두 줄 라벨의 가운데 정렬.
+- `docs/architecture/design-system/README.md`: 작업 표에 dialog. 동시에 진행되는 다른 이슈도 고치는 파일이라 필요한 줄만 바꾼다.
 
 #### 경계 입력과 실패 동작
 
@@ -499,7 +505,7 @@ PR3
   - 이름이 없을 때와 `description`만 있을 때 `require`. 닫혀 있으면 예외가 없다. 제목 없는 alert의 `paneTitle`은 `description`이다.
 - 위치 순수 함수(JVM): 창 너비 400, 700, 800, 1000dp의 medium과 large, 폭 320dp의 alert, 80% 상한, 위아래 inset이 다를 때의 가운데, 좌우 inset, 키보드와 겹치지 않음·겹침·최대 높이까지 줄어듦, 0이 되는 높이.
 - 배율 순수 계산(JVM): 처음 열기, 처음부터 열림(1), 입장 도중 닫기, 퇴장 도중 다시 열기, `p < p0`, `p0 = 1`.
-- 모션(화면): 입장 50ms 뒤 닫기와 퇴장 50ms 뒤 다시 열기에서 이어지는 두 프레임의 배율이 튀지 않는다. 두 번째로 열 때도 1.3에서 시작한다. "애니메이션 삭제"면 배율이 1이다.
+- 모션(화면): 입장 50ms 뒤 닫으면 퇴장 중에 배율이 변하지 않는다. 퇴장 50ms 뒤 다시 열면 배율이 `s0`를 넘지 않고 1까지 단조롭게 줄어든다. 두 번째로 열 때도 1.3에서 시작한다. "애니메이션 삭제"면 배율이 1이다.
 - alert 버튼 배치
   - 1배에서 가로이고 2배에서 세로인 라벨("삭제하기")로 두 배치를 모두 확인한다. "취소"와 "확인"은 2배에서도 가로로 남을 수 있어 쓰지 않는다.
   - 가로는 보조, 주 순서이고 세로는 주, 보조 순서다. Tab과 TalkBack(`traversalFrom`) 순서를 모두 본다. RTL도 본다.
@@ -575,7 +581,7 @@ PR4~PR9의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 �
 
 | | SEED(768dp 미만 90%, 이상 `min(크기, W - 40dp)`) | 늘 `min(크기, 0.9W)` | 768dp 미만 `min(크기, 0.9W)`, 이상 `min(크기, W - 40dp)` |
 |---|---|---|---|
-| 정확성 | 정의와 같다. 약 534~767dp에서 medium이 480dp를 넘어 §7.3과 어긋난다 | §7.3의 480dp, 800dp, 90%를 모두 지킨다. 768~888dp의 large가 SEED보다 최대 40dp 좁다 | medium 480dp는 지킨다. 768dp 이상에서 90%를 넘는다 |
+| 정확성 | 정의와 같다. 약 534~767dp에서 medium이 480dp를 넘어 §7.3과 어긋난다 | §7.3의 480dp, 800dp, 90%를 모두 지킨다. 768~888dp의 large가 SEED보다 최대 44dp 좁다(`W` 840dp에서 SEED 800dp, 이 안 756dp) | medium 480dp는 지킨다. 768dp 이상에서 90%를 넘는다 |
 | 안정성 | 768dp에서 medium이 690dp에서 480dp로 줄어 본문이 다시 줄바꿈된다 | 끊기는 곳이 없다 | large가 690dp에서 728dp로 뛴다 |
 | 확장성 | 저장소에 없는 breakpoint 상수가 생긴다 | 식 하나다 | breakpoint 상수가 생긴다 |
 | 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
