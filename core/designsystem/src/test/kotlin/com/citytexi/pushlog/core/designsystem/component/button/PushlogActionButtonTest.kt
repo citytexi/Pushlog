@@ -1,6 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.button
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +19,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.ui.preview.PreviewSampleIcons
@@ -111,5 +115,23 @@ class PushlogActionButtonTest {
         val bounds = composeRule.onNodeWithContentDescription("추가").fetchSemanticsNode().touchBoundsInRoot
         val min = 40.dp.value * density
         assertTrue("touch ${bounds.width}x${bounds.height} < $min", bounds.width >= min && bounds.height >= min)
+    }
+
+    @Test
+    fun wrappedLabelIsCentred() {
+        val label = "받은 알림 기록 전체를 삭제"
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                PushlogActionButton(text = label, onClick = {}, modifier = Modifier.width(120.dp))
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertEquals(2, layout.lineCount)
+        repeat(layout.lineCount) { line ->
+            val lineCentre = (layout.getLineLeft(line) + layout.getLineRight(line)) / 2
+            assertEquals("line $line", layout.size.width / 2f, lineCentre, 1f)
+        }
     }
 }

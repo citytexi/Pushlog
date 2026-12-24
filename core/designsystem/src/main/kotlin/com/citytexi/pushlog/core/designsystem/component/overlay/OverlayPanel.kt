@@ -1,4 +1,4 @@
-package com.citytexi.pushlog.core.designsystem.component.popover
+package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
@@ -18,40 +18,39 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
-import com.citytexi.pushlog.core.designsystem.component.overlay.OverlayBody
-import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPane
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTapPositionArea
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
-import com.citytexi.pushlog.core.designsystem.theme.shadow.pushlogShadow
 
 /**
- * popover의 겉면. [onClose]는 닫기 버튼과 접근성 닫기 동작이 부른다.
- * 한 번에 하나만 가도록 [ModalLayerState.request]를 거친다.
+ * 오버레이의 겉면. [onClose]는 닫기 버튼과 접근성 닫기 동작이 부른다.
+ * 한 번에 하나만 가도록 [ModalLayerState.request]를 거친다. [shadow]는 배경보다 먼저 걸어 배경 뒤에 그린다.
+ * [closeIconTop]은 겉면 위에서 닫기 아이콘까지의 거리다.
  */
 @Composable
-internal fun PopoverSurface(
+internal fun OverlayPanel(
     state: ModalLayerState,
     paneTitle: String,
     onClose: () -> Unit,
     showCloseButton: Boolean,
     hasTitle: Boolean,
+    closeIconTop: Dp,
     header: @Composable () -> Unit,
     body: @Composable () -> Unit,
     footer: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    shadow: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(PushlogTheme.radius.r5)
     Box(
         modifier
             .overlayPane(state, paneTitle, onClose)
-            .pushlogShadow(PushlogTheme.shadow.s3, shape)
+            .then(shadow)
             .background(PushlogTheme.color.bg.layerFloating, shape)
-            // 막지 않으면 빈 곳을 누른 탭이 뒤의 바깥 탭 영역으로 새어 popover가 닫힌다.
+            // 막지 않으면 빈 곳을 누른 탭이 뒤의 바깥 탭 영역으로 새어 오버레이가 닫힌다.
             .pushlogTapPositionArea(enabled = true) {},
         propagateMinConstraints = true,
     ) {
-        PopoverColumn(
+        OverlayColumn(
             ime = WindowInsets.ime,
             header = header,
             body = body,
@@ -66,8 +65,9 @@ internal fun PopoverSurface(
         if (showCloseButton) {
             // 겉면이 넘기는 최소 너비를 버튼이 받지 않게 한 겹 둔다.
             Box(Modifier.matchParentSize()) {
-                PopoverCloseButton(
+                OverlayCloseButton(
                     onClick = { state.request(onClose) },
+                    iconTop = closeIconTop,
                     bodyStartsBelowIcon = !hasTitle,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
@@ -77,7 +77,7 @@ internal fun PopoverSurface(
 }
 
 @Composable
-internal fun PopoverBody(
+internal fun OverlayPanelBody(
     padding: PaddingValues,
     scrollableState: ScrollableState?,
     hasHeader: Boolean,
@@ -96,7 +96,7 @@ internal fun PopoverBody(
 }
 
 @Composable
-internal fun PopoverFooter(content: @Composable ColumnScope.() -> Unit) {
+internal fun OverlayPanelFooter(content: @Composable ColumnScope.() -> Unit) {
     val dimension = PushlogTheme.dimension
     Column(
         Modifier.padding(start = dimension.x6, top = footerPaddingTop(), end = dimension.x6, bottom = dimension.x6),

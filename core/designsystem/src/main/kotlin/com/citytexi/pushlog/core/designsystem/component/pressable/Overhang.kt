@@ -9,9 +9,9 @@ import androidx.compose.ui.unit.offset
  * 사방으로 [overhang]만큼 걸치게 놓는다. 부모에는 그만큼 작게 알려 그리는 위치는 그대로이고 판정 영역만 이웃 위로 겹친다.
  * 뒤에 판정 영역 크기를 준다.
  */
-internal fun Modifier.overhang(overhang: Dp): Modifier = overhang(overhang, overhang)
+internal fun Modifier.overhang(overhang: Dp): Modifier = overhang(horizontal = overhang, vertical = overhang)
 
-/** 가로와 세로를 따로 주는 [overhang]이다. 0 이하인 축은 걸치지 않는다. */
+/** 좌우로 [horizontal], 위아래로 [vertical]만큼 걸치게 놓는다. */
 internal fun Modifier.overhang(
     horizontal: Dp,
     vertical: Dp,

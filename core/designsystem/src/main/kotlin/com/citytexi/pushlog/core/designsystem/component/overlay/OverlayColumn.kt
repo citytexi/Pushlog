@@ -1,4 +1,4 @@
-package com.citytexi.pushlog.core.designsystem.component.popover
+package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,7 +28,7 @@ private val MinBodyHeight = 48.dp
  * [body]는 셋 가운데 가장 넓은 폭을 채운다. 좁으면 본문에 그리는 구분선이 폭 중간에서 끊긴다.
  */
 @Composable
-internal fun PopoverColumn(
+internal fun OverlayColumn(
     ime: WindowInsets,
     header: @Composable () -> Unit,
     body: @Composable () -> Unit,

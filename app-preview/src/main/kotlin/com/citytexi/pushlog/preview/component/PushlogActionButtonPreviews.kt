@@ -1,6 +1,10 @@
 package com.citytexi.pushlog.preview.component
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.citytexi.pushlog.core.designsystem.component.button.PushlogActionButton
 import com.citytexi.pushlog.core.designsystem.component.button.PushlogActionButtonSize
 import com.citytexi.pushlog.core.designsystem.component.button.PushlogActionButtonVariant
 import com.citytexi.pushlog.core.designsystem.theme.PushlogPreviewTheme
@@ -70,5 +74,15 @@ private fun PushlogActionButtonSizeMediumPreview() {
 private fun PushlogActionButtonSizeLargePreview() {
     PushlogPreviewTheme {
         PreviewBody { ActionButtonSizeSection(PushlogActionButtonSize.LARGE) }
+    }
+}
+
+@PushlogPreview
+@Composable
+private fun PushlogActionButtonWrappedLabelPreview() {
+    PushlogPreviewTheme {
+        PreviewBody {
+            PushlogActionButton(text = "Delete all saved notifications", onClick = {}, modifier = Modifier.width(200.dp))
+        }
     }
 }
