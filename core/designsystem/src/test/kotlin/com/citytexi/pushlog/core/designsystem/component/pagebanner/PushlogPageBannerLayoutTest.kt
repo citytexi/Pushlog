@@ -79,6 +79,16 @@ class PushlogPageBannerLayoutTest {
     fun dismissibleFillsWidthAtMinHeight() = assertOneLineSize { PushlogDismissiblePageBanner("본문", {}, it) }
 
     @Test
+    fun givenWidthWins() {
+        show {
+            PushlogPageBanner("", Modifier.width(120.dp).testTag("readOnly"))
+            PushlogActionablePageBanner("", {}, Modifier.width(120.dp).testTag("actionable"))
+            PushlogDismissiblePageBanner("", {}, Modifier.width(120.dp).testTag("dismissible"))
+        }
+        forEachForm { assertEquals(it, 120.dp, composeRule.onNodeWithTag(it).getUnclippedBoundsInRoot().width) }
+    }
+
+    @Test
     fun actionKeepsOneLineHeight() = assertOneLineSize { PushlogPageBanner("본문", it, action = action) }
 
     @Test
