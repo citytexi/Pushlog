@@ -1,13 +1,16 @@
 import contextlib
+import errno
 import hashlib
 import http.client
 import io
+import os
 import sys
 import tempfile
 import unittest
 import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -121,8 +124,8 @@ class ParseListTest(unittest.TestCase):
             parse_list("# 설명\n\n")
 
     def test_repository_list_is_valid(self):
-        text = (Path(__file__).resolve().parent / "jars.txt").read_text(encoding="utf-8")
-        self.assertEqual(list(parse_list(text)), ["14-robolectric-10818077-i7", "16-robolectric-13921718-i7"])
+        # 버전은 고정하지 않는다. SDK 를 바꾸는 PR 이 jars.txt 만 고치면 되게 한다
+        self.assertTrue(parse_list(sdks.DEFAULT_LIST.read_text(encoding="utf-8")))
 
 
 class InstalledTest(TempDirTest):
@@ -267,6 +270,32 @@ class FetchTest(TempDirTest):
         self.assertEqual(self.snapshot.read_text(), f"{V1}\n")
         self.assertIn("robolectric sdks: fetched=1 present=1/2\n", out)
 
+    def test_fetch_does_not_retry_when_disk_is_full(self):
+        real_open = Path.open
+
+        def open_with_full_disk(path, *args, **kwargs):
+            f = real_open(path, *args, **kwargs)
+            if path.name.endswith(".part"):
+                self.addCleanup(f.close)
+                f = mock.MagicMock(wraps=f)
+                f.__enter__.return_value = f
+                f.write.side_effect = OSError(errno.ENOSPC, "No space left on device")
+            return f
+
+        net = FakeNetwork(FakeResponse(DATA1))
+        with mock.patch.object(Path, "open", open_with_full_disk):
+            code, out = net.fetch(self.root, self.snapshot, {V1: HASH1})
+        self.assertEqual((code, len(net.urls), net.waits), (1, 1, []))
+        self.assertIn("reason=OSError\n", out)
+        self.assertFalse(self.part(V1).exists())
+
+    def test_interrupted_fetch_keeps_snapshot_of_finished_jars(self):
+        net = FakeNetwork(FakeResponse(DATA1), FakeResponse(b"jar", error=KeyboardInterrupt()))
+        with self.assertRaises(KeyboardInterrupt):
+            net.fetch(self.root, self.snapshot, JARS)
+        self.assertEqual(self.snapshot.read_text(), f"{V1}\n")
+        self.assertFalse(self.part(V2).exists())
+
     def test_fetch_without_content_length(self):
         code, _ = FakeNetwork(FakeResponse(DATA1, {})).fetch(self.root, self.snapshot, {V1: HASH1})
         self.assertEqual(code, 0)
@@ -340,6 +369,26 @@ class ReportTest(TempDirTest):
 
 
 class MainTest(TempDirTest):
+    def run_main(self, command, folder):
+        jar_list = self.tmp / "list.txt"
+        jar_list.write_text(f"{V1} {HASH1}\n")
+        return capture(sdks.main, [
+            command, "--dir", folder, "--snapshot", str(self.snapshot), "--list", str(jar_list),
+        ])
+
+    def test_main_expands_home(self):
+        # 워크플로는 ~ 를 셸이 풀지 않는 환경변수로 넘긴다
+        put(self.root, V1, DATA1)
+        with mock.patch.dict(os.environ, {"HOME": str(self.tmp)}):
+            code, out = self.run_main("verify", "~/jars")
+        self.assertEqual((code, out), (0, "robolectric sdks: verified=1/1 removed=0\n"))
+
+    def test_main_returns_report_failure(self):
+        put(self.root, V2, DATA2)
+        self.snapshot.write_text("")
+        code, _ = self.run_main("report", str(self.root))
+        self.assertEqual(code, 1)
+
     def test_main_returns_2(self):
         good = self.tmp / "good.txt"
         good.write_text(f"{V1} {HASH1}\n")

@@ -61,7 +61,7 @@
 |---|---|
 | `test_parse_ignores_comments_and_blank_lines` | 주석, 빈 줄, 항목 2개에서 항목 2개만 순서대로 |
 | `test_parse_rejects_malformed_lines` | `subTest`로 칸 1개, 칸 3개, 버전 `a/b`, 127자리, 대문자 해시, 중복 버전, 항목 없음. 모두 `ListError`. 줄이 있는 오류에는 줄 번호가 있다 |
-| `test_repository_list_is_valid` | 저장소의 `jars.txt`를 읽으면 키가 `["14-robolectric-10818077-i7", "16-robolectric-13921718-i7"]` |
+| `test_repository_list_is_valid` | 저장소의 `jars.txt`가 읽히고 비어 있지 않다. 버전은 고정하지 않는다 |
 | `test_installed_counts_only_jars` | pom, `.jar.sha512`, `.jar.part`만 있는 버전은 빠진다. 폴더가 없으면 빈 집합 |
 | `test_verify_removes_only_mismatched_jar` | 0을 돌려주고, 맞는 jar는 남고 틀린 jar는 없어지며, 스냅샷은 맞는 버전 한 줄, 출력에 `robolectric sdks: verified=1/2 removed=1`과 `::warning::SHA-512가 목록과 달라 지웠다: <버전>` |
 | `test_verify_without_directory` | 0, 빈 스냅샷, `verified=0/2 removed=0` |
@@ -93,7 +93,7 @@ Expected: `ModuleNotFoundError: No module named 'sdks'`
 - Consumes: Task 1의 함수 전부
 - Produces:
   - `BASE_URL = "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented"`
-  - `retry_wait(attempt: int, retry_after: str | None, now: datetime) -> float`: `attempt`는 방금 실패한 시도 번호(1부터)
+  - `retry_wait(attempt: int, retry_after: str | None, now: datetime) -> float | None`: `attempt`는 방금 실패한 시도 번호(1부터). 60초를 넘으면 `None`이고 재시도하지 않는다
   - `fetch(root: Path, snapshot: Path, jars: dict[str, str], *, open_url=urllib.request.urlopen, sleep=time.sleep) -> int`. `open_url(url, timeout=30)`으로 부른다
 
 - [ ] **Step 1: 실패하는 테스트를 쓴다.** 가짜 `open_url`은 준비한 결과를 차례로 돌려주거나 던지고, 받은 URL을 기록한다. 응답은 `read(n)`, `headers.get`, `with`를 지원한다. 가짜 `sleep`은 받은 값을 기록한다.
@@ -109,7 +109,7 @@ Expected: `ModuleNotFoundError: No module named 'sdks'`
 | `test_fetch_keeps_earlier_jar_on_failure` | 첫 jar 성공, 둘째 404면 1, 첫 jar와 스냅샷의 첫 버전이 남고 `present=1/2` |
 | `test_fetch_without_content_length` | 헤더가 없어도 해시가 맞으면 0 |
 | `test_fetch_overwrites_stale_part` | `.part`에 옛 내용이 있어도 0이고 해시가 맞는다 |
-| `test_retry_wait` | `(1, None)`→5, `(4, None)`→40, `(1, "30")`→30, `(3, "7")`→20, `(1, "600")`→60, 45초 뒤 HTTP 날짜→45, 지난 날짜→5, `"-3"`→5, `"abc"`→5 |
+| `test_retry_wait` | `(1, None)`→5, `(4, None)`→40, `(1, "30")`→30, `(3, "7")`→20, `(1, "61")`→`None`, 45초 뒤 HTTP 날짜→45, 지난 날짜→5, `"-3"`→5, `"abc"`→5 |
 
 - [ ] **Step 2: 실패를 확인한다.** Task 1의 명령. Expected: `ImportError` 또는 `AttributeError`
 
@@ -132,7 +132,7 @@ Expected: `robolectric sdks: fetched=1 present=1/1`, 종료 코드 0. 네트워�
 
 **Interfaces:**
 - Consumes: `sdks.py verify|fetch|report --dir --snapshot`
-- Produces: 액션 입력 `robolectric-sdks`, 출력 `robolectric-sdks-key`, `robolectric-sdks-path`, `robolectric-sdks-cache-hit`
+- Produces: 액션 입력 `robolectric-sdks`, 출력 `robolectric-sdks-key`, `robolectric-sdks-path`, `robolectric-sdks-snapshot`, `robolectric-sdks-cache-hit`
 
 - [ ] **Step 1: `action.yml`에 스펙의 입력, 출력, 세 단계를 더한다.** 출력마다 `description`을 적는다. 주석으로 PR 런이 읽기만 하는 이유, `restore-keys`를 쓰지 않는 이유, 복원한 jar를 검증하는 이유를 적는다.
 

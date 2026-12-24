@@ -139,9 +139,9 @@ robolectric sdks: downloaded <버전>
 ### `setup-android-build`
 
 - 입력 `robolectric-sdks`: `"true"` 또는 `"false"`, 기본 `"false"`
-- 출력 `robolectric-sdks-key`, `robolectric-sdks-path`, `robolectric-sdks-cache-hit`. 입력이 꺼져 있으면 빈 문자열이다.
+- 출력 `robolectric-sdks-key`, `robolectric-sdks-path`, `robolectric-sdks-snapshot`, `robolectric-sdks-cache-hit`. 입력이 꺼져 있으면 빈 문자열이다.
 
-기존 단계 뒤에 아래를 더한다. 키와 경로는 첫 단계 한 곳에서만 정한다.
+기존 단계 뒤에 아래를 더한다. 키와 경로, 스냅샷 파일은 첫 단계 한 곳에서만 정한다.
 
 ```yaml
 outputs:
@@ -149,6 +149,8 @@ outputs:
     value: ${{ steps.robolectric-sdks-config.outputs.key }}
   robolectric-sdks-path:
     value: ${{ steps.robolectric-sdks-config.outputs.path }}
+  robolectric-sdks-snapshot:
+    value: ${{ steps.robolectric-sdks-config.outputs.snapshot }}
   robolectric-sdks-cache-hit:
     value: ${{ steps.robolectric-sdks-restore.outputs.cache-hit }}
 
@@ -161,6 +163,7 @@ outputs:
   run: |
     echo "key=$KEY" >> "$GITHUB_OUTPUT"
     echo "path=~/.m2/repository/org/robolectric/android-all-instrumented" >> "$GITHUB_OUTPUT"
+    echo "snapshot=$RUNNER_TEMP/robolectric-sdks-snapshot.txt" >> "$GITHUB_OUTPUT"
 
 - name: Restore Robolectric SDKs
   id: robolectric-sdks-restore
@@ -175,9 +178,10 @@ outputs:
   shell: bash
   env:
     SDKS_DIR: ${{ steps.robolectric-sdks-config.outputs.path }}
+    SDKS_SNAPSHOT: ${{ steps.robolectric-sdks-config.outputs.snapshot }}
   run: >-
     python3 .github/scripts/robolectric_sdks/sdks.py verify
-    --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+    --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 ```
 
 - `restore-keys`는 쓰지 않는다.
@@ -201,9 +205,10 @@ outputs:
   timeout-minutes: 10
   env:
     SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+    SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
   run: >-
-    python3 .github/scripts/robolectric_sdks/sdks.py fetch
-    --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+    exec python3 .github/scripts/robolectric_sdks/sdks.py fetch
+    --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 
 - name: Save Robolectric SDKs
   if: >-
@@ -220,13 +225,15 @@ outputs:
   if: ${{ !cancelled() && steps.changes.outputs.code != 'false' && steps.setup.outcome == 'success' }}
   env:
     SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+    SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
   run: >-
     python3 .github/scripts/robolectric_sdks/sdks.py report
-    --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+    --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 ```
 
 - `push` 트리거는 `develop`에만 걸려 있어 `github.event_name == 'push'`가 곧 `develop` push다.
 - `conclusion`은 `continue-on-error` 때문에 실패해도 `success`다. 저장 조건에는 `outcome`을 쓴다.
+- 받기는 `exec`로 실행한다. 단계가 시간 초과로 끝날 때 신호가 `python3`에 바로 가야 한다. `bash`만 끝나면 받기가 `Test`와 함께 돌아 `downloaded` 값이 틀릴 수 있다.
 - 확인 단계는 `Test`가 실패해도 돈다. `setup`이 실패하면 스냅샷이 없으므로 건너뛴다.
 
 ### `ui-diff.yml`의 `render`
@@ -242,9 +249,10 @@ outputs:
   continue-on-error: true
   env:
     SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+    SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
   run: >-
     python3 .github/scripts/robolectric_sdks/sdks.py report
-    --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+    --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 ```
 
 ### 정리와 비우기

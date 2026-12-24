@@ -43,7 +43,8 @@ jobs:
           robolectric-sdks: "true"
 
       # push 트리거는 develop 에만 걸려 있다. 테스트가 FROM-CACHE 여도 캐시를 채우도록 테스트와 따로 받는다.
-      # 받지 못해도 Robolectric 이 테스트 중에 받으므로 잡을 실패시키지 않는다
+      # 받지 못해도 Robolectric 이 테스트 중에 받으므로 잡을 실패시키지 않는다.
+      # exec: 시간 초과의 신호가 python 에 바로 가게 한다. bash 만 죽으면 받기가 테스트와 함께 돌아 확인 결과가 틀릴 수 있다
       - name: Fetch Robolectric SDKs
         id: fetch_sdks
         if: github.event_name == 'push' && steps.changes.outputs.code != 'false'
@@ -51,9 +52,10 @@ jobs:
         timeout-minutes: 10
         env:
           SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+          SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
         run: >-
-          python3 .github/scripts/robolectric_sdks/sdks.py fetch
-          --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+          exec python3 .github/scripts/robolectric_sdks/sdks.py fetch
+          --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 
       # conclusion 은 continue-on-error 때문에 실패해도 success 라 outcome 을 본다.
       # cache-hit 은 캐시가 없으면 "false" 가 아니라 빈 문자열이다
@@ -80,9 +82,10 @@ jobs:
         if: ${{ !cancelled() && steps.changes.outputs.code != 'false' && steps.setup.outcome == 'success' }}
         env:
           SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+          SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
         run: >-
           python3 .github/scripts/robolectric_sdks/sdks.py report
-          --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+          --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 
       # 실패해도 결과를 남긴다. 포크 PR 은 토큰이 읽기 전용이라 체크를 못 쓰므로 이 단계 실패는 무시한다
       - name: Publish test report

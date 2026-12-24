@@ -18,6 +18,9 @@ outputs:
   robolectric-sdks-path:
     description: Robolectric SDK jar 폴더. 저장할 때도 이 문자열을 그대로 써야 같은 캐시로 본다. robolectric-sdks 가 꺼져 있으면 빈 문자열이다
     value: ${{ steps.robolectric-sdks-config.outputs.path }}
+  robolectric-sdks-snapshot:
+    description: 테스트 전에 있던 jar 를 적은 파일. robolectric-sdks 가 꺼져 있으면 빈 문자열이다
+    value: ${{ steps.robolectric-sdks-config.outputs.snapshot }}
   robolectric-sdks-cache-hit:
     description: 캐시를 복원했으면 "true". 캐시가 없거나 robolectric-sdks 가 꺼져 있으면 빈 문자열이다
     value: ${{ steps.robolectric-sdks-restore.outputs.cache-hit }}
@@ -62,6 +65,7 @@ runs:
       run: |
         echo "key=$KEY" >> "$GITHUB_OUTPUT"
         echo "path=~/.m2/repository/org/robolectric/android-all-instrumented" >> "$GITHUB_OUTPUT"
+        echo "snapshot=$RUNNER_TEMP/robolectric-sdks-snapshot.txt" >> "$GITHUB_OUTPUT"
 
     # 여기서는 읽기만 한다. PR 런이 저장한 캐시는 그 PR 만 쓸 수 있고 저장소 한도만 차지하므로, 저장은 develop push 런의 test.yml 이 한다.
     # restore-keys 는 쓰지 않는다. 옛 묶음의 jar 가 섞이면 목록 누락 검사가 틀린다
@@ -79,6 +83,7 @@ runs:
       shell: bash
       env:
         SDKS_DIR: ${{ steps.robolectric-sdks-config.outputs.path }}
+        SDKS_SNAPSHOT: ${{ steps.robolectric-sdks-config.outputs.snapshot }}
       run: >-
         python3 .github/scripts/robolectric_sdks/sdks.py verify
-        --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+        --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"

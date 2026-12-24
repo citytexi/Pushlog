@@ -160,9 +160,10 @@ jobs:
         continue-on-error: true
         env:
           SDKS_DIR: ${{ steps.setup.outputs.robolectric-sdks-path }}
+          SDKS_SNAPSHOT: ${{ steps.setup.outputs.robolectric-sdks-snapshot }}
         run: >-
           python3 .github/scripts/robolectric_sdks/sdks.py report
-          --dir "$SDKS_DIR" --snapshot "$RUNNER_TEMP/robolectric-sdks-snapshot.txt"
+          --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
 
       # upload-artifact 는 매치된 파일의 공통 조상을 루트로 잡으므로, 레포 구조를 따로 만들어 올린다
       - name: Stage results
