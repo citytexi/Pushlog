@@ -449,6 +449,23 @@ class SheetDragStateTest : SheetDragStateTestBase() {
     }
 
     @Test
+    fun restoredIndexBeyondFewerSnapsOpensAtLast() =
+        testScope.runTest {
+            val state = newState(current = 2)
+            assertFalse(state.canExpand)
+            assertFalse(state.canCollapse)
+            assertEquals(1f, state.scrimFade)
+            reset(state)
+            runCurrent()
+
+            measure(state, snaps = SheetSnaps(listOf(320f, 0f), hasSnapPoints = true))
+
+            assertEquals(0f, state.offset)
+            assertFalse(state.canExpand)
+            assertTrue(state.canCollapse)
+        }
+
+    @Test
     fun nullToSnapsTakesTop() {
         val state = newState()
         state.onMeasured(SNAP_HEIGHT, SNAP_HEIGHT)

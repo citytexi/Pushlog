@@ -243,6 +243,42 @@ class SheetDragStateKeyboardTest : SheetDragStateTestBase() {
             frames(ENOUGH_FRAMES)
 
             assertEquals(0f, state.offset)
+
+            visible = true
+            reset(state)
+            frames(ENOUGH_FRAMES)
+            assertEquals("reopening returns to the snap", 320f, state.offset)
+        }
+
+    // 멈춰 있을 오프셋으로 재면 키보드가 나타나는 순간 뒤 화면이 밝아졌다가 다시 어두워진다.
+    @Test
+    fun keyboardDoesNotLightenScrim() =
+        testScope.runTest {
+            val state = snapState()
+            measureWithKeyboard(state, keyboard = 20f)
+            assertEquals(1f, state.scrimFade)
+            frames(4)
+            assertTrue("moving: ${state.offset}", state.offset > 0f && state.offset < 660f)
+            assertEquals(1f, state.scrimFade)
+        }
+
+    @Test
+    fun keyboardGoneDuringDragKeepsOffset() =
+        testScope.runTest {
+            val state = snapState(current = 1)
+            measureWithKeyboard(state, keyboard = 300f)
+            frames(ENOUGH_FRAMES)
+            state.dragBy(100f)
+
+            measure(state)
+            assertFalse(state.isSettling)
+            frames(ENOUGH_FRAMES)
+            assertEquals(100f, state.offset)
+
+            settle(state)
+            frames(ENOUGH_FRAMES)
+            assertEquals(0, requests)
+            assertEquals("the nearest snap", 0f, state.offset)
         }
 
     // 자리가 없는 시트는 내용 높이와 함께 키보드를 따라간다. 모션을 더하면 늦게 따라간다.
