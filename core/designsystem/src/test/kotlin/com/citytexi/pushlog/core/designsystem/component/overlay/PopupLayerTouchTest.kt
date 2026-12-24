@@ -74,11 +74,14 @@ class PopupLayerTouchTest {
         assertEquals(OUTSIDE_ONCE, host.reasons)
     }
 
+    // 화면이 돌아가 있으면 지워진 좌표가 (0, 0)이 아니라 화면의 다른 모서리로 온다. SDK 34에서 잰 값이다.
     @Test
     fun clearedCoordinatesAreIgnored() {
         open()
-        sendOutside(0f, 0f)
-        assertEquals(NONE, host.reasons)
+        listOf(0f to 0f, 0f to 1080f, 2400f to 0f).forEach { (x, y) ->
+            sendOutside(x, y, pressure = 0f)
+            assertEquals("($x, $y)", NONE, host.reasons)
+        }
         sendOutside(5f, 5f)
         assertEquals(OUTSIDE_ONCE, host.reasons)
     }
@@ -86,7 +89,7 @@ class PopupLayerTouchTest {
     @Test
     fun filterConsumesOnlyIgnoredOutsideEvents() {
         val filter = OutsideTouchFilter { ComposeRect(10f, 10f, 50f, 50f) }
-        assertTrue("cleared", filter.consumes(MotionEvent.ACTION_OUTSIDE, 0f))
+        assertTrue("cleared", filter.consumes(MotionEvent.ACTION_OUTSIDE, 60f, pressure = 0f))
         assertTrue("on the anchor", filter.consumes(MotionEvent.ACTION_OUTSIDE, 20f))
         assertFalse("outside", filter.consumes(MotionEvent.ACTION_OUTSIDE, 60f))
         assertFalse("inside the window", filter.consumes(MotionEvent.ACTION_DOWN, 20f))
@@ -188,8 +191,9 @@ class PopupLayerTouchTest {
     private fun OutsideTouchFilter.consumes(
         action: Int,
         at: Float,
+        pressure: Float = 1f,
     ): Boolean {
-        val event = MotionEvent.obtain(0L, 0L, action, at, at, 0)
+        val event = MotionEvent.obtain(0L, 0L, action, at, at, pressure, 1f, 0, 1f, 1f, 0, 0)
         return onTouch(composeRule.activity.window.decorView, event).also { event.recycle() }
     }
 
@@ -214,11 +218,12 @@ class PopupLayerTouchTest {
     private fun sendOutside(
         x: Float,
         y: Float,
+        pressure: Float = 1f,
     ) {
         val root = checkNotNull(composeRule.popupRoot())
         composeRule.runOnUiThread {
             val time = SystemClock.uptimeMillis()
-            val event = MotionEvent.obtain(time, time, MotionEvent.ACTION_OUTSIDE, x, y, 0)
+            val event = MotionEvent.obtain(time, time, MotionEvent.ACTION_OUTSIDE, x, y, pressure, 1f, 0, 1f, 1f, 0, 0)
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             root.dispatchTouchEvent(event)
             event.recycle()

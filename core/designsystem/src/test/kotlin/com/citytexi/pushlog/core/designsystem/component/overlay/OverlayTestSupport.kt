@@ -159,6 +159,7 @@ internal fun ComposeTestRule.tapScreen(point: IntOffset) {
         PointerCoords().apply {
             x = point.x.toFloat()
             y = point.y.toFloat()
+            pressure = 1f
         }
     listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
         val event =

@@ -19,13 +19,18 @@ internal fun anchorTapArea(
     )
 }
 
-/** 좌표가 지워진 이벤트와 앵커 안의 탭이면 false. 다른 앱의 창(키보드 등)을 누르면 좌표가 (0, 0)으로 지워져 온다. */
+/**
+ * 좌표가 지워진 이벤트와 앵커 안의 탭이면 false.
+ *
+ * 다른 앱의 창(키보드 등)을 누르면 좌표와 압력이 모두 0으로 지워져 온다. 화면이 돌아가 있으면 [rawX], [rawY]는 0에서 다른 모서리로 옮겨지므로 [pressure]로 가린다.
+ */
 internal fun isOutsideTap(
     rawX: Float,
     rawY: Float,
+    pressure: Float,
     anchorArea: Rect?,
 ): Boolean {
-    val cleared = rawX == 0f && rawY == 0f
+    val cleared = pressure == 0f
     val onAnchor = anchorArea?.contains(Offset(rawX, rawY)) == true
     return !cleared && !onAnchor
 }

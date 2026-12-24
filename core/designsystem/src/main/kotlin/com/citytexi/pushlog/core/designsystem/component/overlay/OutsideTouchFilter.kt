@@ -14,5 +14,7 @@ internal class OutsideTouchFilter(
     override fun onTouch(
         view: View,
         event: MotionEvent,
-    ): Boolean = event.actionMasked == MotionEvent.ACTION_OUTSIDE && !isOutsideTap(event.rawX, event.rawY, anchorArea())
+    ): Boolean =
+        event.actionMasked == MotionEvent.ACTION_OUTSIDE &&
+            !isOutsideTap(event.rawX, event.rawY, event.pressure, anchorArea())
 }
