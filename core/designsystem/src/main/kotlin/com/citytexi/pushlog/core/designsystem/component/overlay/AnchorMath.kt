@@ -51,7 +51,7 @@ internal fun anchorConstraints(
     } else {
         Constraints(
             minWidth = minWidth,
-            maxWidth = minOf(maxWidth, maxOf(widerSide, minWidth)),
+            maxWidth = minOf(maxWidth, maxOf(widerSide, minWidth, minOf(limits.minWidthWhenCramped, width))),
             maxHeight = minOf(limits.maxHeight, height),
         )
     }
