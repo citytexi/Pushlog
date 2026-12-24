@@ -72,6 +72,20 @@ class PushlogProgressCircleMotionTest {
 
         set(0.8f)
         assertColor(range, at(THREE_OCLOCK))
+        // 새 값의 끝 길이로 건너뛰지 않았다.
+        assertColor(track, at(NINE_OCLOCK))
+    }
+
+    @Test
+    fun reduceMotionDuringTransitionSnapsToEnd() {
+        show(0.1f)
+        set(0.9f)
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS / 3)
+        assertColor(track, at(NINE_OCLOCK))
+
+        composeRule.setAnimatorScale(0f)
+        composeRule.mainClock.advanceTimeByFrame()
+        assertColor(range, at(NINE_OCLOCK))
     }
 
     @Test

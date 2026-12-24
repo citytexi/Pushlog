@@ -9,8 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -25,6 +27,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
+import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.DarkPushlogColors
+import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.LightPushlogColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,7 +49,14 @@ class PushlogSkeletonTest {
 
     @Test
     fun hiddenFromAccessibility() {
-        show { PushlogSkeleton(Modifier.width(100.dp), textStyle = PushlogTheme.typography.t4Regular) }
+        show { PushlogSkeleton(Modifier.testTag(SKELETON).width(100.dp), textStyle = PushlogTheme.typography.t4Regular) }
+
+        assertTrue(
+            composeRule
+                .onNodeWithTag(SKELETON)
+                .fetchSemanticsNode()
+                .config.isClearingSemantics,
+        )
 
         listOf(SemanticsProperties.ContentDescription, SemanticsProperties.Text, SemanticsProperties.ProgressBarRangeInfo)
             .forEach { key ->
@@ -104,6 +117,27 @@ class PushlogSkeletonTest {
         }
 
         composeRule.runOnIdle { assertEquals(expected, shapes) }
+    }
+
+    @Test
+    fun baseColorFollowsTheme() {
+        var darkTheme by mutableStateOf(false)
+        val colors = mutableMapOf<PushlogSkeletonTone, Color>()
+        composeRule.setContent {
+            PushlogTheme(darkTheme = darkTheme) {
+                PushlogSkeletonTone.entries.forEach { colors[it] = it.baseColor() }
+            }
+        }
+
+        composeRule.runOnIdle {
+            assertEquals(LightPalette.gray200, colors[PushlogSkeletonTone.NEUTRAL])
+            assertEquals(LightPushlogColors.bg.magicWeak, colors[PushlogSkeletonTone.MAGIC])
+            darkTheme = true
+        }
+        composeRule.runOnIdle {
+            assertEquals(DarkPalette.gray200, colors[PushlogSkeletonTone.NEUTRAL])
+            assertEquals(DarkPushlogColors.bg.magicWeak, colors[PushlogSkeletonTone.MAGIC])
+        }
     }
 
     private fun height(tag: String): Int =

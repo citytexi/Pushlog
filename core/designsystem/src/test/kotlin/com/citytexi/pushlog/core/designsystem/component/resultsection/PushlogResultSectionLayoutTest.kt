@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -86,6 +87,13 @@ class PushlogResultSectionLayoutTest {
         title = null
         composeRule.waitForIdle()
         assertEquals(16.dp, node(PRIMARY).top - section().top)
+    }
+
+    @Test
+    fun assetSitsDirectlyAboveTitle() {
+        show { Section(asset = { Box(Modifier.size(48.dp).testTag(ASSET)) }) }
+
+        assertEquals(node(TITLE).top, composeRule.onNodeWithTag(ASSET).getUnclippedBoundsInRoot().bottom)
     }
 
     @Test
@@ -171,10 +179,14 @@ class PushlogResultSectionLayoutTest {
     }
 
     @Composable
-    private fun Section(modifier: Modifier = Modifier) {
+    private fun Section(
+        modifier: Modifier = Modifier,
+        asset: (@Composable () -> Unit)? = null,
+    ) {
         PushlogResultSection(
             modifier = modifier.testTag(SECTION),
             size = size,
+            asset = asset,
             title = title,
             description = description,
             primaryAction = primary,
@@ -188,6 +200,7 @@ class PushlogResultSectionLayoutTest {
 
     private companion object {
         const val SECTION = "section"
+        const val ASSET = "asset"
         const val TITLE = "아직 알림이 없어요"
         const val DESCRIPTION = "알림을 받으면 여기에 모여요"
         const val PRIMARY = "새로 고침"

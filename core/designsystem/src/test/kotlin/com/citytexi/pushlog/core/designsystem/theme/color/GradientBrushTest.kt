@@ -17,6 +17,9 @@ class GradientBrushTest {
     fun zeroDegreesRunsBottomToTop() = assertLine(angle = 0f, start = Offset(100f, 100f), end = Offset(100f, 0f))
 
     @Test
+    fun twoSeventyDegreesRunsRightToLeft() = assertLine(angle = 270f, start = Offset(200f, 50f), end = Offset(0f, 50f))
+
+    @Test
     fun eightyEightDegreesKeepsCssLineLength() {
         val radians = 88 * PI / 180
         val length = 200 * sin(radians) + 100 * cos(radians)
