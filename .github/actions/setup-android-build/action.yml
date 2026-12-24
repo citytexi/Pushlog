@@ -6,6 +6,24 @@ inputs:
     description: configuration cache 를 암호화해 캐시에 저장·복원하는 키(GRADLE_ENCRYPTION_KEY). 비우면 configuration cache 만 캐시하지 않는다
     required: false
     default: ""
+  robolectric-sdks:
+    description: '"true" 면 Robolectric SDK jar 캐시를 복원하고 검증한다. Robolectric 테스트를 돌리는 잡만 켠다'
+    required: false
+    default: "false"
+
+outputs:
+  robolectric-sdks-key:
+    description: Robolectric SDK jar 캐시의 키. robolectric-sdks 가 꺼져 있으면 빈 문자열이다
+    value: ${{ steps.robolectric-sdks-config.outputs.key }}
+  robolectric-sdks-path:
+    description: Robolectric SDK jar 폴더. 저장할 때도 이 문자열을 그대로 써야 같은 캐시로 본다. robolectric-sdks 가 꺼져 있으면 빈 문자열이다
+    value: ${{ steps.robolectric-sdks-config.outputs.path }}
+  robolectric-sdks-snapshot:
+    description: 테스트 전에 있던 jar 를 적은 파일. robolectric-sdks 가 꺼져 있으면 빈 문자열이다
+    value: ${{ steps.robolectric-sdks-config.outputs.snapshot }}
+  robolectric-sdks-cache-hit:
+    description: 캐시를 복원했으면 "true". 캐시가 없거나 robolectric-sdks 가 꺼져 있으면 빈 문자열이다
+    value: ${{ steps.robolectric-sdks-restore.outputs.cache-hit }}
 
 runs:
   using: composite
@@ -36,3 +54,36 @@ runs:
         else
           echo "::warning::sdkmanager not found at $sdkmanager; skipping license acceptance"
         fi
+
+    # Robolectric 은 테스트 중에 android-all-instrumented jar 를 Maven Central 에서 재시도 없이 받는다.
+    # 키와 경로는 복원과 저장이 같아야 하므로 여기서만 정한다
+    - id: robolectric-sdks-config
+      if: inputs.robolectric-sdks == 'true'
+      shell: bash
+      env:
+        KEY: gradle-robolectric-sdks-v1-${{ hashFiles('.github/scripts/robolectric_sdks/jars.txt') }}
+      run: |
+        echo "key=$KEY" >> "$GITHUB_OUTPUT"
+        echo "path=~/.m2/repository/org/robolectric/android-all-instrumented" >> "$GITHUB_OUTPUT"
+        echo "snapshot=$RUNNER_TEMP/robolectric-sdks-snapshot.txt" >> "$GITHUB_OUTPUT"
+
+    # 여기서는 읽기만 한다. PR 런이 저장한 캐시는 그 PR 만 쓸 수 있고 저장소 한도만 차지하므로, 저장은 develop push 런의 test.yml 이 한다.
+    # restore-keys 는 쓰지 않는다. 옛 묶음의 jar 가 섞이면 목록 누락 검사가 틀린다
+    - name: Restore Robolectric SDKs
+      id: robolectric-sdks-restore
+      if: inputs.robolectric-sdks == 'true'
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ steps.robolectric-sdks-config.outputs.path }}
+        key: ${{ steps.robolectric-sdks-config.outputs.key }}
+
+    # Robolectric 은 이미 있는 jar 를 검증 없이 쓴다. 깨진 jar 는 여기서 지워 다시 받게 한다
+    - name: Verify Robolectric SDKs
+      if: inputs.robolectric-sdks == 'true'
+      shell: bash
+      env:
+        SDKS_DIR: ${{ steps.robolectric-sdks-config.outputs.path }}
+        SDKS_SNAPSHOT: ${{ steps.robolectric-sdks-config.outputs.snapshot }}
+      run: >-
+        python3 .github/scripts/robolectric_sdks/sdks.py verify
+        --dir "$SDKS_DIR" --snapshot "$SDKS_SNAPSHOT"
