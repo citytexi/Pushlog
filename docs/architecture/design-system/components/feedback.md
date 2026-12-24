@@ -103,6 +103,11 @@ tags: [architecture, design-system]
 - callout의 링크는 `LinkAnnotation.Clickable`로 글 끝에 잇는다. 글 안의 자리에 버튼을 놓는 안은 밑줄 간격과 줄바꿈까지 SEED와 같지만, 버튼 크기를 먼저 재고 긴 링크에서 배치를 한 번 더 해야 한다.
 - 그 대가로 밑줄은 글자에서 2px 떨어지지 않고 기본 자리에 있다. 링크는 줄 중간에서 나뉠 수 있고, 고리는 나뉜 줄 전체를 감싸는 상자 하나다.
 - Compose는 링크의 `interactionSource`를 내주지 않는다. `PushlogLinkText`는 글 안에서 포커스를 받는 것이 링크 하나뿐이라는 사실에 기대어 글 노드의 `hasFocus`로 고리를 그린다. 링크를 둘 이상 받으려면 이 방법부터 바꿔야 한다.
+- 화면 번역을 끈 뒤의 링크는 [미결 항목](../../../synthesis/open-questions.md#2026-12-24-화면-번역을-껐을-때-callout의-링크가-사라짐)에 있다.
+
+### 글자 대비
+
+- 진한 배너의 글자색은 `NEUTRAL_SOLID`, `WARNING_SOLID`, 다크 `POSITIVE_SOLID`(5.39:1)만 4.5:1을 넘는다. 라이트는 `INFORMATIVE_SOLID` 3.95:1, `POSITIVE_SOLID` 3.96:1, `CRITICAL_SOLID` 3.76:1이고 다크는 `INFORMATIVE_SOLID` 3.85:1, `CRITICAL_SOLID` 3.82:1이다. SEED 토큰을 그대로 옮긴 결과라 고치지 않았다. 긴 글에는 `*_WEAK`가 읽기 쉽다.
 
 ### 눌림
 

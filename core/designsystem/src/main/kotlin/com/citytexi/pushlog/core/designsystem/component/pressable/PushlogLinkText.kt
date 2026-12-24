@@ -38,7 +38,6 @@ private const val LINK_TAG = "link"
 
 /**
  * [text] 바로 뒤에 밑줄 친 링크 [linkText]를 이어 그린다. 둘 사이의 간격은 [text] 끝에 넣어 넘긴다.
- * 링크는 보조적인 내용에만 쓴다. 행동을 유도할 때는 `PushlogActionableCallout`을 쓴다.
  */
 @Composable
 internal fun PushlogLinkText(
