@@ -5,7 +5,7 @@
 - 이슈: #21 (최상위 #17), 하위 이슈 #76~#84. 이 스펙을 기다리는 이슈: #38
 - 범위: `core:designsystem`의 피드백 컴포넌트. SEED 이름으로 `alert-dialog`, `dialog`, `bottom-sheet`, `menu-sheet`, `snackbar`, `callout`, `page-banner`, `help-bubble`, `progress-circle`, `skeleton`, `badge`, `notification-badge`, `result-section`, `manner-temp`(+`manner-temp-badge`), 그리고 이 스펙에서 더한 `popover`.
 
-이 문서는 전체 분할과 오버레이 공용 계약을 정한다. PR1~PR3은 바로 계획을 쓸 수 있는 수준으로 적는다. PR3의 세부는 2026-12-24에 팀이 더했고 근거는 §11에 있다. PR4~PR8은 범위, 정해 둔 선택, 놓치기 쉬운 점을 적고, 세부는 각 이슈의 계획에서 정의 파일을 보고 정한다. PR6(#81)은 §7.6과 §11의 `#81 snackbar`에 세부까지 적었다. PR9(#84)의 세부는 §7.9에 정했다(2026-12-24).
+이 문서는 전체 분할과 오버레이 공용 계약을 정한다. PR1~PR3은 바로 계획을 쓸 수 있는 수준으로 적는다. PR3의 세부는 2026-12-24에 팀이 더했고 근거는 §11에 있다. PR4~PR7은 범위, 정해 둔 선택, 놓치기 쉬운 점을 적고, 세부는 각 이슈의 계획에서 정의 파일을 보고 정한다. PR6(#81)은 §7.6과 §11의 `#81 snackbar`에 세부까지 적었다. PR8(#83)의 세부는 §7.8에, PR9(#84)의 세부는 §7.9에 정했다(2026-12-24).
 
 ## 1. 의도
 
@@ -910,10 +910,559 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 
 ### 7.8 PR8 `PushlogCallout`, `PushlogPageBanner`
 
+이슈: #83. 이 절은 구현할 수 있는 수준으로 적는다(팀, 2026-12-24). 안을 비교한 근거는 아래 [결정 기록 (#83)](#결정-기록-83)에 있다.
+
 - 둘 다 SEED처럼 읽기만, 전체가 눌림, 닫기 버튼 세 형태가 있다. 한 함수에 `onClick`·`onDismiss`를 함께 두면 둘 다 넘기는 잘못된 조합이 생긴다. 형태마다 함수를 나눈다.
 - `magic` 톤은 `glow-magic` 그라데이션 토큰이 필요하다. 토큰의 형태는 [§7.9](#그라데이션-토큰-pr8도-따른다)를 따른다.
 - 닫기는 요청만 하고 숨기는 것은 호출하는 쪽이 한다.
 - `page-banner`의 눌림은 내용만 줄고(`CONTENT`), `callout`은 전체가 준다(`SELF`).
+
+#### 공개 API (#83)
+
+```kotlin
+// component.callout
+enum class PushlogCalloutTone { NEUTRAL, INFORMATIVE, POSITIVE, WARNING, CRITICAL, MAGIC }
+
+@Immutable
+data class PushlogCalloutLink(val text: String, val onClick: () -> Unit)
+
+@Composable
+fun PushlogCallout(
+    description: String,
+    modifier: Modifier = Modifier,
+    tone: PushlogCalloutTone = PushlogCalloutTone.NEUTRAL,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    link: PushlogCalloutLink? = null,
+)
+
+@Composable
+fun PushlogActionableCallout(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: PushlogCalloutTone = PushlogCalloutTone.NEUTRAL,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    interactionSource: MutableInteractionSource? = null,
+)
+
+@Composable
+fun PushlogDismissibleCallout(
+    description: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: PushlogCalloutTone = PushlogCalloutTone.NEUTRAL,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    link: PushlogCalloutLink? = null,
+)
+```
+
+```kotlin
+// component.pagebanner
+enum class PushlogPageBannerVariant {
+    NEUTRAL_WEAK, NEUTRAL_SOLID,
+    INFORMATIVE_WEAK, INFORMATIVE_SOLID,
+    POSITIVE_WEAK, POSITIVE_SOLID,
+    WARNING_WEAK, WARNING_SOLID,
+    CRITICAL_WEAK, CRITICAL_SOLID,
+    MAGIC,
+}
+
+@Immutable
+data class PushlogPageBannerAction(val text: String, val onClick: () -> Unit)
+
+@Composable
+fun PushlogPageBanner(
+    description: String,
+    modifier: Modifier = Modifier,
+    variant: PushlogPageBannerVariant = PushlogPageBannerVariant.NEUTRAL_WEAK,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    action: PushlogPageBannerAction? = null,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+)
+
+@Composable
+fun PushlogActionablePageBanner(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: PushlogPageBannerVariant = PushlogPageBannerVariant.NEUTRAL_WEAK,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+    interactionSource: MutableInteractionSource? = null,
+)
+
+@Composable
+fun PushlogDismissiblePageBanner(
+    description: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: PushlogPageBannerVariant = PushlogPageBannerVariant.NEUTRAL_WEAK,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+)
+```
+
+- `enabled`와 `loading`은 없다. 두 정의에 그 상태가 없다.
+- `onDismissRequest`는 부모가 숨길 때까지 여러 번 불릴 수 있다. 퇴장 애니메이션 중에 다시 눌러도 불린다. KDoc에 적는다.
+
+#### 파일 구조 (#83)
+
+| 패키지 | 파일과 하는 일 |
+|---|---|
+| `component.callout` | 공개 함수·타입마다 파일 하나, 세 형태가 함께 쓰는 `internal` 배치 |
+| `component.pagebanner` | 공개 함수·타입마다 파일 하나, 세 형태가 함께 쓰는 `internal` 배치, 본문과 action의 배치, action 버튼 |
+| `component.dismissbutton` | `internal` `DismissButton`. 두 컴포넌트가 함께 쓴다 |
+| `component.messagetext` | 제목과 본문을 한 `AnnotatedString`으로 잇는 `internal` 순수 함수. 두 컴포넌트가 함께 쓴다 |
+| `component.icon` | 새 `ChevronRightLineDrawing.kt`. `XmarkLineDrawing.kt`를 `component.overlay`에서 옮긴다. `OverlayCloseButton.kt`와 `BottomSheetCloseButton.kt`는 import만 바뀐다 |
+| `component.pressable` | 새 `PressableGradient`, 새 `PushlogLinkText`(`internal`). `PushlogPressableSurface.kt`, `PushlogPressable.kt`, `PressColorNode.kt`를 고친다 |
+| `theme.color` | `PushlogGradientColors`에 토큰 둘을 더한다 |
+| `theme.typography` | `PushlogSkeleton`의 한 줄 재기를 옮긴 `@Composable internal fun rememberLineHeight(style: TextStyle): Dp`. 동작은 그대로다 |
+
+- `licenses/seed-design-NOTICE`에 `IconChevronRightLine`(`@karrotmarket/react-monochrome-icon` 1.35.0)의 출처를 더한다. "오버레이 닫기 버튼의 X 경로"는 callout과 page-banner도 쓰므로 "닫기 버튼의 X 경로"로 고친다.
+- 문서는 `components/feedback.md`에 선택 이유와 SEED와 다른 점을 적는다. `pressable.md`의 부품 표에 더할 줄은 PR 본문에서 제안한다.
+
+#### 배치 값 (#83)
+
+| | callout | page-banner |
+|---|---|---|
+| 여백 | 사방 `x3Half`(14dp) | 좌우 `x4`(16dp), 위아래 `x2Half`(10dp) |
+| 최소 높이(여백 포함) | 50dp. 토큰이 없어 `private` 상수에 SEED `callout.yaml` 출처를 단다 | `x10`(40dp) |
+| 모서리 | `r2Half`(10dp) | 없음 |
+| 앞 아이콘 | `x4`(16dp), 뒤 간격 `x3`(12dp), 세로 가운데 | `x4`, 뒤 간격 `x2`(8dp), 첫 줄 가운데 |
+| 제목 / 본문 | `t4Bold` / `t4Regular` | `t4Bold` / `t4Medium` |
+| 링크 / action | 링크 `t4Regular`에 밑줄 | action `t3Bold`, 본문과의 간격 `x1Half`(6dp) |
+| chevron | `x4`, 앞 간격 `x3`, 세로 가운데 | `x4`, 앞 간격 `x2`, 세로 가운데 |
+| 닫기 버튼 | 40dp, 아이콘 `x4`, 배치에는 16dp로 알림, 앞 간격 `x3`, 세로 가운데 | 같음. 앞 간격 `x2` |
+
+- 너비는 부모를 채운다. `modifier`로 너비를 주면 그 값이 이긴다. 최대 줄 수는 없다. 글이 길면 줄이 늘고 높이가 자란다. 아이콘과 닫기 버튼은 줄지 않고 글이 남은 너비를 갖는다.
+- callout의 내용은 세로 가운데, page-banner의 내용은 위쪽에 맞춘다. page-banner는 최소 높이와 여백을 내용의 `Row`에 준다. 눌리는 형태에서 표면에만 주면 `PushlogPressableSurface`가 내용을 가운데로 밀어 형태마다 0.5dp 어긋난다.
+- 높이는 내용이 정한다. `modifier`로 더 큰 높이를 주는 것은 받치지 않는다. KDoc에 적는다.
+- 읽기만 하는 형태와 닫는 형태의 뿌리는 `Modifier.background(색 또는 Brush, 모양)`로 그리고 `clip`하지 않는다. callout 닫기 버튼의 고리가 끝 가장자리 밖으로 2dp 나가기 때문이다.
+
+#### 색 (#83)
+
+색은 `PushlogCalloutTone`과 `PushlogPageBannerVariant`의 `internal` 멤버가 `else` 없는 `when (this)`로 답한다(`PushlogActionButtonVariant`와 같다). 글자색 하나를 앞 아이콘, 제목, 본문, 링크, action, chevron, X 아이콘이 함께 쓴다.
+
+| callout 톤 | 배경 | 눌림 배경 | 글자와 아이콘 |
+|---|---|---|---|
+| `NEUTRAL` | `bg.neutralWeak` | `bg.neutralWeakPressed` | `fg.neutral` |
+| `INFORMATIVE` | `bg.informativeWeak` | `bg.informativeWeakPressed` | `fg.informativeContrast` |
+| `POSITIVE` | `bg.positiveWeak` | `bg.positiveWeakPressed` | `fg.positiveContrast` |
+| `WARNING` | `bg.warningWeak` | `bg.warningWeakPressed` | `fg.warningContrast` |
+| `CRITICAL` | `bg.criticalWeak` | `bg.criticalWeakPressed` | `fg.criticalContrast` |
+| `MAGIC` | `gradient.glowMagic` | `gradient.glowMagicPressed` | `fg.neutral` |
+
+page-banner의 `*_WEAK` 다섯과 `MAGIC`은 위 표의 같은 톤과 같다. `*_SOLID`는 아래와 같다.
+
+| page-banner variant | 배경 | 눌림 배경 | 글자와 아이콘 |
+|---|---|---|---|
+| `NEUTRAL_SOLID` | `bg.neutralSolid` | `bg.neutralSolidPressed` | `fg.onNeutralSolid` |
+| `INFORMATIVE_SOLID` | `bg.informativeSolid` | `bg.informativeSolidPressed` | `fg.onInformativeSolid` |
+| `POSITIVE_SOLID` | `bg.positiveSolid` | `bg.positiveSolidPressed` | `fg.onPositiveSolid` |
+| `WARNING_SOLID` | `bg.warningSolid` | `bg.warningSolidPressed` | `fg.onWarningSolid` |
+| `CRITICAL_SOLID` | `bg.criticalSolid` | `bg.criticalSolidPressed` | `fg.onCriticalSolid` |
+
+#### `glow-magic` 토큰
+
+`PushlogGradientColors`에 `glowMagic`과 `glowMagicPressed`를 더한다. 값은 SEED `packages/rootage/gradient.yaml`이고 모두 불투명하다.
+
+| 토큰 | 위치 | 라이트 | 다크 |
+|---|---|---|---|
+| `glowMagic` | 0 / 0.8 / 1 | `#fef6f7` / `#fef0e7` / `#f9f7f5` | `#2d252d` / `#3a312b` / `#333232` |
+| `glowMagicPressed` | 0 / 0.8 / 1 | `#fbf0f2` / `#ffe8db` / `#f5f2ef` | `#3e333e` / `#51453e` / `#434242` |
+
+- `toBrush(88f)`로 그린다. 88도는 recipe `callout.ts`와 `page-banner.ts`의 `linear-gradient(88deg, …)`다. RTL에서도 뒤집지 않는다.
+- `Brush`는 `remember`로 갖는다. 셰이더는 크기가 바뀔 때만 새로 만든다.
+
+#### 눌림 (#83)
+
+두 눌리는 형태는 `PushlogPressableSurface`에 내용을 채운다. callout은 `SELF`, page-banner는 `CONTENT`다. 단색의 배경 전환은 지금의 150ms(`colorTransition`) 그대로다.
+
+```kotlin
+// component.pressable
+@Immutable
+internal data class PressableGradient(val brush: Brush, val pressedBrush: Brush)
+
+// PushlogPressableSurface, pushlogPressable, PressColorNode에 더한다
+gradient: PressableGradient? = null,
+```
+
+- `gradient`가 있으면 `PressColorNode`가 `color` 대신 그린다. 눌림 여부로 두 `Brush` 가운데 하나를 고르고 **즉시** 바꾼다. 고르는 규칙은 단색의 `target()`과 같다.
+- 그라데이션일 때는 눌림이 바뀌어도 읽는 애니메이션 값이 없으므로 노드가 `invalidateDraw`를 직접 부른다.
+- 컴포넌트는 `MAGIC`일 때 `color`와 `pressedColor`에 `bg.transparent`를 넘긴다.
+- `gradient`의 유무가 바뀌면 `color`는 전환 없이 목표값으로 바로 간다. 전환하면 투명에서 단색으로 가는 동안 뒤 화면이 비친다. 단색끼리 바뀔 때는 지금처럼 전환한다.
+- 누르는 도중 단색과 magic 사이로 바뀌어도 같은 노드라 눌린 모습이 이어진다.
+- **막는 조합:** `gradient`와 `selected != null`, `gradient`와 `readOnly = true`는 `PushlogPressableSurface`의 `require`로 막는다. 그 갈래는 `gradient`를 넘기지 않아 조용히 무시하게 되기 때문이다.
+- `PressableGradient`는 값으로 같은지 비교되고 `remember`로 갖는다. 그러지 않으면 재조합마다 노드가 갱신되고 셰이더를 새로 만든다.
+- `pushlogPressIndication`에는 `gradient`를 열지 않는다. 같은 노드를 쓰므로 기존 모습이 바뀌지 않는지만 확인한다.
+
+#### 글: 제목, 본문, 링크
+
+- 글은 `AnnotatedString` 하나다. 기본 스타일은 본문 스타일이고 제목 구간에만 `t4Bold`의 굵기를 준다. 제목은 줄을 차지하지 않고 본문이 같은 줄에서 이어진다.
+- 비어 있지 않은 조각(제목, 본문, 링크) 사이에만 공백 두 칸을 넣는다. 제목은 `isNullOrBlank`, 링크 글자는 `isBlank`, 본문은 빈 문자열이면 없는 조각이다.
+- 글은 `remember`로 만든다. 키는 글자와 스타일이고 색은 `Text`의 `color`로 넘긴다. 톤이나 콜백만 바뀌면 글을 다시 만들지 않는다.
+- 스크린 리더에는 노드 하나로 "제목  본문"이 읽힌다.
+
+**링크:** 글 끝 구간에 `LinkAnnotation.Clickable`을 단다. 읽기만 하는 형태와 닫는 형태에만 있다. SEED가 눌리는 형태에는 권하지 않는다.
+
+```kotlin
+// component.pressable. text 뒤에 linkText를 링크 구간으로 붙여 그린다.
+@Composable
+internal fun PushlogLinkText(
+    text: AnnotatedString,
+    linkText: String,
+    onLinkClick: () -> Unit,
+    color: Color,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+)
+```
+
+- 부르는 쪽이 `text` 끝에 공백 두 칸을 붙여 넘긴다. 링크가 없으면 이 함수를 쓰지 않고 `Text`로 그린다.
+- 밑줄은 `TextDecoration.Underline`이다. 눌림 색과 축소는 없다. 링크 글자색은 본문과 같다.
+- 콜백은 `rememberUpdatedState`로 읽는다. 콜백이 바뀔 때 글을 다시 만들면 링크 상태를 가진 `TextLinkScope`도 새로 생긴다.
+- 보조적인 내용에만 쓰고 행동을 유도할 때는 `PushlogActionableCallout`을 쓴다고 KDoc에 적는다(SEED 문서).
+
+**링크 고리:** Compose는 링크의 `interactionSource`를 밖으로 내지 않는다. 대신 링크 노드가 글 `Layout`의 자식이고 링크가 하나뿐이라는 사실을 쓴다.
+
+1. 글 노드에 `onFocusChanged`를 단다. `hasFocus`가 참이면 링크가 포커스를 가진 것이다.
+2. 이 값을 `internal` `MutableInteractionSource`에 `FocusInteraction.Focus`와 `Unfocus`로 흘린다. 링크가 사라지거나 노드가 떨어지면 남은 `Focus`를 `Unfocus`로 끝낸다.
+3. `onTextLayout`의 `TextLayoutResult`에서 링크 구간의 경계 상자를 얻는다. 여러 줄에 걸치면 전체를 감싸는 상자 하나다.
+4. 그 상자를 `r1` 모서리의 윤곽으로 돌려주는 `Shape`를 만들어 `pushlogFocusRing`에 넘긴다. 고리는 상자 바깥에 그려진다. `Shape`는 값으로 비교되어 상자가 바뀌면 고리도 다시 그린다.
+
+구현의 첫 단계에서 `hasFocus`가 실제로 오는지 테스트로 확인한다. 오지 않으면 고리 대신 `TextLinkStyles.focusedStyle`에 배경 `bg.transparentPressed`를 주고 차이를 `feedback.md`에 적는다.
+
+#### page-banner의 action
+
+- `PushlogPageBannerAction.text`가 빈칸뿐이면 버튼이 없고 간격도 없다. `snackbar`의 빈 라벨과 같다.
+- **배치:** 본문을 줄바꿈 없이 잰 너비 + `x1Half` + 버튼 너비가 내용 너비 안에 들어가면 나란히 둔다. 같으면 들어가는 것으로 본다. 나란하면 버튼은 끝 쪽이고 둘을 세로 가운데로 맞춘다. 들어가지 않으면 버튼을 `x1Half` 아래 줄의 **시작 쪽**에 둔다. SEED `flex-wrap`과 같다.
+- 판단은 `internal` 순수 함수로 둔다. `SnackbarContentLayout`은 기준과 놓는 쪽이 달라 쓰지 않는다. 너비는 `maxIntrinsicWidth`로 묻는다. `BoxWithConstraints`는 intrinsic을 재는 부모 안에서 예외가 나므로 쓰지 않는다. 최대 너비가 무한이면 나란히 둔다.
+- 배치에 알리는 크기는 글자 크기다. 버튼이 한 줄 배너의 높이를 늘리지 않는다. 내려간 버튼이 내용보다 넓으면 내용 너비 안에서 줄을 바꾼다.
+- **판정 영역:** 글자 한 줄이면 높이가 40dp(`x10`)다. 사방으로 넓히는 양은 SEED 식대로 `(x10 - t3Bold 한 줄 높이) / 2`이고 0보다 작으면 0이다. 한 줄 높이는 `rememberLineHeight`로 재므로 200%에서도 40dp다. 순서는 `overhang` → `pushlogClickArea` → `pushlogPressScale` → `pushlogFocusRing` → 같은 양의 `padding` → 글자다.
+- 눌리면 버튼만 준다. 눌림 배경은 없다. 색은 배너의 variant가 정한다. 역할은 `Role.Button`이다.
+
+#### 닫기 버튼
+
+```kotlin
+// component.dismissbutton
+@Composable
+internal fun DismissButton(
+    onClick: () -> Unit,
+    iconColor: Color,
+    focusRingShape: Shape,
+    modifier: Modifier = Modifier,
+    focusRingInset: Dp = 0.dp,
+)
+```
+
+- 구조는 `overhang(x3)` → `size(x10)` → `pushlogClickArea`와 이름 → `pushlogPressScale` → `pushlogFocusRing(focusRingShape, focusRingInset)` → `pushlogPressIndication(scale = false, focusRing = false)`다. 앞 간격은 부르는 쪽이 준다.
+- 눌림 배경은 `bg.transparent`에서 `bg.transparentPressed`로 바뀌고 모서리는 `r2`(8dp)다. 버튼 전체가 준다.
+- 판정 영역은 40dp다. 이웃에 누르는 요소가 없으면 Compose가 터치 범위를 48dp까지 넓힌다.
+- 아이콘은 `drawXmarkLineIcon`이고 장식이다. 이름은 `designsystem_close`("닫기")로 고정한다.
+
+#### 포커스 고리 (#83)
+
+`pushlogFocusRing`은 기준 모양을 3dp 넓힌 자리에 선 가운데를 두고 2dp 두께로 그린다. 안쪽 고리는 `focusRingInset = dimension.focusRingExtent`(4dp)를 주면 가장자리에서 0~2dp 안쪽이 되어 SEED `inside`와 자리가 같다. 이때 모서리가 커지지 않게 기준 모양을 줄여서 넘긴다.
+
+| 대상 | 위치 | 기준 모양 | 선 가운데의 반지름 (SEED) |
+|---|---|---|---|
+| `PushlogActionableCallout` | 바깥 | `r2Half`(표면과 같음) | 표면 고리의 공통 규칙 |
+| `PushlogActionablePageBanner` | 안쪽 | 네모 | 0dp (0dp) |
+| callout 닫기 버튼 | 바깥 | `r2` | 표면 고리의 공통 규칙 |
+| page-banner 닫기 버튼 | 안쪽 | `r1`(4dp) | 7dp (7dp) |
+| page-banner action | 안쪽 | `r0Half`(2dp) | 5dp (3dp) |
+| callout 링크 | 바깥 | 링크 경계 상자, `r1` | 표면 고리의 공통 규칙 |
+
+action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, `pushlogFocusRing`은 각진 모서리를 각진 채로 넓힌다. 그래서 둥근 토큰 가운데 가장 작은 `r0Half`를 쓰고 차이를 기록한다.
+
+#### 아이콘
+
+- **앞 아이콘:** `prefixIcon: Painter?`다. 글자색으로 칠하고 `contentDescription = null`이다. 톤별 기본 아이콘은 없다. Fill 모양을 권한다고 KDoc에 적는다(SEED).
+- **page-banner 앞 아이콘의 세로 자리:** 본문 스타일의 한 줄 높이를 `rememberLineHeight`로 조합 중에 재서 아이콘을 첫 줄 가운데에 둔다. 위 여백은 `(한 줄 높이 - x4) / 2`이고 0보다 작으면 0이다. 100%에서 SEED의 2px 내림과 0.5dp 안에서 같다.
+- **chevron:** 눌리는 형태의 끝에 늘 있고 장식이다. `IconChevronRightLine` 경로를 24×24 viewBox로 채워 그린다. `layoutDirection`이 `Rtl`이면 그리기 함수가 좌우를 뒤집는다.
+
+#### page-banner의 안전 영역
+
+- 배경은 받은 너비를 다 칠하고 내용에만 `windowInsetsPadding(contentWindowInsets.only(WindowInsetsSides.Horizontal))`을 준다. 위아래 inset은 쓰지 않는다. 배너의 좌우 여백 `x4`는 그 안쪽에 더한다.
+- 기본값은 0이다. 화면 폭에 놓을 때는 `WindowInsets.systemBars.union(WindowInsets.displayCutout)`을 넘기라고 KDoc에 적는다. `safeDrawing`은 `ime`를 읽어 키보드가 움직이는 동안 여백 노드를 프레임마다 다시 잰다.
+- 부모가 inset을 소비했다고 알리지 않고 이미 여백을 주었다면 여백이 두 번 들어간다. KDoc에 적는다.
+- 고리와 눌림 축소의 기준은 inset을 포함한 배너 전체 너비다.
+
+#### 접근성 (#83)
+
+- 눌리는 형태는 `Role.Button` 노드 하나로 합쳐 읽힌다. 앞 아이콘과 chevron은 읽히지 않는다.
+- 닫는 형태는 글과 닫기 버튼이 따로 읽힌다. 링크는 글 안의 링크로, action은 버튼으로 읽힌다.
+- live region을 두지 않는다. 나중에 나타난 안내를 읽어야 하는 화면이 스스로 알린다고 KDoc에 적는다.
+
+#### 경계 입력과 실패 동작 (#83)
+
+| 경우 | 동작 |
+|---|---|
+| 제목이 `null`이거나 공백뿐 | 제목과 뒤 공백이 없다 |
+| 본문이 빈 문자열 | 아이콘과 최소 높이가 남는다. 제목이 있으면 제목만 보인다. 예외는 없다 |
+| 링크나 action의 글자가 공백뿐 | 링크나 버튼, 그 앞의 간격이 없다 |
+| 긴 글, 글자 200%, 좁은 폭 | 줄이 늘고 높이가 자란다. 링크 글자는 줄 중간에서 나뉠 수 있다 |
+| 누르는 도중 톤이나 variant가 바뀜 | 눌림이 이어지고 떼면 새 톤의 평소 배경이다 |
+| 누르는 도중 `interactionSource`가 바뀜 | 눌림이 풀린다. 눌린 채 남지 않는다 |
+| 형태를 바꿈(다른 함수) | 조합을 새로 만들어 누름과 포커스가 사라진다 |
+| 닫기 버튼을 거듭 누름 | 누를 때마다 `onDismissRequest`가 불린다. 컴포넌트는 스스로 숨지 않는다 |
+| 바깥 부모가 `clip` | 고리와 넓힌 판정 영역의 넘친 부분이 잘린다 |
+
+#### SEED와 다르게 하는 것 (#83)
+
+| 컴포넌트 | SEED | Pushlog |
+|---|---|---|
+| page-banner | `variant`와 `tone`이 따로이고 `magic` × `solid`는 `console.error`만 남긴다 | 둘을 합친 `variant` 하나. 그 조합을 쓸 수 없다 |
+| page-banner | `suffix`에 무엇이든 넣는다 | 글자 버튼 `action`만 받는다 |
+| page-banner | `extendSafeAreaX`가 배경을 inset까지 넓힌다. 고리와 축소 기준은 안전 영역 안의 너비다 | 배경은 받은 너비 전체이고 내용이 inset을 피한다. 고리와 축소 기준은 배너 전체 너비다 |
+| page-banner | 앞 아이콘을 글자 크기와 상관없이 2px 내린다 | 첫 줄 가운데에 맞춘다 |
+| page-banner action | 안쪽 고리의 선 가운데 반지름이 3dp | 5dp |
+| callout 링크 | 밑줄이 글자에서 2px 떨어진다 | `TextDecoration.Underline`의 기본 자리 |
+| callout 링크 | `inline-block`이라 한 덩어리로 줄을 바꾼다 | 본문처럼 줄 중간에서 나뉠 수 있다. 고리는 전체를 감싸는 상자 하나다 |
+| 단색 톤의 눌림 | 배경이 즉시 바뀐다 | 150ms로 바뀐다. magic은 SEED처럼 즉시라 두 톤이 다르다 |
+| chevron | RTL에서도 오른쪽을 가리킨다 | 뒤집는다 |
+
+#### 테스트로 확인할 것 (#83)
+
+- 토큰: `glowMagic`과 `glowMagicPressed`의 라이트·다크 값과 위치를 yaml과 대조한다.
+- 색: callout 톤 6개와 page-banner variant 11개의 배경, 눌림 배경, 글자색.
+- 콜백: 눌리는 형태는 어디를 눌러도 한 번 불린다. 닫기 버튼은 누를 때마다 한 번 불리고 컴포넌트는 남는다. 닫는 형태의 글을 누르면 아무 일도 없다. 링크와 action은 자기 콜백만 부른다. 콜백을 바꾼 뒤에는 새 콜백이 불린다.
+- 글: 제목이 `null`, 빈 문자열, 공백뿐일 때 배치가 같다. 빈 본문. 빈 링크 글자와 빈 action 글자에는 노드가 없고 예외가 없다. 링크의 글자색이 본문과 같다.
+- 접근성: 눌리는 형태는 노드 하나와 `Role.Button`. 닫기 버튼의 이름과 역할. 아이콘은 읽히지 않는다.
+- 배치: 최소 높이 50dp와 40dp, 너비 채움. 닫기 버튼과 action이 한 줄 배너의 높이를 늘리지 않는다. 닫기 버튼과 action의 판정 높이 40dp(action은 200%에서도). RTL에서 아이콘과 버튼의 자리, chevron의 방향. 앞 아이콘과 첫 줄의 가운데가 100%와 200%에서 맞는다. page-banner 세 형태에서 글의 세로 자리가 같다.
+- action 줄바꿈: 순수 함수의 경계(딱 맞음, 1px 모자람). 내려간 버튼은 시작 쪽이고 RTL에서 뒤집힌다. intrinsic을 재는 부모 안에서 예외가 없다.
+- 안전 영역: 좌우 inset을 주면 배경은 전체 너비, 글은 안쪽이다. 위아래 inset은 무시한다. 부모가 소비한 inset은 다시 더하지 않는다.
+- 눌림: callout은 배경까지 줄고 page-banner는 배경이 그대로다. "애니메이션 삭제"면 줄지 않는다. magic은 다음 프레임에 눌림 배경이고 떼면 바로 돌아온다.
+- 누르는 도중의 교체: 단색에서 magic, magic에서 단색으로 바꿔도 눌림이 이어지고 떼면 남지 않는다. magic에서 단색으로 바뀔 때 뒤 화면이 비치지 않는다. `interactionSource`를 바꾸면 눌림이 남지 않는다.
+- 막는 조합: `gradient`와 `selected`, `gradient`와 `readOnly`는 예외다.
+- 고리: 키보드 포커스에서 callout은 바깥, page-banner는 안쪽이다. 링크에 포커스가 오면 글 노드의 `hasFocus`가 참이고 고리가 보인다. 포커스를 잃거나 포커스를 가진 링크가 사라지면 고리도 사라진다.
+- 직접 쓴 스크린샷(라이트·다크): 눌린 magic과 단색, 두 컴포넌트의 고리, 닫기 버튼·action·링크의 고리, RTL의 chevron.
+- 미리보기 화면과 키는 여섯 쌍이다. 함수마다 톤이나 variant 전부, 긴 제목, 긴 본문, 아이콘 유무를 보인다. 링크와 action은 받는 형태에서 보인다. 캔버스 320×470을 넘지 않게 섹션을 나눈다.
+- 기존 스크린샷 차이 0건: 고치기 전에 `recordRoborazziDebug`, 고친 뒤 `verifyRoborazziDebug`를 돌린다. `PushlogPressableSurface`를 쓰는 컴포넌트, `pushlogPressIndication`을 쓰는 컴포넌트, X 아이콘을 쓰는 오버레이, `PushlogSkeleton`을 모두 포함한다.
+
+#### 결정 기록 (#83)
+
+형식은 [`decision-criteria.md`](../../decision-criteria.md)를 따른다. "확인"은 비교 리뷰나 팀장이 코드, SEED 자료, Compose 1.12.0 소스로 본 것이고 "추정"은 확인하지 못한 것이다. 실행하거나 시간을 잰 값은 없다.
+
+##### 1. 함수 이름
+
+| | A 형태마다 다른 이름 | B 이름 하나에 오버로드 셋 |
+|---|---|---|
+| 정확성 | 형태마다 미리보기 화면과 키를 Konsist가 강제한다(확인) | `.distinct()` 때문에 형태 하나의 미리보기를 빠뜨려도 통과한다(확인) |
+| 안정성 | 두 콜백을 함께 넘기면 컴파일되지 않는다(확인) | A와 같다(확인). `PushlogCallout("글", { })`는 모호해서 컴파일 오류다(추정) |
+| 확장성 | `link`와 `action`을 한 형태에만 더해도 다른 형태와 얽히지 않는다. 공개 이름이 여섯이다(확인) | 이름과 화면이 늘지 않는다. 눌리는 형태와 닫는 형태가 `interactionSource` 하나로만 갈린다(확인) |
+| 성능 | 캡처가 18장 이상이다(확인) | 6장 이상이다(확인). 톤을 다 찍으면 A와 거의 같다(추정) |
+
+- 고른 안: A. 빠진 미리보기를 빌드가 잡고 형태별 인자가 따로 는다. 잃는 것은 화면 6쌍과 그 캡처 시간이다.
+- 버린 안: B. 형태를 더하거나 인자를 바꿀 때 오버로드끼리 부딪힌다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 형태가 더 늘어 공개 이름이 감당하기 어려워진다.
+
+##### 2. `MAGIC`과 진한 배경의 조합
+
+| | A `require` | B `WEAK`로 그림 | C 타입으로 막음 |
+|---|---|---|---|
+| 정확성 | 틀린 모습이 나오지 않는다(확인) | 요청한 `SOLID`와 다른 모습이 조용히 나온다(확인) | 잘못된 조합을 쓸 수 없다. SEED 주석의 의도와 같다(확인) |
+| 안정성 | 톤이 상태에서 오면 조합 중 예외로 앱이 멈춘다(확인) | 실패 경로가 없고 실수가 묻힌다(확인) | 실패 경로가 없다(확인) |
+| 확장성 | SEED가 조합을 정의하면 검사만 푼다. 도달하지 않는 갈래가 남는다(확인) | 나중에 바꾸면 이미 그리던 화면이 달라진다(확인) | 톤 하나가 항목 둘이다. 톤만 상태로 가진 화면은 `when`을 쓴다(확인) |
+| 성능 | 비교 한 번(확인) | 비교 한 번(확인) | `when` 한 번(확인) |
+
+- 고른 안: C. 실패 경로가 없고 잘못된 조합이 컴파일되지 않는다. 형태마다 함수를 나눈 것과 같은 원칙이고 `PushlogActionButtonVariant`의 이름 방식과 맞는다. 잃는 것은 톤만 상태로 가진 화면의 `when` 하나다.
+- 버린 안: A. 화면이 멈춘다. B. 다른 모습을 조용히 그린다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 `magic` × `solid`를 정의하거나 전용 톤이 늘어난다.
+
+##### 3. callout의 링크
+
+| | A 만들지 않음 | B `LinkAnnotation.Clickable` | C 글 안의 자리에 놓는 버튼 |
+|---|---|---|---|
+| 정확성 | SEED 정의의 슬롯이 빠진다(확인) | 밑줄 간격과 줄바꿈이 SEED와 다르다. 스크린 리더에는 `ClickableSpan`으로 나간다(확인) | 밑줄, 고리, 줄바꿈이 SEED와 맞는다(확인). 스크린 리더가 두 번 읽을 수 있다(추정) |
+| 안정성 | 실패 경로가 없다(확인) | 빈 링크 글자는 지나간다. 콜백을 고정해야 `TextLinkScope`가 새로 생기지 않는다(확인) | 빈 링크 글자에 `appendInlineContent`가 예외를 던진다(확인) |
+| 확장성 | 뒤 인자로 더할 수 있다(확인) | 다른 글의 링크에도 쓴다. `interactionSource`가 밖으로 나오지 않는다(확인) | 공용 눌림과 고리를 따라간다. 자리 크기를 재는 코드를 유지한다(확인) |
+| 성능 | 비용이 없다(확인) | 링크가 있을 때만 노드와 레이어가 는다(확인) | 글자 재기와 자리용 하위 조합이 더해져 가장 비싸다(확인) |
+
+- 고른 안: B. 정의에 있는 슬롯을 이유 없이 빼지 않는다. 고리는 글 노드의 `hasFocus`로 달 수 있다. 링크 노드가 글 `Layout`의 자식이기 때문이다(`BasicText.kt`, 확인). `hasFocus`가 실제로 오는지는 구현 첫 단계에서 테스트로 확인한다(추정). 잃는 것은 밑줄 간격과 덩어리 줄바꿈이다.
+- 버린 안: A. 완료 조건에는 없지만 SEED 정의가 빠진다. C. 빈 글자에서 예외가 나고, 결론을 가르는 두 번 읽힘을 확인할 수 없다. 공개 타입이 B와 같아 나중에 바꿀 수 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: `hasFocus`로 고리를 달 수 없거나, 기기에서 C가 한 번만 읽히는 것을 확인한다.
+
+##### 4. page-banner의 버튼
+
+| | A 만들지 않음 | B 값 클래스 `action` | C 슬롯과 공개 버튼 |
+|---|---|---|---|
+| 정확성 | 정의의 `button`이 빠지고 읽기와 이동을 나눌 수 없다(확인) | 색, 글자, 40dp 판정을 컴포넌트가 보장한다 | SEED 구조와 같다. 배너 밖에서는 색이 틀릴 수 있다(확인) |
+| 안정성 | 실패 경로가 없다 | 색이 배너와 어긋나지 않는다. 빈 글자 규칙이 필요하다 | 슬롯의 요소가 없거나 여럿일 수 있다. `single()`로 받으면 예외가 난다(추정) |
+| 확장성 | B나 C로 넓혀도 기존 호출이 유지된다(확인) | 기본값 있는 필드로 는다. `PushlogResultSectionAction`이 선례다(확인) | 무엇이든 받는다. 공개 이름과 `CompositionLocal`이 늘고 좁히기 어렵다(확인) |
+| 성능 | 비용이 없다 | 버튼과 배치 노드가 하나씩 는다(확인) | B에 `CompositionLocal`과 미리보기 한 쌍이 더해진다(확인) |
+
+- 고른 안: B. 정의의 버튼을 담으면서 틀릴 자리가 없다. 글자 버튼이 아닌 것을 넣지 못하는 것이 잃는 점이다.
+- 버린 안: A. 정의의 슬롯이 이유 없이 빠진다. C. 색과 요소 수를 보장할 수 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 배너에 글자 버튼이 아닌 것을 넣어야 하는 화면이 생긴다.
+
+##### 5. magic의 눌림 배경을 그리는 곳
+
+| | A 배경 노드 하나 | B 그라데이션 노드를 따로 | C 컴포넌트가 그림 |
+|---|---|---|---|
+| 정확성 | 누르는 도중 단색과 magic이 바뀌어도 눌림이 이어진다(확인) | 바뀌면 다음 누름까지 눌리지 않은 배경이다(확인) | 눌림 상태를 늘 읽으면 A와 같다. callout의 내용 상자가 작으면 배경이 빈다(확인) |
+| 안정성 | 표면을 쓰는 9개 파일이 지나는 노드를 고쳐 회귀 범위가 가장 넓다(확인) | 기존 노드는 그대로다. 눌린 채 남지 않는다(확인) | `collectIsPressedAsState`를 쓰면 `interactionSource`가 바뀔 때 눌린 채 남는다(확인) |
+| 확장성 | `pushlogPressIndication`으로 넓힐 때 같은 노드를 쓴다(확인) | 눌림 규칙이 바뀌면 두 노드를 고친다(확인) | 사용처마다 그리는 자리를 다시 정한다(확인) |
+| 성능 | 노드가 늘지 않고 `clip` 레이어 안에서만 다시 그린다(확인) | A와 같다(확인) | page-banner는 바깥 부모 레이어까지 다시 기록한다(확인) |
+
+- 고른 안: A. 눌림이 끊기지 않고 누름을 듣는 곳이 하나다. 넓은 회귀 범위는 고치기 전후의 스크린샷 비교로 막는다.
+- 버린 안: B. 톤이 바뀔 때 눌림이 끊긴다. C. page-banner의 다시 그리는 범위가 넓고 눌린 채 남을 길이 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 없음(내부 구조)
+
+##### 6. magic의 눌림 전환
+
+| | A 즉시 | B 두 그라데이션을 겹쳐 150ms |
+|---|---|---|
+| 정확성 | SEED와 같다. 두 recipe의 뿌리에 배경 전환이 없다(확인) | Pushlog 단색 표면의 150ms와 같고 SEED와 다르다(확인) |
+| 안정성 | 진행 상태가 없어 눌린 채 남을 길이 없다(확인) | `requestedTarget` 처리를 빠뜨리면 눌린 채 남는다(확인) |
+| 확장성 | 상태와 시간 값이 없다(확인) | `colorTransition`을 바꾸면 단색과 함께 따라간다(확인) |
+| 성능 | 누름과 뗌에 한 번씩 다시 기록한다(확인) | 150ms 동안 매 프레임 다시 기록하고 상자를 두 번 칠한다(확인) |
+
+- 고른 안: A. SEED와 같고 상태가 없다. 같은 화면의 단색 callout은 150ms, magic은 즉시 바뀌는 차이를 남긴다.
+- 버린 안: B. 얻는 것이 단색과의 일관성뿐이다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 단색과 magic을 나란히 두는 화면에서 차이가 문제가 된다.
+
+##### 7. 제목과 본문의 배치
+
+| | A `AnnotatedString` 하나 | B 위아래 두 요소 | C 들어가면 한 줄, 아니면 두 줄 |
+|---|---|---|---|
+| 정확성 | SEED의 inline 지침, 공백 두 칸과 같다(확인) | 짧은 글도 두 줄이고 간격 값이 SEED에 없다(확인) | 한 줄에 들어갈 때만 SEED와 같다(확인) |
+| 안정성 | 실패 경로가 없다 | 실패 경로가 없다 | 폭이 애니메이션되면 높이가 튄다(추정) |
+| 확장성 | 링크를 받을 수 있는 유일한 안이다(확인) | 요소별 스타일을 바꾸기 쉽다. 이어지는 링크를 못 받는다(확인) | B의 한계에 줄바꿈 규칙이 더해진다(확인) |
+| 성능 | 글 노드 하나. `remember`가 필요하다(확인) | 가벼운 글 노드 둘(확인). A와의 우열은 추정으로도 가르기 어렵다 | B에 고유 너비 조회가 더해진다(확인) |
+
+- 고른 안: A. SEED와 같고 결정 3의 링크가 여기에 기댄다.
+- 버린 안: B, C. SEED 지침과 다르고 링크를 이을 수 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 제목과 본문의 글자 크기를 다르게 해야 한다.
+
+##### 8. RTL에서 chevron의 방향
+
+| | A 뒤집는다 | B 뒤집지 않는다 |
+|---|---|---|
+| 정확성 | 나아가는 방향과 맞는다(확인) | SEED recipe와 같지만 글 쪽을 가리킨다(확인) |
+| 안정성 | 실패 경로가 없다 | 실패 경로가 없다 |
+| 확장성 | 그리기 함수에 규칙을 두어 같은 아이콘을 쓸 #22·#38이 물려받는다(확인) | 필요한 곳마다 따로 뒤집는다 |
+| 성능 | RTL에서 그리기 변환 하나(확인) | 없다 |
+
+- 고른 안: A. 방향이 맞고 규칙이 한 곳에 있다. SEED와의 차이로 기록한다.
+- 버린 안: B. RTL에서 반대 방향을 가리킨다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 RTL 규칙을 정한다.
+
+##### 9. X 아이콘을 두는 곳
+
+| | A `component.overlay`에 둠 | B `component.icon`으로 옮김 |
+|---|---|---|
+| 정확성 | 보이는 결과가 같다(확인) | 같다(확인) |
+| 안정성 | 기존 파일을 바꾸지 않는다 | import 두 곳을 고친다. 빠뜨리면 컴파일에서 드러난다(확인) |
+| 확장성 | 오버레이가 아닌 컴포넌트가 `overlay`에 기댄다(확인) | 의존이 `component.icon`으로 모인다. #81의 이동과 같은 방향이다(확인) |
+| 성능 | 차이 없음 | 실행 비용은 같다. 옮기는 PR에서 스크린샷 비교가 한 번 더 든다(확인) |
+
+- 고른 안: B. 오버레이 밖에서도 쓰는 그림이고, 컴포넌트만 떼어 가져가기 쉽다. #79와 #80이 같은 파일을 고치면 import에서 충돌할 수 있어(추정) PR 본문에 적는다.
+- 버린 안: A. 쓰는 곳이 늘수록 `overlay` 의존이 는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 없음(내부 구조)
+
+##### 10. page-banner의 안전 영역
+
+| | A 인자 없음 | B 내용의 inset을 인자로 | C 늘 스스로 피함 |
+|---|---|---|---|
+| 정확성 | 배경은 끝까지, 글은 안쪽이라는 두 조건을 magic에서 함께 만족할 수 없다(확인) | 기본값이 SEED의 `false`와 같고 켰을 때의 모습도 같다(확인) | SEED 기본값과 다르다(확인). 좁은 칸에서도 여백이 생긴다(추정) |
+| 안정성 | 가로 화면에서 닫기 버튼이 카메라 자리에 가릴 수 있다(추정) | 인자를 준 곳에서만 여백이 겹칠 수 있고 끌 수 있다(추정) | 부모가 소비를 알리지 않으면 여백이 겹치고 끌 수 없다(추정) |
+| 확장성 | 나중에 인자를 더할 수 있다 | SEED에서 같은 인자가 있는 `tabs`, `chip-tabs`, `attachment-input`에도 쓸 수 있다(확인) | 끄는 방법이 필요하면 인자를 더해야 한다 |
+| 성능 | 비용이 없다 | 기본값이면 배치 노드 하나다(확인) | `ime`를 읽어 키보드가 움직이는 동안 여백 노드를 매 프레임 다시 잰다(확인) |
+
+- 고른 안: B. magic에서도 두 조건을 만족하는 안은 B와 C뿐이고 C는 끌 수 없다.
+- 버린 안: A. 화면 폭 배치가 주된 쓰임인데 magic이 이어지지 않는다. C. 끌 수 없고 `ime`를 읽는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 화면 골격(#23)이 안전 영역을 한 곳에서 맡는다.
+
+##### 11. 닫기 버튼의 판정 영역
+
+| | A 40dp | B 48dp |
+|---|---|---|
+| 정확성 | SEED와 같다. 터치와 스크린 리더 범위는 48dp까지 넓어진다(확인) | SEED에 없는 값이다. 이웃과 상관없이 48dp다(확인) |
+| 안정성 | 이웃을 직접 맞힌 터치는 이웃이 갖는다. 붙은 이웃이 있으면 40dp로 준다(확인) | 링크나 먼저 그려진 이웃의 끝 4dp를 가로챈다(확인) |
+| 확장성 | SEED 크기가 바뀌면 값 하나를 고친다 | 판정과 그림을 따로 바꿀 수 있다. 고리 inset을 두 컴포넌트에서 따로 맞춘다 |
+| 성능 | 상자 하나 | 상자가 하나 더 있다. 차이는 무시할 만하다(추정) |
+
+- 고른 안: A. SEED와 같고 callout의 링크를 빼앗지 않는다.
+- 버린 안: B. 이웃의 터치를 가져간다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 닫기 버튼 옆에 누르는 요소를 붙이는 화면에서 누르기 어렵다는 보고가 나온다.
+
+##### 12. 닫기 버튼을 두는 곳
+
+| | A 새 패키지에 하나 | B 컴포넌트마다 하나 | C `OverlayCloseButton`을 넓힘 |
+|---|---|---|---|
+| 정확성 | 두 정의의 공통값이 같다(확인). 고리의 모양까지 인자로 받아야 SEED와 맞는다(확인) | A와 같다 | 크기, 모서리, 색이 모두 달라 틀릴 여지가 가장 크다(확인) |
+| 안정성 | 한 곳에서 고치고 기존 코드를 건드리지 않는다(확인) | 한쪽만 고칠 위험이 있다(추정) | 기존 오버레이에 회귀 위험이 생긴다(확인) |
+| 확장성 | `component.clearbutton`이 선례다. 셋째 사용처는 지금 SEED에 없다(확인) | 하나만 옮기기 쉽다. 공통 변경은 두 곳이다 | `side-panel`이 이 버튼을 그대로 쓰기 어려워진다(추정) |
+| 성능 | 차이 없음 | 테스트가 두 벌이다 | popover와 dialog의 스크린샷 비교가 더 필요하다 |
+
+- 고른 안: A. 접근성과 판정 영역을 한 곳에서 고친다. 고리의 위치와 모양은 인자로 받는다.
+- 버린 안: B. 같은 값을 두 벌로 갖는다. C. 값이 모두 다른 버튼을 섞는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 한쪽 닫기 버튼의 값만 바꾼다.
+
+##### 13. 닫기 버튼의 접근성 이름
+
+| | A "닫기"로 고정 | B 인자로 바꿀 수 있게 |
+|---|---|---|
+| 정확성 | SEED registry와 같다. 닫는 callout이 여럿이면 이름이 같다(확인) | 구분할 수 있다. 빈 이름이 들어올 수 있다 |
+| 안정성 | 잘못된 이름을 넘길 길이 없다 | 빈 글자면 이름 없는 버튼이 된다 |
+| 확장성 | 끝 인자로 B로 넓힐 수 있다(확인) | 공개 인자라 빼기 어렵다 |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: A. 기존 닫기 버튼과 같고 나중에 넓힐 수 있다.
+- 버린 안: B. 지금 이름을 구분해야 하는 화면이 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 한 화면에 닫는 callout이 여럿 필요하다.
+
+##### 14. 큰 글자에서 page-banner 앞 아이콘의 자리
+
+| | A 2dp 고정 | B 첫 줄 가운데 |
+|---|---|---|
+| 정확성 | SEED와 같다(확인). 200%에서 첫 줄 가운데보다 약 8dp 위에 있다(추정) | 모든 배율에서 첫 줄과 맞는다. 100%에서 SEED와 0.5dp 차이다(확인) |
+| 안정성 | 실패 경로가 없다 | 조합 중에 한 줄을 재면 첫 프레임부터 맞는다(확인) |
+| 확장성 | 글자 토큰이 바뀌면 다시 맞춘다(확인) | 글자 토큰과 배율을 따라간다. 재는 코드가 는다(확인) |
+| 성능 | 상수라 비용이 없다 | 글자 재기 한 번. `remember`하면 글자 크기나 밀도가 바뀔 때만 다시 잰다(확인) |
+
+- 고른 안: B. 큰 글자에서도 첫 줄과 맞는다. 비용은 한 줄 재기뿐이고 `PushlogSkeleton`의 방법을 함께 쓴다.
+- 버린 안: A. 완료 조건인 큰 글자 스크린샷에서 어긋난 것이 보인다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 없음(내부 배치)
+
+##### 답이 하나였던 결정 (#83)
+
+모두 팀이 정했다(2026-12-24).
+
+| 결정 | 답 | 이유 |
+|---|---|---|
+| page-banner의 진한 배경 | 연한 배경과 함께 만든다. 기본은 `NEUTRAL_WEAK` | §2 목표가 정의의 색을 모두 만들라고 한다. 필요한 토큰이 있다(확인) |
+| 빈 제목 | `null`이거나 공백뿐이면 없음 | registry가 빈 제목을 그리지 않는다(확인). 그대로 그리면 본문 앞에 공백이 남는다 |
+| 앞 아이콘 | `Painter?`, 기본 아이콘 없음 | `PushlogBadge`, `PushlogChip`과 같다. 슬롯이면 톤의 색을 줄 길이 없다 |
+| page-banner 고리의 자리 | 안쪽 | SEED와 같다(확인). 바깥이면 화면 폭 배너의 좌우 고리가 화면 밖으로 나간다 |
+| 안쪽 고리의 모서리 | 줄인 모양을 따로 준다 | 그대로 주면 선이 버튼 모서리보다 둥글다(확인, 계산) |
+| live region | 두지 않는다 | SEED 뿌리에 역할이 없다(확인). 처음부터 있던 안내인지 컴포넌트가 모른다 |
+| 콜백 이름 | `onDismissRequest` | 오버레이와 같다. 닫는 길이 하나라 이유는 넘기지 않는다 |
+| `enabled`와 `loading` | 없음 | 두 정의에 그 상태가 없다(확인) |
+| 그라데이션의 RTL | 뒤집지 않는다 | CSS 각도는 글 방향을 따르지 않는다 |
+| 패키지 | `component.callout`, `component.pagebanner` | `component` 바로 아래는 Konsist가 막는다 |
+| `gradient`와 선택·읽기 전용 표면 | `require`로 막는다 | 그 갈래는 `gradient`를 조용히 무시한다(확인) |
 
 ### 7.9 PR9 `PushlogProgressCircle`, `PushlogSkeleton`, `PushlogResultSection`
 
@@ -1445,7 +1994,7 @@ PR3
 - 테스트 도구: `OverlayTestSupport.kt`의 `testModalMotion`, `ENTER_MILLIS`, `EXIT_MILLIS`는 bottom-sheet 값(d6/d4)이다. 주석에서 dialog를 뺀다. dialog 테스트는 내용 d4/d2(200ms/100ms), scrim d2/d2(100ms/100ms)를 쓴다.
 - 기기 확인(PR 본문에 결과): 입력이 있는 dialog와 키보드, 뒤 화면의 키보드가 떠 있을 때 연 alert, TalkBack 읽는 순서와 접근성 닫기, 가로 화면.
 
-PR4~PR8의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 최소 항목을 적는다. PR6의 테스트는 §7.6에, PR9의 테스트는 §7.9에 있다.
+PR4~PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 최소 항목을 적는다. PR6의 테스트는 §7.6에, PR8의 테스트는 §7.8에, PR9의 테스트는 §7.9에 있다.
 
 ## 9. PR 나누기
 
@@ -1483,7 +2032,7 @@ PR4~PR8의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 �
 - snackbar 기본은 즉시 교체, 버튼 색은 `forest500`/`forest400`, 겹침 회피 계산 없음. 안을 비교해 정한 것은 §11의 `#81 snackbar`에 있다.
 - snackbar의 빈 버튼 라벨은 버튼 없음으로 본다. 호스트가 다시 붙으면 입장 모션부터 그린다. 버튼이 아래 줄로 갈 때의 줄 간격은 `x2Half`다.
 - manner-temp 색은 컴포넌트 `internal`, 얼굴 그림은 슬롯.
-- callout·page-banner는 형태마다 함수를 나눔.
+- callout·page-banner는 형태마다 함수를 나눔. 안을 비교해 정한 것은 §7.8의 `결정 기록 (#83)`에 있다.
 
 ## 11. 결정 기록
 
