@@ -73,7 +73,7 @@ class PushlogProgressCircleMotionTest {
         set(0.8f)
         assertColor(range, at(THREE_OCLOCK))
         // 새 값의 끝 길이로 건너뛰지 않았다.
-        assertColor(track, at(NINE_OCLOCK))
+        assertColor(track, at(JUST_BEFORE_EIGHTY_PERCENT))
     }
 
     @Test
@@ -81,11 +81,19 @@ class PushlogProgressCircleMotionTest {
         show(0.1f)
         set(0.9f)
         composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS / 3)
-        assertColor(track, at(NINE_OCLOCK))
+        assertColor(track, at(JUST_BEFORE_NINETY_PERCENT))
 
         composeRule.setAnimatorScale(0f)
         composeRule.mainClock.advanceTimeByFrame()
-        assertColor(range, at(NINE_OCLOCK))
+        assertColor(range, at(JUST_BEFORE_NINETY_PERCENT))
+    }
+
+    @Test
+    fun valueUpdatedEveryFrameKeepsGrowing() {
+        show(0.1f)
+        (1..40).forEach { set(0.1f + 0.02f * it) }
+
+        assertColor(range, at(THREE_OCLOCK))
     }
 
     @Test
@@ -214,6 +222,12 @@ class PushlogProgressCircleMotionTest {
         const val THREE_OCLOCK = 0
         const val SIX_OCLOCK = 90
         const val NINE_OCLOCK = 180
+
+        // 0.8의 끝(198도) 바로 안쪽
+        const val JUST_BEFORE_EIGHTY_PERCENT = 195
+
+        // 0.9의 끝(234도) 바로 안쪽
+        const val JUST_BEFORE_NINETY_PERCENT = 225
 
         // motion.duration.d6
         const val TRANSITION_MILLIS = 300L

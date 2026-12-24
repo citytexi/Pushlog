@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import com.citytexi.pushlog.core.designsystem.R
 import com.citytexi.pushlog.core.designsystem.component.pressable.ReduceMotion
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
+import kotlinx.coroutines.launch
 
 // SEED에 모션을 줄인 모습이 없어 Pushlog가 정한 길이다.
 private const val STILL_SWEEP_ANGLE = 90f
@@ -103,11 +105,16 @@ private fun DeterminateArc(
 ) {
     val shown = remember { Animatable(progress) }
     val motion = PushlogTheme.motion
+    val scope = rememberCoroutineScope()
+    // effect 안에서 바로 animateTo를 부르면 키가 바뀔 때 새 호출보다 취소가 먼저라 시작 시각이 지워진다.
+    // 그러면 값이 프레임마다 바뀔 때 호가 멈춘다. 이전 전환의 취소는 Animatable에 맡긴다.
     LaunchedEffect(progress, reduceMotion) {
-        if (progress == 0f || reduceMotion) {
-            shown.snapTo(progress)
-        } else {
-            shown.animateTo(progress, tween(motion.duration.d6, easing = motion.timingFunction.enter))
+        scope.launch {
+            if (progress == 0f || reduceMotion) {
+                shown.snapTo(progress)
+            } else {
+                shown.animateTo(progress, tween(motion.duration.d6, easing = motion.timingFunction.enter))
+            }
         }
     }
     ProgressCircleArc(
