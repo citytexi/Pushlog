@@ -3,6 +3,7 @@ package com.citytexi.pushlog.core.designsystem.component.snackbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshots.Snapshot
@@ -36,6 +37,7 @@ internal fun ComposeContentTestRule.snackbarState() = PushlogSnackbarHostState {
 /**
  * 화면을 채우는 누르는 요소 앞, 아래쪽에 호스트를 띄우고 시계를 멈춘다.
  *
+ * @param wrapHost 호스트만 감싼다. `CompositionLocal`을 바꿔 줄 때 쓴다.
  * @return `show`를 부를 scope. 호스트가 조합에서 빠져도 취소되지 않는다.
  */
 internal fun ComposeContentTestRule.setSnackbarHost(
@@ -43,6 +45,7 @@ internal fun ComposeContentTestRule.setSnackbarHost(
     hostPresent: () -> Boolean = { true },
     inputMode: InputMode = InputMode.Touch,
     onTapBehind: () -> Unit = {},
+    wrapHost: @Composable (host: @Composable () -> Unit) -> Unit = { it() },
 ): CoroutineScope {
     lateinit var scope: CoroutineScope
     setContent {
@@ -52,7 +55,9 @@ internal fun ComposeContentTestRule.setSnackbarHost(
         PushlogTheme(darkTheme = false) {
             Box(Modifier.fillMaxSize().testTag(ROOT)) {
                 Box(Modifier.matchParentSize().testTag(BEHIND).clickable(onClick = onTapBehind))
-                if (hostPresent()) PushlogSnackbarHost(state, Modifier.align(Alignment.BottomCenter).testTag(HOST))
+                wrapHost {
+                    if (hostPresent()) PushlogSnackbarHost(state, Modifier.align(Alignment.BottomCenter).testTag(HOST))
+                }
             }
         }
     }

@@ -58,19 +58,21 @@ class SnackbarHostMotionTest {
         composeRule.settle()
         val firstBar = composeRule.bars().single().id
         show(SECOND)
-        val frames = mutableListOf<Pair<Boolean, Float>>()
-        repeat(TRANSITION_FRAMES) {
-            composeRule.mainClock.advanceTimeByFrame()
-            val bars = composeRule.bars()
-            assertTrue("frame $it has ${bars.size} bars", bars.size <= 1)
-            if (bars.isNotEmpty()) frames += (bars.single().id == firstBar) to composeRule.barScale()
-        }
-        val (old, new) = frames.partition { it.first }
-        assertEquals("old bar never comes back", frames, old + new)
-        assertTrue("old shrinks: $old", old.size > 2 && old.zipWithNext().all { (a, b) -> a.second >= b.second })
-        assertTrue("new grows: $new", new.size > 2 && new.zipWithNext().all { (a, b) -> a.second <= b.second })
-        assertEquals("starts hidden", HIDDEN_SCALE, new.first().second, SCALE_TOLERANCE)
-        assertEquals(1f, new.last().second, 0f)
+        assertOneBarAtATime(firstBar)
+    }
+
+    @Test
+    fun queuedItemEntersAfterTimeoutWithOneBarAtATime() {
+        setHost()
+        val first = show(FIRST)
+        composeRule.settle()
+        val firstBar = composeRule.bars().single().id
+        val second = show(SECOND, PushlogSnackbarStrategy.QUEUED)
+        advanceUntil(TIMEOUT_FRAMES) { first.isCompleted }
+        assertEquals(PushlogSnackbarResult.TIMED_OUT, first.getCompleted())
+        assertOneBarAtATime(firstBar)
+        assertTrue(composeRule.isMessageDrawn(SECOND))
+        assertFalse(second.isCompleted)
     }
 
     @Test
@@ -257,12 +259,32 @@ class SnackbarHostMotionTest {
         assertTrue("does not resume the exiting bar", composeRule.isMessageDrawn(SECOND))
     }
 
+    /** [firstBar]가 퇴장을 마친 뒤에 다음 막대가 숨은 크기에서 입장하는지 프레임마다 본다. */
+    private fun assertOneBarAtATime(firstBar: Int) {
+        val frames = mutableListOf<Pair<Boolean, Float>>()
+        repeat(TRANSITION_FRAMES) {
+            composeRule.mainClock.advanceTimeByFrame()
+            val bars = composeRule.bars()
+            assertTrue("frame $it has ${bars.size} bars", bars.size <= 1)
+            if (bars.isNotEmpty()) frames += (bars.single().id == firstBar) to composeRule.barScale()
+        }
+        val (old, new) = frames.partition { it.first }
+        assertEquals("old bar never comes back", frames, old + new)
+        assertTrue("old shrinks: $old", old.size > 2 && old.zipWithNext().all { (a, b) -> a.second >= b.second })
+        assertTrue("new grows: $new", new.size > 2 && new.zipWithNext().all { (a, b) -> a.second <= b.second })
+        assertEquals("starts hidden", HIDDEN_SCALE, new.first().second, SCALE_TOLERANCE)
+        assertEquals(1f, new.last().second, 0f)
+    }
+
     private fun setHost(inputMode: InputMode = InputMode.Touch) {
         scope = composeRule.setSnackbarHost(state, { hostPresent }, inputMode)
     }
 
     /** `show`를 부르기만 한다. 시계를 흘려야 실행된다. */
-    private fun show(message: String): Deferred<PushlogSnackbarResult> = scope.async { state.show(message, ACTION) }
+    private fun show(
+        message: String,
+        strategy: PushlogSnackbarStrategy = PushlogSnackbarStrategy.IMMEDIATE,
+    ): Deferred<PushlogSnackbarResult> = scope.async { state.show(message, ACTION, strategy = strategy) }
 
     private fun advanceIntoEnter() {
         advanceUntil { composeRule.bars().isNotEmpty() && composeRule.barScale() > HIDDEN_SCALE + SCALE_TOLERANCE }
@@ -270,12 +292,15 @@ class SnackbarHostMotionTest {
 
     private fun advanceIntoExit() = advanceUntil { composeRule.barScale() < 1f }
 
-    private fun advanceUntil(condition: () -> Boolean) {
-        repeat(TRANSITION_FRAMES) {
+    private fun advanceUntil(
+        maxFrames: Int = TRANSITION_FRAMES,
+        condition: () -> Boolean,
+    ) {
+        repeat(maxFrames) {
             composeRule.mainClock.advanceTimeByFrame()
             if (condition()) return
         }
-        throw AssertionError("motion did not start")
+        throw AssertionError("not reached in $maxFrames frames")
     }
 
     private fun assertNeverDrawn(message: String) =
@@ -311,6 +336,9 @@ class SnackbarHostMotionTest {
         // 퇴장 100ms와 입장 150ms를 16ms 프레임으로 모두 지난다.
         const val TRANSITION_FRAMES = 25
         const val MID_FRAMES = 3
+
+        // 표시 시간 4초를 16ms 프레임으로 지난다.
+        const val TIMEOUT_FRAMES = 260
 
         // show가 실행되는 프레임과 그것을 조합하는 프레임, 여유 하나다.
         const val SNAP_FRAMES = 3
