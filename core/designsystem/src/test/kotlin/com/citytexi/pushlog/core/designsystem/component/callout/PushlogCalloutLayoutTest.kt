@@ -60,8 +60,14 @@ class PushlogCalloutLayoutTest {
 
     @Test
     fun givenWidthWins() {
-        show { PushlogCallout("본문", Modifier.width(120.dp).testTag(CALLOUT)) }
-        assertEquals(120.dp, bounds().width)
+        show {
+            PushlogCallout("", Modifier.width(120.dp).testTag("readOnly"))
+            PushlogActionableCallout("", {}, Modifier.width(120.dp).testTag("actionable"))
+            PushlogDismissibleCallout("", {}, Modifier.width(120.dp).testTag("dismissible"))
+        }
+        listOf("readOnly", "actionable", "dismissible").forEach {
+            assertEquals(it, 120.dp, composeRule.onNodeWithTag(it).getUnclippedBoundsInRoot().width)
+        }
     }
 
     @Test
