@@ -29,15 +29,17 @@ internal fun PageBannerBodyLayout(
     ) { (textMeasurable, actionMeasurable), constraints ->
         val gap = gapDp.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val actionWidth = actionMeasurable.maxIntrinsicWidth(Constraints.Infinity)
         val beside =
             fitsBeside(
                 bodyWidth = textMeasurable.maxIntrinsicWidth(Constraints.Infinity),
                 gap = gap,
-                actionWidth = actionMeasurable.maxIntrinsicWidth(Constraints.Infinity),
+                actionWidth = actionWidth,
                 available = constraints.maxWidth,
             )
         val button = actionMeasurable.measure(loose)
-        val body = textMeasurable.measure(if (beside) loose.offset(horizontal = -(button.width + gap)) else loose)
+        // 부모가 intrinsic 높이를 잴 때 button은 최대 너비를 다 가진 가짜라 button.width를 빼면 본문의 자리가 없다.
+        val body = textMeasurable.measure(if (beside) loose.offset(horizontal = -(actionWidth + gap)) else loose)
         val width = constraints.constrainWidth(if (beside) body.width + gap + button.width else maxOf(body.width, button.width))
         val height = constraints.constrainHeight(if (beside) maxOf(body.height, button.height) else body.height + gap + button.height)
         layout(width, height) {

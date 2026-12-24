@@ -179,6 +179,19 @@ class PushlogPageBannerLayoutTest {
         assertEquals(textBounds(ACTION).bottom + 10.dp, bounds().bottom)
     }
 
+    // intrinsic을 잴 때 버튼의 placeable은 최대 너비를 다 가진 가짜다. 그 너비를 빼면 본문이 글자마다 줄을 바꾼 높이가 나온다.
+    @Test
+    fun besideActionKeepsOneLineInIntrinsicHeightParent() {
+        show {
+            Row(Modifier.testTag("parent").height(IntrinsicSize.Min)) {
+                PushlogPageBanner("짧은 안내 글", Modifier.testTag(BANNER), action = action)
+            }
+        }
+        assertTrue("beside", textBounds(ACTION).left > textBounds("짧은 안내 글").right)
+        assertEquals(40.dp, bounds().height)
+        assertEquals(40.dp, composeRule.onNodeWithTag("parent").getUnclippedBoundsInRoot().height)
+    }
+
     @Test
     fun horizontalInsetsMoveOnlyContent() = assertInsets(HorizontalInsets, textStart = 36, height = 40)
 
