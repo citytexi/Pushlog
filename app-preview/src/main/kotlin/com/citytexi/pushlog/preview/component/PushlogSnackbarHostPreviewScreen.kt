@@ -51,13 +51,14 @@ fun PushlogSnackbarHostPreviewContent(state: PushlogSnackbarHostState) {
     }
     PreviewBody {
         SheetText("Last result: ${lastResult ?: "none"}")
+        // Pressed while a bar is up, so they stay at the top where the bar cannot cover them.
+        StrategyButtons(launchShow)
         PushlogSnackbarVariant.entries.forEach { variant ->
             PushlogActionButton(variant.name, { launchShow { show("Saved", variant = variant) } })
         }
         PushlogActionButton("With action", { launchShow { show("Moved to the archive", ACTION) } })
         PushlogActionButton("Long message", { launchShow { show(LONG_MESSAGE, ACTION) } })
         PushlogActionButton("Long label", { launchShow { show(LONG_MESSAGE, LONG_ACTION) } })
-        StrategyButtons(launchShow)
     }
 }
 

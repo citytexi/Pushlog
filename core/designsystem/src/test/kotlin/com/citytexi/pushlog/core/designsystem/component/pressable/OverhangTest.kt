@@ -8,7 +8,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
@@ -57,6 +57,25 @@ class OverhangTest {
             .assertHeightIsEqualTo(44.dp)
             .assertLeftPositionInRootIsEqualTo((-4).dp)
             .assertTopPositionInRootIsEqualTo((-4).dp)
+    }
+
+    @Test
+    fun zeroAxisKeepsItsSizeAndPosition() {
+        composeRule.setContent {
+            Box(Modifier.testTag(PARENT)) {
+                Box(Modifier.overhang(horizontal = 0.dp, vertical = 10.dp).testTag(CHILD).size(40.dp, 44.dp))
+            }
+        }
+        composeRule
+            .onNodeWithTag(PARENT)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(24.dp)
+        composeRule
+            .onNodeWithTag(CHILD)
+            .assertWidthIsEqualTo(40.dp)
+            .assertHeightIsEqualTo(44.dp)
+            .assertLeftPositionInRootIsEqualTo(0.dp)
+            .assertTopPositionInRootIsEqualTo((-10).dp)
     }
 
     private companion object {

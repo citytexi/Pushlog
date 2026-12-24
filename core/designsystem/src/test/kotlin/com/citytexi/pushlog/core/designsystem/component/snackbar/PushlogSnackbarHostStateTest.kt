@@ -209,10 +209,23 @@ class PushlogSnackbarHostStateTest {
                         yield()
                     }
 
-                    assertEquals(CONCURRENT_CALLS, calls.awaitAll().size)
+                    val unexpected = calls.awaitAll() - setOf(PushlogSnackbarResult.TIMED_OUT, PushlogSnackbarResult.REPLACED)
+                    assertEquals(emptyList<PushlogSnackbarResult>(), unexpected)
                 }
             }
             assertNull(state.current)
+        }
+
+    @Test
+    fun currentCarriesActionLabelAndVariant() =
+        runTest {
+            async(UnconfinedTestDispatcher(testScheduler)) {
+                state.show("가", actionLabel = "되돌리기", variant = PushlogSnackbarVariant.CRITICAL)
+            }
+
+            assertEquals("되돌리기", state.current?.actionLabel)
+            assertEquals(PushlogSnackbarVariant.CRITICAL, state.current?.variant)
+            finishCurrent()
         }
 
     @Test

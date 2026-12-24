@@ -70,7 +70,7 @@ class PushlogSnackbarHostState internal constructor(
     /**
      * [item]이 아직 현재 항목일 때만 [result]로 끝내고 다음 항목으로 넘어간다.
      *
-     * @return 이 호출이 결과를 정했는지. 버튼, 시간, 교체, 취소가 겹치면 먼저 온 하나만 `true`다.
+     * @return 이 호출이 결과를 정했는지. 다른 [finish], 교체, 취소가 먼저 [item]을 끝냈으면 `false`다.
      */
     internal fun finish(
         item: SnackbarItem,

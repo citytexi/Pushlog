@@ -1,10 +1,10 @@
 package com.citytexi.pushlog.core.designsystem.component.snackbar
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPushlogColors
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPushlogColors
 import com.citytexi.pushlog.core.designsystem.theme.color.PushlogColors
+import com.citytexi.pushlog.core.designsystem.theme.color.contrastRatio
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,9 +33,7 @@ class SnackbarContrastTest {
         foreground: Color,
         background: Color,
     ) {
-        val la = foreground.luminance()
-        val lb = background.luminance()
-        val ratio = (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+        val ratio = contrastRatio(foreground, background)
         assertTrue("$name contrast $ratio < $min", ratio >= min)
     }
 

@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -220,8 +224,27 @@ class SnackbarBarTest {
         assertEquals(1, actions)
     }
 
-    private fun show() {
+    @Test
+    fun keyboardFocusDrawsRingAroundLabelBox() {
+        show(InputMode.Keyboard)
+        // 라벨 상자는 판정 영역보다 좌우로 8dp, 위아래로 10dp 안쪽이다.
+        val left = action().left.value.toInt() + 8
+        val top = action().top.value.toInt() + 10
+        val x = ((action().left + action().right).value / 2).toInt()
+        val y = centerY(action()).toInt()
+        composeRule.onNode(hasClickAction()).requestFocus()
+        composeRule.waitForIdle()
+        val pixels = barPixels()
+        // 상자 끝에서 2dp 띄우고 2dp 두께.
+        listOf(pixels[left - 3, y], pixels[x, top - 3]).forEach { assertColor(LightPushlogColors.stroke.focusRing, it) }
+        listOf(pixels[left - 1, y], pixels[left - 5, y], pixels[x, top - 1], pixels[x, top - 5])
+            .forEach { assertColor(LightPushlogColors.bg.neutralSolid, it) }
+    }
+
+    private fun show(inputMode: InputMode = InputMode.Touch) {
         composeRule.setContent {
+            val inputModeManager = LocalInputModeManager.current
+            LaunchedEffect(inputMode) { inputModeManager.requestInputMode(inputMode) }
             PushlogTheme(darkTheme = false) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(1f, fontScale),
@@ -252,7 +275,9 @@ class SnackbarBarTest {
     }
 
     /** 아이콘 원의 왼쪽 안쪽. 원 안의 그림과 겹치지 않는다. */
-    private fun iconPixel() = composeRule.onNodeWithTag(BAR).captureToImage().toPixelMap()[10 + 4, 22]
+    private fun iconPixel() = barPixels()[10 + 4, 22]
+
+    private fun barPixels() = composeRule.onNodeWithTag(BAR).captureToImage().toPixelMap()
 
     private fun assertInsideBar(bounds: DpRect) {
         val bar = bar()

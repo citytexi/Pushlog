@@ -22,7 +22,7 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 private val MinHeight = 44.dp
 private val MaxWidth = 464.dp
 
-/** 스낵바의 막대. 받은 너비를 채우되 464dp를 넘지 않는다. [actionLabel]이 `null`이면 버튼을 두지 않는다. */
+/** 스낵바의 막대. 둘레 여백, 모션, 막대의 접근성 정보는 부르는 쪽이 [modifier]로 준다. */
 @Composable
 internal fun SnackbarBar(
     message: String,

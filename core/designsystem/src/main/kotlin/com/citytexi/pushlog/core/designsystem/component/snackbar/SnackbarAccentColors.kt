@@ -15,7 +15,8 @@ internal class SnackbarAccentColors(
     val critical: Color,
 )
 
-// SEED의 버튼 색은 fg.brand지만 forest는 bg.neutralSolid 위에서 4.5:1이 안 되어 더 밝은 단계를 쓴다.
+// SEED 색을 그대로 쓰면 버튼(fg.brand)은 두 테마에서, 아이콘은 다크에서 대비가 모자라다.
+// 막대 바탕 위에서 버튼은 4.5:1, 아이콘은 3:1을 넘는 단계를 쓴다.
 internal val LightSnackbarAccentColors =
     SnackbarAccentColors(
         action = LightPalette.forest500,
