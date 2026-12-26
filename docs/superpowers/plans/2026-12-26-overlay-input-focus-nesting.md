@@ -79,6 +79,8 @@
 | `longMotionBlocksUntilItEnds` | `setAnimatorScale(2f)`로 시트 모션 600ms. 400ms의 탭은 0번, `600 + FRAME_SLACK_MILLIS`ms 뒤의 탭은 1번 |
 | `removedAnimationsStillBlock` | `setAnimatorScale(0f)`. 두 프레임째의 탭은 0번, `300 + FRAME_SLACK_MILLIS`ms 뒤의 탭은 1번 |
 | `layerOpenFromStartAlsoBlocks` | `visible = true`로 처음 조합. 두 프레임째의 탭은 0번, 300ms가 지난 뒤의 탭은 1번. `progress`는 처음부터 1 |
+| `childOpenedWithClosedParentAlsoBlocks` | 닫혀 있던 부모와 `visible = true`인 자식을 함께 엶. 두 프레임째에 자식의 버튼 탭은 0번, 300ms가 지난 뒤의 탭은 1번 |
+| `recreatedWindowIsNotBlockedAgain` | 막힘이 풀린 뒤 시계를 멈추고 `LocalDensity`를 바꿔 창을 새로 만듦. 두 프레임 뒤의 탭 1번 |
 | `outsideTapIsBlockedThenWorks` | 막는 동안 바깥 탭은 요청 0번, 풀린 뒤 `OUTSIDE` 1번 |
 | `backWorksWhileBlocked` | 막는 동안 `sendBack()`이 `BACK` 1번 |
 | `accessibilityAndKeysWorkWhileBlocked` | 막는 동안 버튼의 `SemanticsActions.OnClick`과 Enter 키가 각각 1번, `Dismiss`가 `CLOSE_BUTTON` 1번 |
@@ -91,12 +93,12 @@
 
 `PushlogPopoverTest`: `doubleTapOnAnchorKeepsPopoverOpen`. 앵커를 `tapScreen`으로 눌러 열고 두 프레임 뒤 같은 자리를 다시 누른다. `onDismissRequest` 0번.
 
-`PushlogBottomSheetHandleTest`: `handleAboveSheetIsBlockedDuringEnter`. 가장 낮은 자리로 열리는 동안 시트 위로 나간 손잡이 영역의 탭과 끌기가 자리를 바꾸지 않는다. 시트를 잡아 끈 채 막힘이 풀리면 두 번째 이동부터 처음 누른 자리에서의 거리에서 touch slop을 뺀 만큼 내려가 있는 것은 `PushlogBottomSheetDragTest`의 `dragHeldAcrossUnblockFollowsFinger`로 확인한다.
+`PushlogBottomSheetHandleTest`: `handleAboveSheetIsBlockedDuringEnter`. 가장 낮은 자리로 열리는 동안 시트 위로 나간 손잡이 영역의 탭과 끌기가 자리를 바꾸지 않는다. 시트의 헤더나 본문을 잡아 끈 채 막힘이 풀리면 두 번째 이동부터 처음 누른 자리에서의 거리에서 touch slop을 뺀 만큼 내려가 있는 것은 `PushlogBottomSheetDragTest`의 `dragHeldAcrossUnblockFollowsFinger`로 확인한다.
 
 - [ ] **Step 2: 실패를 확인한다**
 
 Run: `./gradlew :core:designsystem:testDebugUnitTest --tests '*ModalLayerEnterInputTest*' --tests '*PushlogPopoverTest*' --tests '*PushlogBottomSheetHandleTest*'`
-Expected: 막는 것을 확인하는 테스트가 "탭이 불렸다"는 이유로 실패한다. `backWorksWhileBlocked`, `accessibilityAndKeysWorkWhileBlocked`, `quickTogglesDoNotStayBlocked`, `unblockingDoesNotRecomposeContent`는 고치기 전에도 통과한다. 지금 동작을 지키는 테스트이기 때문이다.
+Expected: 막는 것을 확인하는 테스트가 "탭이 불렸다"는 이유로 실패한다. `backWorksWhileBlocked`, `accessibilityAndKeysWorkWhileBlocked`, `recreatedWindowIsNotBlockedAgain`, `quickTogglesDoNotStayBlocked`, `unblockingDoesNotRecomposeContent`는 고치기 전에도 통과한다. 지금 동작을 지키는 테스트이기 때문이다.
 
 - [ ] **Step 3: 구현한다**
 
