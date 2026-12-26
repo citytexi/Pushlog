@@ -257,7 +257,6 @@ class PushlogMenuSheetLayoutTest {
                 }
             }
         }
-        // Dialog는 inset을 받기 전까지 내용을 창보다 1px 크게 잰다.
         composeRule.dispatchInsets(statusBar = 24, navigationBar = 0)
     }
 

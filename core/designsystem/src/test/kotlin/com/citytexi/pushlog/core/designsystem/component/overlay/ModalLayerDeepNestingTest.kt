@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
@@ -48,7 +47,7 @@ class ModalLayerDeepNestingTest {
         openLayers(3)
         closeOutermostAndReopenAll()
         composeRule.mainClock.advanceTimeByFrame()
-        changeNow { layers[1].visible = false }
+        composeRule.changeNow { layers[1].visible = false }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertEquals(listOf(NONE, NONE, PARENT_CLOSED_ONCE), reasons())
@@ -61,7 +60,7 @@ class ModalLayerDeepNestingTest {
     fun backAfterParentClosedSendsNothing() {
         openLayers(3)
         composeRule.mainClock.autoAdvance = false
-        changeNow { layers[0].visible = false }
+        composeRule.changeNow { layers[0].visible = false }
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.runOnUiThread { sendBack() }
         composeRule.mainClock.autoAdvance = true
@@ -72,9 +71,9 @@ class ModalLayerDeepNestingTest {
     private fun assertReopensTogether(count: Int) {
         openLayers(count)
         closeOutermostAndReopenAll()
-        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        composeRule.mainClock.advanceTimeByFrame()
         assertEquals("no layer is told to close", List(count) { NONE }, reasons())
-        assertEquals("two frames later", List(count) { true }, layers.map { it.state.acceptsInput })
+        assertEquals("next frame", List(count) { true }, layers.map { it.state.acceptsInput })
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertEquals(List(count) { NONE }, reasons())
@@ -92,20 +91,13 @@ class ModalLayerDeepNestingTest {
     /** 퇴장 100ms에 모두 다시 열라고 하고 시계를 멈춰 둔다. */
     private fun closeOutermostAndReopenAll() {
         composeRule.mainClock.autoAdvance = false
-        changeNow { layers[0].visible = false }
+        composeRule.changeNow { layers[0].visible = false }
         composeRule.mainClock.advanceTimeBy(100)
         assertEquals("all are exiting", List(layers.size) { false }, layers.map { it.state.acceptsInput })
         assertEquals("all are asked to close", List(layers.size) { false }, layers.map { it.visible })
         layers.forEach { it.reasons.clear() }
-        changeNow { layers.forEach { it.visible = true } }
+        composeRule.changeNow { layers.forEach { it.visible = true } }
     }
-
-    // 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있어 바로 보낸다.
-    private fun changeNow(change: () -> Unit) =
-        composeRule.runOnUiThread {
-            change()
-            Snapshot.sendApplyNotifications()
-        }
 
     private fun reasons(): List<List<PushlogDismissReason>> = layers.map { it.reasons.toList() }
 

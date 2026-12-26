@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -63,7 +62,7 @@ class OverlayPaneFocusTest {
     fun focusRequestAfterReopeningSucceeds() {
         setLayer { Field() }
         startExit()
-        changeNow { visible = true }
+        composeRule.changeNow { visible = true }
         composeRule.mainClock.advanceTimeByFrame()
         assertTrue("reopened", state.acceptsInput)
         assertTrue("request is accepted", requestFieldFocus())
@@ -93,19 +92,12 @@ class OverlayPaneFocusTest {
 
     private fun startExit() {
         composeRule.mainClock.autoAdvance = false
-        changeNow { visible = false }
+        composeRule.changeNow { visible = false }
         composeRule.mainClock.advanceTimeBy(100)
         assertTrue("exit is under way: ${state.progress}", state.progress in 0.05f..0.95f)
     }
 
     private fun requestFieldFocus(): Boolean = composeRule.runOnUiThread { field.requestFocus() }
-
-    // 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있어 바로 보낸다.
-    private fun changeNow(change: () -> Unit) =
-        composeRule.runOnUiThread {
-            change()
-            Snapshot.sendApplyNotifications()
-        }
 
     private fun setLayer(content: @Composable () -> Unit) {
         composeRule.setContent {

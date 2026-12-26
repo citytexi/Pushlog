@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -122,6 +123,13 @@ internal fun TestAnchorLayer(
         ) { content(state) }
     }
 }
+
+/** 상태를 바꾸고 바로 알린다. 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있다. */
+internal fun ComposeTestRule.changeNow(change: () -> Unit) =
+    runOnUiThread {
+        change()
+        Snapshot.sendApplyNotifications()
+    }
 
 internal fun latestDialog(): Dialog = checkNotNull(ShadowDialog.getLatestDialog())
 

@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.key.Key
@@ -167,7 +166,7 @@ class ModalLayerEnterInputTest {
         open()
         val first = latestDialog()
         composeRule.mainClock.autoAdvance = false
-        changeNow { density = 1.5f }
+        composeRule.changeNow { density = 1.5f }
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.waitForIdle()
         assertNotSame("window is recreated", first, latestDialog())
@@ -222,7 +221,7 @@ class ModalLayerEnterInputTest {
         setLayer()
         open()
         composeRule.mainClock.autoAdvance = false
-        changeNow { visible = false }
+        composeRule.changeNow { visible = false }
         advance(100)
         assertTrue("exit is under way: ${state.progress}", state.progress in 0.05f..0.95f)
         openPaused()
@@ -315,7 +314,7 @@ class ModalLayerEnterInputTest {
     /** 열고 창이 붙은 프레임에서 멈춘다. 입장은 다음 프레임에 시작한다. */
     private fun openPaused() {
         composeRule.mainClock.autoAdvance = false
-        changeNow { visible = true }
+        composeRule.changeNow { visible = true }
         composeRule.mainClock.advanceTimeByFrame()
         // 새 창의 내용은 창이 붙을 때 조합된다. 메인 루퍼를 돌려 붙인다. 시계는 가지 않는다.
         composeRule.waitForIdle()
@@ -324,19 +323,12 @@ class ModalLayerEnterInputTest {
     private fun toggleInConsecutiveFrames(vararg targets: Boolean) {
         composeRule.mainClock.autoAdvance = false
         targets.forEach { target ->
-            changeNow { visible = target }
+            composeRule.changeNow { visible = target }
             composeRule.mainClock.advanceTimeByFrame()
         }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
     }
-
-    // 시계를 멈추면 쓰기 알림이 다음 프레임까지 밀릴 수 있어 바로 보낸다.
-    private fun changeNow(change: () -> Unit) =
-        composeRule.runOnUiThread {
-            change()
-            Snapshot.sendApplyNotifications()
-        }
 
     private fun advanceTwoFrames() = repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
 

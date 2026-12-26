@@ -34,7 +34,7 @@ internal fun OverlayLifecycle(
     SideEffect { if (effectiveVisible) state.open() else state.beginExit() }
     val closedByParent = visible && !effectiveVisible
     DisposableEffect(closedByParent) {
-        // 자식이 부모보다 먼저 조합된 프레임에는 부모의 지난 요청을 본다. 그 프레임의 조합이 모두 끝난 지금 다시 확인한다.
+        // Compose는 부모를 먼저 조합하므로 보통은 위의 판단과 같다. 순서가 뒤집혀 부모의 지난 요청을 본 경우에 대비해 다시 확인한다.
         if (closedByParent && parent?.isRequestedOpen == false) currentOnDismissRequest(PushlogDismissReason.PARENT_CLOSED)
         onDispose {}
     }
