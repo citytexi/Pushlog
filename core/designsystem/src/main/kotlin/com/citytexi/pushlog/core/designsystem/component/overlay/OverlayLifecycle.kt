@@ -22,8 +22,11 @@ internal fun OverlayLifecycle(
     window: @Composable (state: ModalLayerState, visible: Boolean, onRequest: (PushlogDismissReason) -> Unit) -> Unit,
 ) {
     val parent = LocalModalLayer.current
-    val effectiveVisible = visible && parent?.acceptsInput != false
+    val effectiveVisible = visible && parent?.isRequestedOpen != false
     val state = remember { ModalLayerState(initiallyShown = effectiveVisible) }
+    // 적기만 한다. 여기서 다시 읽으면 다음 프레임에 필요 없는 조합이 생긴다.
+    state.parent = parent
+    state.visible = visible
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
     // 창을 없애는 조합에서 콜백이 바뀌어도 새 것을 부르도록 창과 함께 사라지지 않는 자리에 둔다.
     val currentOnExited = rememberUpdatedState(onExited)
@@ -31,8 +34,8 @@ internal fun OverlayLifecycle(
     SideEffect { if (effectiveVisible) state.open() else state.beginExit() }
     val closedByParent = visible && !effectiveVisible
     DisposableEffect(closedByParent) {
-        // 부모와 자식을 같은 프레임에 다시 열면 자식의 조합은 아직 닫히는 부모를 본다. 부모의 open이 끝난 지금 다시 확인한다.
-        if (closedByParent && parent?.acceptsInput == false) currentOnDismissRequest(PushlogDismissReason.PARENT_CLOSED)
+        // 자식이 부모보다 먼저 조합된 프레임에는 부모의 지난 요청을 본다. 그 프레임의 조합이 모두 끝난 지금 다시 확인한다.
+        if (closedByParent && parent?.isRequestedOpen == false) currentOnDismissRequest(PushlogDismissReason.PARENT_CLOSED)
         onDispose {}
     }
 

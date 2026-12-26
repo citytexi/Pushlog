@@ -28,6 +28,15 @@ internal class ModalLayerState(
     private var childCount by mutableIntStateOf(0)
     private var isExiting by mutableStateOf(false)
 
+    /** 감싼 레이어. [OverlayLifecycle]이 조합 중에 적는다. effect에서 적으면 겹마다 한 프레임씩 늦는다. */
+    var parent by mutableStateOf<ModalLayerState?>(null)
+
+    /** 호출하는 쪽이 준 값. [parent]와 같은 때에 적는다. */
+    var visible by mutableStateOf(initiallyShown)
+
+    /** 자신과 모든 조상이 열리도록 요청됐으면 true. [acceptsInput]과 달리 조합이 끝나기를 기다리지 않아 안쪽 레이어가 같은 프레임에 따라온다. */
+    val isRequestedOpen: Boolean get() = visible && parent?.isRequestedOpen != false
+
     /** 닫기 요청을 보냈고 그 답이 아직 조합되지 않았으면 true. */
     var isRequestSent by mutableStateOf(false)
         private set
