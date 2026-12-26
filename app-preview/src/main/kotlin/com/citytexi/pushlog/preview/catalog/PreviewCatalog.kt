@@ -22,6 +22,7 @@ import com.citytexi.pushlog.preview.component.PushlogFieldPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogInputButtonPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogMannerTempBadgePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogMannerTempPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogMenuSheetPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgeBoxPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogPageBannerPreviewKey
@@ -89,6 +90,7 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogWheelPickerColumn", PushlogWheelPickerColumnPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogTimePicker", PushlogTimePickerPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogBottomSheet", PushlogBottomSheetPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogMenuSheet", PushlogMenuSheetPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogPopover", PushlogPopoverPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSnackbarHost", PushlogSnackbarHostPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogDialog", PushlogDialogPreviewKey),

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -155,16 +156,23 @@ class SheetNestedScrollGestureTest {
     }
 
     private fun sheetConnection(scope: CoroutineScope): SheetNestedScroll {
-        drag = SheetDragState(scope).apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
+        drag =
+            SheetDragState(
+                scope = scope,
+                current = mutableIntStateOf(0),
+                spec = { tween(100) },
+                isVisible = { true },
+                canDismiss = { dismissOnDrag },
+            ).apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
         return SheetNestedScroll(
             drag,
-            enabled = { dismissOnDrag },
+            canDrag = { dismissOnDrag },
+            canDismiss = { dismissOnDrag },
             isVisible = { true },
-            settle = { velocity ->
+            settle = { velocity, mayDismiss ->
                 settled += velocity
-                drag.settle(velocity, 400f, tween(100), isVisible = { true }, requestDismiss = { onDismissRequest() })
+                drag.settle(velocity, 400f, mayDismiss) { onDismissRequest() }
             },
-            returnToOpen = { drag.reset(tween(100)) { true } },
         )
     }
 

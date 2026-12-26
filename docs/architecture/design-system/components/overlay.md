@@ -8,13 +8,13 @@ verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, DialogEnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, PushlogSheetSnapPoint, SheetSnaps, SheetSettling, SheetExpansion, sheetReveal, sheetExpandKeys, PushlogMenuSheet, MenuSheetItemRow, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, DialogEnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 오버레이
 
-열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`, 창을 쓰지 않는 `PushlogSnackbarHost`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 `PushlogMenuSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`, 창을 쓰지 않는 `PushlogSnackbarHost`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
 
 ## 닫기 요청
 
@@ -27,7 +27,7 @@ tags: [architecture, design-system]
 
 - 스크롤 컨테이너는 안의 요소에 포커스가 있을 때만 Page 키를 받는다. 글만 있는 오버레이에서는 포커스가 컨테이너 바깥의 `overlayPane`에 있어 넘길 방법이 없다. 그래서 pane이 안의 요소가 쓰지 않은 키를 받아 `overlayKeyScroll`을 단 자리를 움직인다. 본문(`OverlayBody`)과 popover·dialog의 헤더(`OverlayHeader`)에 달려 있다. 포커스를 받는 자리를 새로 만들지 않아 Tab 순서는 그대로다.
 - Page 키는 포커스가 푸터나 닫기 버튼에 있어도 듣는다. 한 번에 스크롤되는 영역의 높이에서 흐림 띠를 뺀 만큼 넘긴다. 목록 위에 고정된 내용은 이 높이에 들어가지 않는다. 상태의 종류를 몰라 영역의 높이를 알 수 없으면 본문의 높이로 잰다. 다 넘기면 띠에 가렸던 줄을 읽지 못하고 지나친다. 고정된 내용에 밀려 영역이 띠보다 조금만 높으면 남는 거리가 거의 없으므로, 40dp와 영역의 4분의 3 가운데 작은 쪽만큼은 넘긴다. 본문 안의 요소에 포커스가 있으면 Compose의 스크롤 컨테이너가 먼저 받아 띠를 빼지 않고 넘긴다.
-- 위아래 방향키는 포커스가 pane에 있을 때만 40dp씩 움직인다. 한 쪽이 40dp보다 짧으면 한 쪽만큼이다. 아래 방향키는 본문에 포커스를 받을 요소가 있으면 스크롤하지 않고 그 안으로 들어간다. 스크롤을 먼저 하면 긴 목록을 끝까지 넘겨야 줄을 고를 수 있다.
+- 위아래 방향키는 포커스가 pane에 있을 때만 40dp씩 움직인다. 한 쪽이 40dp보다 짧으면 한 쪽만큼이다. 아래 방향키는 본문에 포커스를 받을 요소가 있으면 스크롤하지 않고 그 안으로 들어간다. 스크롤을 먼저 하면 긴 목록을 끝까지 넘겨야 줄을 고를 수 있다. 낮은 자리의 시트는 먼저 펼친다([화면 밖 요소에 닿기](#화면-밖-요소에-닿기)).
 - popover나 dialog의 헤더가 줄어들어 스크롤될 때, 아래로는 헤더를 끝까지 넘긴 뒤 본문을 넘기고 위로는 본문부터 되돌린다.
 
 ## 퇴장과 겹침
@@ -40,17 +40,49 @@ tags: [architecture, design-system]
 
 ## 시트의 위치와 끌기
 
-- 입장·퇴장 진행값(0~1)은 레이어가, 끌어 내린 거리는 시트가 따로 갖고 그릴 때 합친다. 값 하나로 두면 끌던 자리에서 닫을 때, 닫기가 거부됐을 때, 퇴장 중 다시 열 때마다 한쪽 값을 다른 쪽으로 환산해야 하고 그 순간 시트가 튄다. 나누면 퇴장은 끌린 자리에서 이어지고, 거부는 끌린 거리만 되돌리면 된다. scrim도 자기 진행값에서 끌린 비율만큼 옅게 그려 같은 방식으로 이어진다.
+- 입장·퇴장 진행값(0~1)은 레이어가, 끌어 내린 거리는 시트가 따로 갖고 그릴 때 합친다. 값 하나로 두면 끌던 자리에서 닫을 때, 닫기가 거부됐을 때, 퇴장 중 다시 열 때마다 한쪽 값을 다른 쪽으로 환산해야 하고 그 순간 시트가 튄다. 나누면 퇴장은 끌린 자리에서 이어지고, 거부는 끌린 거리만 되돌리면 된다. scrim도 자기 진행값에 시트의 위치로 구한 진하기를 곱해 같은 방식으로 이어진다.
 - 놓은 뒤 거부됐는지는 두 프레임을 기다려 판단한다. `withFrameNanos`는 그 프레임의 recomposition보다 먼저 깨어나므로 한 번만 기다리면 요청 전의 `visible`을 읽어, 받아들인 요청도 거부로 본다. 그래서 `onDismissRequest` 안에서 `visible`을 동기로 바꿔야 한다. 늦게 바꾸면 시트가 올라가다가 닫힌다.
 - 닫기 답을 기다리고 제자리로 돌아가는 일은 끌기 modifier의 코루틴이 아니라 시트의 scope에서 돈다. 되돌아가는 중에 `dismissOnDrag`가 꺼지면 끌기 쪽 코루틴은 취소되고 시트가 중간에 멈춰 남는다.
-- `dismissOnDrag`가 꺼져 있을 때 놓은 시트는 `DRAG`를 보내지 않고 제자리로 돌아간다. 본문을 끄는 도중 꺼지면 손을 뗄 때 돌아간다.
-- 닫힘 기준 25%는 키보드에 가리지 않은 높이로 잰다. 시트 배경은 키보드 뒤까지 이어지므로 전체 높이로 재면 키보드가 있을 때 더 많이 끌어야 닫힌다.
+- `dismissOnDrag`가 꺼져 있을 때 놓은 시트는 `DRAG`를 보내지 않고 제자리로 돌아간다. 본문을 끄는 도중 꺼지면 손을 뗄 때 돌아간다. 멈춤 높이가 있는 시트는 꺼져 있어도 자리 사이를 끌 수 있고, 첫 자리 아래로만 내려가지 않는다. 폼 시트도 끌어서 펼칠 수 있게 하려는 것이다.
+- 닫힘 기준 25%는 키보드에 가리지 않은 높이로 잰다. 시트 배경은 키보드 뒤까지 이어지므로 전체 높이로 재면 키보드가 있을 때 더 많이 끌어야 닫힌다. 멈춤 높이가 있으면 첫 자리에서 보이는 높이로 잰다. 최대 자리의 높이로 재면 첫 자리가 낮을 때 끝까지 내려도 닫히지 않는다.
 
 ### 본문 스크롤
 
-- 본문을 한 번이라도 스크롤한 손짓은 맨 위에 닿아도 시트를 움직이지 않는다. 손을 떼고 다시 끌면 움직인다. 목록을 올려 보다가 시트가 닫히는 실수를 막는다.
-- 시트는 손가락이 닿아 있는 동안에만 본문 스크롤을 따라 움직인다. Page 키와 마우스 휠의 스크롤도 nested scroll에는 손가락과 똑같이 `UserInput`으로 오고, 끝났다는 신호가 없는 것도 있다. 그것으로 시트를 움직이면 놓는 순간을 알 수 없어 중간에 남는다. 손가락이 닿았는지는 `pushlogTouchObserver`가 따로 알려 준다.
+- 본문을 한 번이라도 스크롤한 손짓은 맨 위에 닿아도 시트를 내리지 않는다. 손을 떼고 다시 끌면 내려간다. 목록을 올려 보다가 시트가 닫히는 실수를 막는다.
+- 시트는 손가락이 닿아 있는 동안에만 본문 스크롤을 따라 움직인다. Page 키와 마우스 휠의 스크롤도 nested scroll에는 손가락과 똑같이 `UserInput`으로 오고, 끝났다는 신호가 없는 것도 있다. 그것으로 시트를 움직이면 놓는 순간을 알 수 없어 중간에 남는다. 손가락이 닿았는지는 `pushlogTouchObserver`가 따로 알려 준다. 낮은 자리에서 손가락이 아닌 스크롤이 하는 일은 [화면 밖 요소에 닿기](#화면-밖-요소에-닿기)에 있다.
 - slider 위에서 세로에 가깝게 끌면 slider 값은 그대로이고 시트가 움직인다. slider가 가로 끌기만 가져가고 세로는 부모에 넘기기 때문이다([value.md 제스처](value.md#제스처)).
+
+## 멈춤 높이
+
+`PushlogBottomSheet`의 `snapPoints`가 만드는 자리를 다룬다. 식과 표는 [스펙 §7.4](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#74-pr4-pushlogmenusheet와-바텀시트-멈춤-높이), 안을 비교한 근거는 같은 문서의 [결정 기록](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#79-menu-sheet와-멈춤-높이)에 있다. 오프셋은 다 펼친 시트에서 내려간 거리다.
+
+- 낮은 자리는 시트를 다시 재지 않고 아래로 밀기만 한다. 끄는 동안 측정과 조합이 없는 대신, 낮은 자리에서는 푸터와 본문 끝이 창 밖에 있다. 첫 자리에서 바로 눌러야 하는 버튼은 푸터에 두지 않는다.
+- 지금 자리의 번호는 오프셋에서 구하지 않고 따로 갖는다. 키보드가 있는 동안의 오프셋 0, 옮기는 중의 오프셋, 낮은 창에서 겹친 자리로는 원래 자리를 알 수 없다. 번호는 도착할 때가 아니라 옮기기 시작할 때 바뀐다. 그래야 옮기는 중에 다시 펼치면 한 칸 더 간다. 겹친 자리로 옮길 때는 번호를 바꾸지 않는다. 바꾸면 창이 다시 커졌을 때 원래 자리를 잃는다.
+- 오프셋은 `AnchoredDraggableState`가 아니라 `SheetDragState`가 직접 갖는다. 그 라이브러리는 자리의 오프셋이 바뀔 때마다 진행 중인 이동을 다시 시작하는데, 키보드가 움직이면 오프셋이 프레임마다 바뀐다.
+- 터치를 놓았을 때(`SheetNestedScroll.release`)는 옮기는 중인지, 멈춰 있는지, 다 펼쳤는지를 이 순서로 보고 나서 자리를 정한다.
+  - 멈춰 있는지를 보지 않으면 낮은 자리에서 본문을 튕긴 속도를 시트가 가져가 본문이 이어서 스크롤되지 않는다.
+  - 본문을 끌어 다 펼친 채 놓으면 최대 자리를 지금 자리로 적고 속도는 본문에 넘긴다. 적지 않으면 그 뒤 끌어서 닫기가 거부됐을 때 옛 자리로 돌아간다.
+
+### 키보드가 있을 때
+
+- 키보드가 있는 동안은 자리와 상관없이 다 펼치고 번호는 그대로 둔다. 자리를 지키면 푸터와 입력이 키보드에 가린다.
+- 키보드가 나타나거나 사라진 측정에서 이동을 한 번만 시작한다. 이동은 시작 오프셋과 그 프레임의 목표를 진행값으로 잇는다. 키보드를 따라 시트 높이가 프레임마다 바뀌어도 모션이 처음부터 다시 시작하지 않는다. 시작할 때는 높이가 바뀐 만큼 오프셋에 더해 화면의 위치를 지킨다. 손가락으로 끄는 중이거나 닫기 답을 기다리는 중이면 시작하지 않고, 놓거나 거부된 뒤에 옮긴다.
+- 키보드가 있을 때 닫기의 25%는 오프셋 0이 아니라, 키보드가 나타난 뒤 시트가 가장 높이 올라간 오프셋에서 잰다. 0에서 재면 아직 낮은 자리 근처에서 올라가던 시트를 잡았다 놓기만 해도 닫혀 입력을 잃는다.
+- 키보드가 사라지면 한 프레임을 기다려 새 배치에서 포커스를 받은 요소가 기억한 자리에서 가려지는지 본다. 가려지면 최대 자리에 남는다. 포커스를 받은 때의 위치로 정하지 않는다. 푸터와 끝까지 스크롤한 본문은 키보드가 내려가면서 자리가 바뀐다.
+
+### 화면 밖 요소에 닿기
+
+낮은 자리에서 포커스나 커서가 가려진 요소로 가면 최대 자리로 펼친다. 아래쪽 내용으로 가는 마우스 휠과 접근성 스크롤, Page Down, pane에 포커스가 있을 때의 아래 방향키도 펼친다. TalkBack은 창 밖에 완전히 나간 요소를 모르므로, 스크롤할 것이 없는 본문의 끝과 푸터에는 손잡이의 펼치기 동작으로 닿는다.
+
+- 두 노드는 `overlayPane`을 사이에 둔다. 순서를 바꾸면 안 된다.
+  - 포커스 요청을 받는 `sheetReveal`은 pane 안쪽이다. 바깥에 두면 시트가 열리며 pane이 잡는 첫 포커스에도 펼쳐진다. 끌린 만큼 옮기는 `graphicsLayer`보다도 안쪽이라, 좌표에 끌린 거리가 섞이지 않는다.
+  - 키를 받는 `sheetExpandKeys`는 pane 바깥이다. pane의 키 스크롤은 `ScrollState`를 바로 움직여 nested scroll에 오지 않으므로, pane보다 먼저 받지 않으면 창 밖의 본문이 스크롤된다.
+- 펼치는 동안 온, 아래로 가는 스크롤과 키는 소비한다. 소비하지 않으면 본문이 창 밖에서 함께 스크롤되어 읽지 못한 줄을 지나친다. 그래서 첫 Page Down과 첫 아래 방향키는 펼치기만 한다.
+- 소비는 그 입력이 시작한 이동이 살아 있고 오프셋이 0보다 큰 동안만 한다(`SheetExpansion`).
+  - 포커스 때문에 펼치는 중에도 소비하면, 포커스를 받은 요소를 보이게 하는 스크롤까지 멈춘다.
+  - 오프셋을 함께 보지 않으면 "애니메이션 삭제"에서 포커스를 따라가는 스크롤을 잃는다. 그 스크롤은 두 프레임만 시도하는데, 두 번째 프레임에 시트는 다 펼쳐졌어도 이동 작업은 아직 끝나지 않았다.
+- 포커스를 따라가는 스크롤은 마우스 휠과 구분되지 않는다. 그래서 보이는 요소가 포커스를 받아도 본문이 아래로 스크롤해야 하면 펼쳐진다.
+- 시트를 처음 재기 전에 잡은 포커스로는 펼치지 않는다. 자리를 아직 모른다. `LaunchedEffect`에서 잡은 포커스는 첫 측정 뒤에 와서 펼친다.
 
 ## 시트의 배치
 
@@ -58,6 +90,15 @@ tags: [architecture, design-system]
 - 손잡이의 터치 영역 44dp는 시트 위로 14dp 나간다. SEED 정의대로 막대를 터치 영역 가운데에 두면 그렇게 된다. 나간 부분을 눌러도 바깥 탭이 되지 않고, 거기서도 끌 수 있게 손잡이에 끌기를 따로 단다. 끌기가 시작되면 누름이 취소되어 눌림 색이 돌아온다.
 - 헤더와 푸터는 고정이고 본문만 줄어든다. 가로로 든 폰에 키보드까지 올라오면 헤더와 푸터만으로 자리가 다 찰 수 있다. 이때는 본문 48dp를 지키고 푸터를 줄이지 않은 채 키보드 뒤로 내려보낸다. 입력 중인 글자가 보이는 것이 먼저이고, 푸터는 키보드를 내리면 다시 보인다. 키보드가 없을 때는 내려보내지 않고 본문을 48dp보다 작게도 줄인다. 치울 키보드가 없어 푸터를 다시 볼 방법이 없기 때문이다. 키보드가 있어도 푸터는 내비게이션 바 위까지만 내려가고, 그래도 모자라면 본문이 48dp보다 작아진다. 소프트 키보드가 떠 있는 동안만 가려지므로 포커스 순서는 바꾸지 않는다.
 - 본문 아래의 흐림 띠(`scrollFog`)는 SEED처럼 내용을 마스크로 지우지 않고 바탕색 그라데이션을 덧그린다. 마스크는 본문을 따로 그려 둘 버퍼가 필요하다. 덧그리기는 바탕이 한 색일 때만 같은 모습이므로, 그림이나 그라데이션 바탕 위에서는 쓰지 않는다. 낮은 본문에서는 띠도 낮아진다([popover 배치](#popover-배치)).
+
+## menu-sheet
+
+`PushlogMenuSheet`는 바텀시트의 겉면(`BottomSheetSurface`)과 끌기를 그대로 쓰고 헤더, 목록, 푸터만 자기 것을 넣는다. 겉면을 고치면 두 시트가 함께 바뀌므로 두 시트의 스크린샷을 모두 본다.
+
+- 항목의 탭도 `ModalLayerState.request`를 거친다. 이유와 대가는 alert의 버튼과 같다([alert의 스크롤과 버튼](#alert의-스크롤과-버튼)).
+- 정렬은 항목이 아니라 시트 단위로 정한다. 하나라도 아이콘이 있으면 모두 시작 쪽, 없으면 모두 가운데다. 항목마다 정하면 한 메뉴에 두 정렬이 섞인다.
+- 빈 목록, 4개 이상의 그룹, 섞인 아이콘에도 예외를 던지지 않는다. 열린 채 데이터가 바뀌는 메뉴가 죽지 않게 하려는 것이다. 권장은 KDoc에 있다.
+- 손잡이의 터치 영역은 시트 위쪽 끝에서 24dp까지다. 바텀시트처럼 30dp까지 두면 제목이 없을 때 첫 항목의 위쪽 6dp를 덮는다.
 
 ## 앵커 레이어
 
@@ -151,6 +192,16 @@ SEED와 다르게 한 것:
 
 ## SEED와 다르게 한 것
 
+- 멈춤 높이의 보이는 높이가 준 값과 같다. SEED는 시트를 창 높이의 `1 - 비율`만큼 내려서, 90% 높이의 시트는 50% 자리에서 40%만 보인다.
+- 멈춤 높이에서 놓는 속도의 기준은 400dp/s 하나이고, 놓은 위치의 다음 자리로 간다. 최대 자리에서 한 번 튕겨 닫을 수 없다. SEED는 2000dp/s를 넘으면 최대 자리나 닫기로 바로 가고, 400dp/s를 넘으면 끌기를 시작한 자리에서 한 칸 간다.
+- 첫 자리 아래로 천천히 끌어도 25%를 넘으면 닫힌다. SEED는 멈춤 높이가 있으면 거리로 닫지 않는다.
+- `fadeFromIndex`의 기본값이 첫 자리다. SEED는 마지막 자리다. 어느 자리에서든 모달이라, 뒤가 밝으면 눌리지 않는 화면이 멈춘 것처럼 보인다. 어두워지는 정도는 손짓과 상관없이 위치로만 정한다.
+- 손잡이를 탭하면 한 칸 펼치고 최대 자리에서는 아무 일도 하지 않는다. SEED는 최대 자리에서 닫는다. 연달아 누르다 뜻하지 않게 닫히지 않게 한다.
+- 낮은 자리에서 화면 밖 요소에 포커스나 스크롤이 가면 펼친다. SEED에는 없다.
+- 멈춤 높이를 쓰면 시트의 높이가 내용과 상관없이 최대 자리의 높이다. SEED는 호출하는 쪽이 `height: 100%`를 준다.
+- menu-sheet의 목록이 넘치면 20dp 흐림 띠를 보인다. SEED에는 띠가 없다.
+- menu-sheet의 라벨 정렬을 바꾸는 인자(`labelAlign`)가 없다. 아이콘 유무로 정한다.
+- menu-sheet의 손잡이 터치 영역은 높이가 38dp다. SEED는 44dp다.
 - 위로 끌 때의 고무줄 효과가 없다. 시트가 위로 늘어나면 아래에 빈틈이 보일 수 있다.
 - 닫힘 속도는 끌기 전체의 평균이 아니라 놓는 순간의 속도로 본다. 천천히 끌다가 튕겨 놓아도 닫히게 하려는 것이다.
 - dialog의 바깥 탭 닫기는 기본으로 켜져 있다. SEED registry는 꺼 두지만 시트, popover와 기본값을 맞춘다.
@@ -165,8 +216,3 @@ SEED와 다르게 한 것:
 
 - **help-bubble(#80):** 위치 계산(`AnchorMath.kt`)만 함께 쓴다. `AnchorLayer`는 포커스를 가져가는 `Dialog`라 쓰지 않고, `Popup` 창과 화살표를 더한다.
 - **select(#38), menu(#22):** `PushlogPopover`가 아니라 `AnchorLayer`를 쓴다. 너비, 최대 높이, 좁을 때 지키는 최소 높이, 간격, 모션은 인자로 준다. select처럼 트리거와 너비가 같아야 하면 `AnchorWidth.MatchAnchor`를 준다.
-- **멈춤 높이(#79):** `SheetDragState`는 열림 자리를 목록으로 받는다. 지금은 자리가 하나뿐이다. 자리가 여럿이 되면 다음을 함께 고친다.
-  - 본문을 끌어 다 펼친 자리에 정확히 맞춰 놓으면 놓은 뒤의 처리가 돌지 않아(`SheetNestedScroll`은 오프셋이 0이면 놓을 것이 없다고 본다) 마지막으로 멈춘 자리(`settledValue`)가 옛것으로 남는다. 그 뒤 끌어서 닫기가 거부되면 시트가 옛 자리로 돌아간다.
-  - `reset`은 늘 목록의 첫 자리로 돌린다.
-  - `sheetReleaseTarget`은 아래로 빠르게 놓으면 어느 자리에서든 닫고, 그 밖에는 속도를 보지 않고 가까운 자리를 고른다. 속도로 자리 사이를 어떻게 고를지 SEED `use-snap-points.ts`를 보고 정한다.
-  - scrim은 다 펼친 자리에서 내려간 만큼 옅어진다. 낮은 자리에 멈춘 시트의 scrim도 옅어지므로 옅어지기 시작하는 지점을 옮긴다.

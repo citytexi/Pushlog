@@ -52,7 +52,7 @@ internal fun ComposeTestRule.releaseStill() {
     waitForIdle()
 }
 
-/** [distance]를 일정한 속도 [velocity](px/s)로 끌고 그대로 놓는다. */
+/** [distance]를 일정한 속도 [velocity](px/s)로 끌고 그대로 놓는다. 위로 튕기려면 둘 다 음수로 준다. */
 internal fun ComposeTestRule.flick(
     start: Offset,
     distance: Float,
@@ -61,7 +61,7 @@ internal fun ComposeTestRule.flick(
     sheetWindow().performTouchInput {
         down(start)
         val step = velocity * FLICK_PERIOD_MILLIS / 1000
-        val moves = ceil((distance + viewConfiguration.touchSlop) / step).toInt()
+        val moves = ceil((distance + distance.sign * viewConfiguration.touchSlop) / step).toInt()
         repeat(moves) { moveBy(Offset(0f, step), delayMillis = FLICK_PERIOD_MILLIS) }
         up()
     }
@@ -69,11 +69,15 @@ internal fun ComposeTestRule.flick(
 }
 
 /** Dialog는 inset을 받기 전까지 내용을 창보다 1px 크게 잰다. 시트의 처음 자리를 재기 전에 부른다. */
-internal fun ComposeTestRule.dispatchSheetInsets(keyboard: Int = 0) {
+internal fun ComposeTestRule.dispatchSheetInsets(
+    keyboard: Int = 0,
+    navigationBar: Int = 0,
+) {
     val insets =
         WindowInsetsCompat
             .Builder()
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationBar))
             .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
             .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
             .build()

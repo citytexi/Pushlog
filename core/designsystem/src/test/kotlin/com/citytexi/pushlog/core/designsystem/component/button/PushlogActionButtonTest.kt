@@ -1,11 +1,14 @@
 package com.citytexi.pushlog.core.designsystem.component.button
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -21,11 +24,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.ui.preview.PreviewSampleIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -133,5 +140,46 @@ class PushlogActionButtonTest {
             val lineCentre = (layout.getLineLeft(line) + layout.getLineRight(line)) / 2
             assertEquals("line $line", layout.size.width / 2f, lineCentre, 1f)
         }
+    }
+
+    @Test
+    fun labelStyleOverridesSizeStyle() {
+        lateinit var override: TextStyle
+        lateinit var sizeStyle: TextStyle
+        composeRule.setContent {
+            PushlogTheme(darkTheme = false) {
+                override = PushlogTheme.typography.t5Medium
+                sizeStyle = PushlogActionButtonSize.LARGE.metrics().labelStyle
+                Column {
+                    LargeLabelButton("바꿈", override)
+                    LargeLabelButton("그대로", null)
+                }
+            }
+        }
+        assertNotEquals(sizeStyle.fontSize, override.fontSize)
+        assertEquals(override.fontSize to override.fontWeight, labelFont("바꿈"))
+        assertEquals(sizeStyle.fontSize to sizeStyle.fontWeight, labelFont("그대로"))
+    }
+
+    @Composable
+    private fun LargeLabelButton(
+        text: String,
+        labelStyle: TextStyle?,
+    ) = ActionLabelButton(
+        text = text,
+        onClick = {},
+        contentColor = Color.Black,
+        variant = PushlogActionButtonVariant.NEUTRAL_WEAK,
+        size = PushlogActionButtonSize.LARGE,
+        labelStyle = labelStyle,
+    )
+
+    private fun labelFont(text: String): Pair<TextUnit, FontWeight?> {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts
+            .single()
+            .layoutInput.style
+            .let { it.fontSize to it.fontWeight }
     }
 }

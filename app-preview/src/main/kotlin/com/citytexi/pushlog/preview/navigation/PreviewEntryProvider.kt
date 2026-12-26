@@ -25,6 +25,7 @@ import com.citytexi.pushlog.preview.component.pushlogFieldPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogInputButtonPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogMannerTempBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogMannerTempPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogMenuSheetPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogNotificationBadgeBoxPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogNotificationBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogPageBannerPreviewEntry
@@ -100,6 +101,7 @@ fun previewEntryProvider(
         pushlogWheelPickerColumnPreviewEntry(onBack)
         pushlogTimePickerPreviewEntry(onBack)
         pushlogBottomSheetPreviewEntry(onBack)
+        pushlogMenuSheetPreviewEntry(onBack)
         pushlogPopoverPreviewEntry(onBack)
         pushlogSnackbarHostPreviewEntry(onBack)
         pushlogDialogPreviewEntry(onBack)

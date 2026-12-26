@@ -2,6 +2,7 @@ package com.citytexi.pushlog.core.designsystem.component.bottomsheet
 
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource.Companion.SideEffect
@@ -22,19 +23,12 @@ class SheetNestedScrollTest {
     private val testScope = TestScope()
     private val clock = BroadcastFrameClock()
     private var frameTime = 0L
-    private val drag = SheetDragState(testScope.backgroundScope + clock).apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
     private val settled = mutableListOf<Float>()
     private var returns = 0
     private var enabled = true
     private var visible = true
-    private val connection =
-        SheetNestedScroll(
-            drag,
-            enabled = { enabled },
-            isVisible = { visible },
-            settle = { settled += it },
-            returnToOpen = { returns++ },
-        )
+    private val drag = newDrag().apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
+    private val connection = connect(drag)
 
     @Test
     fun downwardLeftoverMovesSheet() {
@@ -90,6 +84,26 @@ class SheetNestedScrollTest {
             assertEquals(Offset.Zero, pre(-20f))
             assertEquals(Velocity.Zero, connection.onPreFling(Velocity(0f, 900f)))
             assertEquals(20f, drag.offset)
+        }
+
+    @Test
+    fun scrollWithoutTouchExpandsLowerSnapAndWaits() =
+        testScope.runTest {
+            val snapped = snappedDrag()
+            val connection = connect(snapped)
+            connection.onPreScroll(Offset(0f, 20f), UserInput)
+            connection.onPreScroll(Offset(0f, -20f), SideEffect)
+            assertTrue("neither upward nor a fling", snapped.isResting)
+
+            assertEquals(Offset(0f, -20f), connection.onPreScroll(Offset(0f, -20f), UserInput))
+            frames(3)
+            assertTrue("expanding", snapped.isSettling && snapped.offset < 640f)
+            assertEquals(Offset(0f, -20f), connection.onPreScroll(Offset(0f, -20f), UserInput))
+            assertEquals("upward scroll is not held", Offset.Zero, connection.onPreScroll(Offset(0f, 20f), UserInput))
+
+            frames(MOVE_FRAMES)
+            assertEquals(0f, snapped.offset)
+            assertEquals(Offset.Zero, connection.onPreScroll(Offset(0f, -20f), UserInput))
         }
 
     @Test
@@ -272,9 +286,93 @@ class SheetNestedScrollTest {
             assertEquals(listOf(0f), settled)
         }
 
+    // 낮은 자리에서 본문만 스크롤하고 튕긴 손짓이다.
+    @Test
+    fun restingLowerSnapIsNotReleased() =
+        testScope.runTest {
+            val snapped = snappedDrag()
+            val connection = connect(snapped)
+            connection.onTouchStart()
+
+            assertEquals(Velocity.Zero, connection.onPreFling(Velocity(0f, 900f)))
+            connection.onTouchEnd()
+            frames(3)
+
+            assertEquals(emptyList<Float>(), settled)
+            assertEquals(640f, snapped.offset)
+        }
+
+    @Test
+    fun draggedExactlyToTopBecomesCurrentSnap() =
+        testScope.runTest {
+            val snapped = snappedDrag()
+            val connection = connect(snapped)
+            connection.onTouchStart()
+            connection.onPreScroll(Offset(0f, -700f), UserInput)
+
+            assertEquals("the body keeps the fling", Velocity.Zero, connection.onPreFling(Velocity(0f, -900f)))
+            connection.onTouchEnd()
+            frames(3)
+
+            assertEquals(emptyList<Float>(), settled)
+            assertEquals(0f, snapped.restingOffset)
+            assertTrue(snapped.isResting)
+        }
+
+    @Test
+    fun scrolledTouchNeitherDismissesNorLowers() =
+        testScope.runTest {
+            val snapped = snappedDrag()
+            snapped.step(up = true)
+            frames(MOVE_FRAMES)
+            val connection =
+                connect(snapped) { velocity, mayDismiss ->
+                    snapped.settle(velocity, velocityThreshold = 400f, mayDismiss = mayDismiss) { settled += velocity }
+                }
+            connection.onTouchStart()
+            connection.onPostScroll(Offset(0f, 10f), Offset.Zero, UserInput)
+            connection.onPreScroll(Offset(0f, -20f), UserInput)
+            assertEquals(300f, snapped.offset)
+
+            backgroundScope.launch { connection.onPreFling(Velocity(0f, 5000f)) }
+            frames(MOVE_FRAMES)
+            assertEquals("not lowered to the first snap", 320f, snapped.offset)
+
+            snapped.dragBy(390f)
+            connection.onTouchStart()
+            connection.onPostScroll(Offset(0f, 10f), Offset.Zero, UserInput)
+            backgroundScope.launch { connection.onPreFling(Velocity(0f, 5000f)) }
+            frames(MOVE_FRAMES)
+
+            assertEquals(emptyList<Float>(), settled)
+            assertEquals(640f, snapped.offset)
+        }
+
+    private fun newDrag() =
+        SheetDragState(
+            scope = testScope.backgroundScope + clock,
+            current = mutableIntStateOf(0),
+            spec = { tween(durationMillis = 1000) },
+            isVisible = { visible },
+            canDismiss = { true },
+        )
+
+    private fun snappedDrag() = newDrag().apply { onMeasured(720f, 720f, SheetSnaps(listOf(640f, 320f, 0f), hasSnapPoints = true)) }
+
+    private fun connect(
+        drag: SheetDragState,
+        settle: suspend (Float, Boolean) -> Unit = { velocity, mayDismiss -> if (mayDismiss) settled += velocity else returns++ },
+    ) = SheetNestedScroll(
+        drag,
+        canDrag = { enabled },
+        canDismiss = { enabled },
+        isVisible = { visible },
+        settle = settle,
+    )
+
     private fun TestScope.startReturning(from: Float) {
         drag.dragBy(from)
-        backgroundScope.launch { drag.reset(tween(durationMillis = 1000)) { true } }
+        backgroundScope.launch { drag.reset() }
         frames(3)
         assertTrue("returning", drag.isSettling && drag.offset > 0f)
     }
@@ -301,5 +399,8 @@ class SheetNestedScrollTest {
 
     private companion object {
         const val FRAME_NANOS = 16_000_000L
+
+        // 1초 모션이 끝나고도 남는 프레임 수.
+        const val MOVE_FRAMES = 70
     }
 }

@@ -74,6 +74,12 @@ private fun PushlogBottomSheetOverflowPreview() {
     }
 }
 
+@PushlogPreview
+@Composable
+private fun PushlogBottomSheetFirstSnapPreview() {
+    OnPage { ThreeSnapSheet(visible = true, close = {}) }
+}
+
 @Composable
 private fun OnPage(sheet: @Composable () -> Unit) {
     PushlogPreviewTheme {
