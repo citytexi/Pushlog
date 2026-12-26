@@ -145,7 +145,7 @@ onDismissRequest: (PushlogDismissReason) -> Unit,
 - **뒤로 가기:** 창이 받아 `BACK`으로 전달한다.
 - **포커스:** 열리면 내용 묶음에 포커스를 준다(SEED: 첫 요소가 아니라 내용). 닫히면 열기 전에 포커스를 가진 요소로 돌아간다. 창이 되돌려 주는지 테스트하고, 안 되면 레이어가 직접 되돌린다. 퇴장이 시작되면 포커스를 내용 묶음으로 옮기고, 그 뒤 안쪽 요소가 요청하는 포커스는 거절한다(#88).
 - **접근성:** 제목이 `paneTitle`이다. 제목이 없으면 `contentDescription`이 필수이고 둘 다 없으면 `require`로 막는다. alert-dialog는 제목이 없으면 `description`이 이름을 대신한다. 제목 글자는 `heading()`이다.
-- **겹침:** 나중에 연 창이 위에 있고 뒤로 가기와 바깥 탭을 먼저 받는다. 감싼 오버레이의 `visible`이 `false`가 되면 안에서 연 오버레이에 `PARENT_CLOSED`를 한 번 보내고, 답과 상관없이 함께 퇴장한다. 자식의 창은 부모 창의 조합 안에 있으므로 부모가 먼저 사라지면 자식의 `onExited`가 빠진다. 그래서 부모는 자식의 퇴장이 끝난 뒤 창을 없앤다. 자식은 `internal` `CompositionLocal`로 부모에 등록한다. 호출하는 쪽은 `PARENT_CLOSED`를 받으면 자식의 `visible`도 `false`로 바꾼다. 바꾸지 않으면 부모를 다시 열 때 자식도 열린 채 나타난다. KDoc에 적는다. 부모가 열려 있는지는 모든 조상이 받은 `visible`로 판단한다. 그래서 겹의 수와 상관없이 같은 프레임에 여닫고, 여러 겹을 한 프레임에 다시 열어도 `PARENT_CLOSED`를 보내지 않는다(#88). 안쪽이 바깥보다 먼저 조합된 프레임에서는 안쪽이 한 프레임 늦을 수 있다. 여러 겹이 `PARENT_CLOSED`를 받는 순서는 정하지 않는다.
+- **겹침:** 나중에 연 창이 위에 있고 뒤로 가기와 바깥 탭을 먼저 받는다. 감싼 오버레이의 `visible`이 `false`가 되면 안에서 연 오버레이에 `PARENT_CLOSED`를 한 번 보내고, 답과 상관없이 함께 퇴장한다. 자식의 창은 부모 창의 조합 안에 있으므로 부모가 먼저 사라지면 자식의 `onExited`가 빠진다. 그래서 부모는 자식의 퇴장이 끝난 뒤 창을 없앤다. 자식은 `internal` `CompositionLocal`로 부모에 등록한다. 호출하는 쪽은 `PARENT_CLOSED`를 받으면 자식의 `visible`도 `false`로 바꾼다. 바꾸지 않으면 부모를 다시 열 때 자식도 열린 채 나타난다. KDoc에 적는다. 부모가 열려 있는지는 모든 조상이 받은 `visible`로 판단한다. 그래서 겹의 수와 상관없이 같은 프레임에 여닫고, 여러 겹을 한 프레임에 다시 열어도 `PARENT_CLOSED`를 보내지 않는다(#88). 여러 겹이 `PARENT_CLOSED`를 받는 순서는 정하지 않는다.
 - **모션 값**은 배치·그리기 단계에서만 읽는다. "애니메이션 삭제"면 즉시 끝 값이 된다.
 
 ### 6.3 앵커 레이어 (`component.overlay`, `internal`)
@@ -3484,9 +3484,9 @@ PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건�
 - 시간은 `withFrameNanos`로 잰다. 첫 프레임의 시각을 기준으로 300ms가 지난 프레임까지 기다린다. `delay`는 쓰지 않는다. Compose 테스트의 `waitForIdle()`이 `delay`를 기다리지 않아, 그 뒤에 탭하는 테스트가 막힌 화면을 누르게 된다. 300ms는 `private` 상수다.
 - 포인터를 막는 조건은 `!acceptsInput || !isEntered`다. `isEntered`를 `acceptsInput`에 합치지 않는다. 의미 정보를 지우는 조건, 키를 막는 조건, `request`의 조건은 지금과 같다. 합치면 입장 중의 접근성 조작과 키까지 막히고, `acceptsInput`으로 방향을 정하는 입장 배율과 시트의 끌기도 달라진다.
 - `pushlogInputBlocker`의 `blocked`를 `() -> Boolean`으로 바꾸고 `onPointerEvent`에서 읽는다. 조합에서 `isEntered`를 읽지 않으므로 막힘이 풀릴 때 재조합이 없고 `openingNeverComposesContentAsExiting`이 그대로 통과한다.
-- 막는 동안 시작했거나 이어진 손짓은 막힘이 풀려도 손가락을 모두 뗄 때까지 소비한다. `InputBlockerNode`가 "막는 동안 눌린 포인터가 있었는지"를 값 하나로 기억하고, 눌린 포인터가 없는 이벤트까지 소비한 뒤와 `onCancelPointerInput`에서 지운다. 포인터 id는 기억하지 않는다. 눌리지 않은 마우스의 이동과 휠은 막는 동안에만 소비한다.
+- 막는 동안 누른 채 이벤트가 온 손짓은 막힘이 풀려도 손가락을 모두 뗄 때까지 소비한다. `InputBlockerNode`가 "막는 동안 눌린 포인터가 있었는지"를 값 하나로 기억하고, 눌린 포인터가 없는 이벤트까지 소비한 뒤와 `onCancelPointerInput`에서 지운다. 포인터 id는 기억하지 않는다. 눌리지 않은 마우스의 이동과 휠은 막는 동안에만 소비한다.
 - `ignoreInputUnless`는 포인터를 막는 조건을 따로 받는다. 기본값은 지금처럼 `!acceptsInput`이다. `ModalLayer`의 바깥 `Box`만 위의 조건을 넘긴다. scrim이 이 `Box` 안에 있어 바깥 탭도 막힌다. 시트의 손잡이에서 시트 위로 나간 터치 영역도 막힌다.
-- snackbar와 `PopupLayer`는 지금 쓰는 값을 그대로 돌려주는 람다를 넘긴다. 입력의 동작은 같다. `PopupLayer`도 같은 `enter()`를 부르므로 300ms를 재는 프레임은 돌지만 `isEntered`를 읽지 않는다.
+- snackbar와 `PopupLayer`는 지금 쓰는 값을 그대로 돌려주는 람다를 넘긴다. 막는 때는 같다. `PopupLayer`가 퇴장 중에 누른 채 다시 열리면 이제 뗄 때까지 그 손짓을 무시한다. `PopupLayer`도 같은 `enter()`를 부르므로 300ms를 재는 프레임은 돌지만 `isEntered`를 읽지 않는다.
 
 **퇴장 중의 포커스 거절**
 
@@ -3499,7 +3499,7 @@ PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건�
 - `ModalLayerState`가 부모와 호출하는 쪽이 준 `visible`을 스냅샷 상태로 갖는다. `OverlayLifecycle`이 `rememberUpdatedState`처럼 조합 중에 적는다. effect에서 적으면 겹마다 한 프레임씩 늦는다.
 - `isRequestedOpen`은 `visible && parent?.isRequestedOpen != false`다. 조상을 끝까지 따라간다.
 - `OverlayLifecycle`의 `effectiveVisible`은 인자로 받은 `visible`로 `visible && parent?.isRequestedOpen != false`를 계산한다. 방금 적은 자기 상태를 다시 읽지 않는다. 읽으면 다음 프레임에 필요 없는 조합이 한 번 생긴다.
-- `closedByParent`는 지금처럼 `visible && !effectiveVisible`이다. `DisposableEffect`에서 `parent?.isRequestedOpen == false`를 다시 확인한 뒤 `PARENT_CLOSED`를 보낸다. 안쪽이 바깥보다 먼저 조합된 프레임의 잘못된 알림을 거른다.
+- `closedByParent`는 지금처럼 `visible && !effectiveVisible`이다. `DisposableEffect`에서 `parent?.isRequestedOpen == false`를 다시 확인한 뒤 `PARENT_CLOSED`를 보낸다. Compose는 안쪽 조합을 무효화할 때 바깥 조합을 먼저 무효화하므로(runtime 1.12.0의 `CompositionContextImpl.invalidate`) 보통은 바깥이 먼저 조합된다. 이 확인은 순서가 뒤집히는 경우에 대비한 방어다. 그런 프레임을 테스트로 만들지 못했고, 확인을 지워도 테스트가 모두 통과한다.
 - `OverlayLifecycle`은 부모의 `acceptsInput`을 더 보지 않는다. `PopupLayer`도 `OverlayLifecycle`을 쓰므로 함께 바뀐다.
 
 **바뀌는 파일**
@@ -3531,8 +3531,9 @@ PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건�
 
 | 문서 | 고칠 것 |
 |---|---|
-| `docs/architecture/design-system/pressable.md` | `pushlogInputBlocker`의 사용처에 `ModalLayer`의 입장 중을 더한다 |
-| `docs/architecture/design-system/components/overlay.md`의 `퇴장과 겹침` | 입장 중의 포인터 막기와 `isEntered`를 `exit()`에서 내리는 이유, 퇴장 중의 포커스 거절, 조상의 `visible`로 열림을 판단하는 것. `help-bubble의 터치` 절의 `pushlogInputBlocker(blocked = false)`도 람다로 고친다 |
+| `docs/architecture/design-system/pressable.md` | `pushlogInputBlocker`의 사용처에 `ModalLayer`의 입장 중을 더한다. 동작에 "막는 동안 누른 손짓은 풀린 뒤에도 모두 뗄 때까지 소비한다"와 "막을지는 이벤트마다 읽는다"를 더한다 |
+| `docs/architecture/design-system/components/overlay.md`의 `퇴장과 겹침` | 입장 중의 포인터 막기와 `isEntered`를 `exit()`에서 내리는 이유, 퇴장 중의 포커스 거절, 조상의 `visible`로 열림을 판단하는 것, 입장 중에 시작한 손짓을 뗄 때까지 무시하는 것과 그 이유, `PopupLayer`는 입장 중에 막지 않는 것. `help-bubble의 터치` 절의 `pushlogInputBlocker(blocked = false)`도 람다로 고친다 |
+| `docs/synthesis/open-questions.md`의 `AndroidView` 항목 | 뷰가 직접 잡는 포커스는 퇴장 중에도 막지 못한다는 것을 더한다 |
 
 #### 경계 입력과 실패 동작 (#88)
 
@@ -3554,9 +3555,9 @@ PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건�
 | 다시 여는 조합의 `DisposableEffect`에서 포커스를 요청함 | 거절될 수 있다(한계). `open()`이 `SideEffect`라 같은 조합에서는 `DisposableEffect`가 먼저 돈다. 요청하는 쪽과 `OverlayLifecycle`의 조합이 나뉘어 있으면 `open()`이 먼저 끝나 통과할 수도 있다. `LaunchedEffect`의 요청은 통과한다(추정) |
 | 내용에 넣은 `AndroidView`의 뷰가 직접 포커스를 잡음 | 막지 못한다(한계). 지금 쓰는 곳은 없다 |
 | 다시 연 다음 프레임에 가운데 겹만 닫음 | 안쪽이 `PARENT_CLOSED`를 한 번 받는다 |
-| 안쪽이 바깥보다 먼저 조합된 프레임 | 안쪽이 한 프레임 늦게 여닫는다. 겹이 늘어도 한 프레임을 넘지 않는다. 다시 여는 중 그 한 프레임에 안쪽의 퇴장이 끝나면, `visible`이 `true`인데도 창이 사라지고 `onExited`가 불린 뒤 새 창이 열린다. `onExited`에서 내용을 비우는 화면은 빈 창을 볼 수 있다(한계) |
+| 안쪽이 바깥보다 먼저 조합된 프레임(재현하지 못함, 아래는 추정) | 안쪽이 한 프레임 늦게 여닫는다. 겹이 늘어도 한 프레임을 넘지 않는다. 다시 여는 중 그 한 프레임에 안쪽의 퇴장이 끝나면, `visible`이 `true`인데도 창이 사라지고 `onExited`가 불린 뒤 새 창이 열린다. `onExited`에서 내용을 비우는 화면은 빈 창을 볼 수 있다(한계) |
 
-**고치지 않는 것:** 안쪽이 바깥보다 먼저 조합된 프레임에 부모가 다시 열리고 바로 다음 프레임에 또 닫히면 `PARENT_CLOSED`가 빠질 수 있다(추정). `closedByParent`가 두 프레임 모두 `true`라 effect가 다시 돌지 않기 때문이다. 이때 자식의 `visible`이 `true`로 남아, 나중에 부모를 열 때 함께 열린다. 지금 코드에도 있는 틈이고 매우 드물 것으로 본다(추정).
+**고치지 않는 것:** 안쪽이 바깥보다 먼저 조합된 프레임에 부모가 다시 열리고 바로 다음 프레임에 또 닫히면 `PARENT_CLOSED`가 빠질 수 있다(추정). `closedByParent`가 두 프레임 모두 `true`라 effect가 다시 돌지 않기 때문이다. 이때 자식의 `visible`이 `true`로 남아, 나중에 부모를 열 때 함께 열린다. #88 전의 코드에도 있던 틈이다. 안쪽이 먼저 조합된 프레임은 재현하지 못했다.
 
 #### 테스트로 확인할 것 (#88)
 
@@ -3575,6 +3576,7 @@ PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건�
 | 창만 새로 만들어짐 | 막힘이 풀린 뒤 밀도를 바꿔 창이 새로 만들어져도 바로 누른 탭이 실행된다 |
 | 퇴장 중 다시 열기 | 다시 연 직후의 탭은 무시하고 막힘이 풀린 뒤의 탭은 실행한다. 창은 새로 만들지 않는다. 다시 연 뒤의 `requestFocus()`는 성공한다 |
 | 막힌 채 남지 않음 | 연속한 프레임에 `visible`을 `true`, `false`, `true`로 바꾼 뒤 멈추면 탭이 실행된다 |
+| 열림 상태의 순서 | `ModalLayerState`만으로 `enter()`를 끝낸 뒤 `beginExit()`, `open()`을 이어 부르면 `isEntered`가 `true`로 남는다 |
 | 누른 채 풀림 | 막는 동안 누르고 뗀 것이 막힘이 풀린 뒤여도 탭이 실행되지 않는다. 시트의 헤더, 본문, 손잡이를 잡아 끈 채 풀린 뒤 여러 번 나눠 움직이고 놓아도 시트가 움직이지 않고 요청이 0번이다. 떼고 다시 끌면 움직인다 |
 | 포커스 유지 | 퇴장이 시작되면 묶음이 포커스를 갖는다. 열리자마자 내용이 스스로 잡는 포커스는 지금처럼 유지된다 |
 | 두 겹, 세 겹, 네 겹 | 퇴장 중 한 프레임에 다시 열면 `PARENT_CLOSED`와 `onExited`가 0번이고 다음 프레임에 모든 겹의 `acceptsInput`이 `true`다. 가장 바깥을 닫으면 안쪽 겹마다 `PARENT_CLOSED`가 한 번이고 창은 안쪽부터 사라진다. 세 겹 이상에서 다시 연 다음 프레임에 가운데만 닫으면 안쪽에 한 번 간다 |
@@ -3676,7 +3678,7 @@ PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건�
 | | 알림의 조건만 조상의 요청으로 판단 | 열림도 조상의 요청으로 판단 |
 |---|---|---|
 | 정확성 | 다시 열 때의 잘못된 알림을 막는다. 닫힐 때 알림이 퇴장보다 먼저 가서 `PARENT_CLOSED` 뒤에 `BACK`이 또 갈 수 있다 | 다시 열 때의 잘못된 알림을 막는다. §6.2의 "한 번 보내고 함께 퇴장한다"와 맞고, 알림과 `beginExit()`이 같은 적용에 남는다 |
-| 안정성 | N겹이면 가장 안쪽이 N-1프레임 늦게 열린다. 그 사이 퇴장이 끝나면 `visible`이 `true`인데 `onExited`가 불린다 | 보통 한 프레임에 모두 열린다. 안쪽이 먼저 조합된 프레임에서만 한 프레임 늦고, 그 사이 퇴장이 끝나면 첫 안처럼 `visible`이 `true`인데 `onExited`가 불린다. 겹이 늘어도 이 틈은 한 프레임이다. 안쪽의 퇴장이 지금보다 겹마다 한 프레임 일찍 시작한다. 창이 사라지는 순서는 `childCount`가 지킨다 |
+| 안정성 | N겹이면 가장 안쪽이 N-1프레임 늦게 열린다. 그 사이 퇴장이 끝나면 `visible`이 `true`인데 `onExited`가 불린다 | 보통 한 프레임에 모두 열린다. 안쪽이 먼저 조합된 프레임이 있다면(재현하지 못함) 한 프레임 늦고, 그 사이 퇴장이 끝나면 첫 안처럼 `visible`이 `true`인데 `onExited`가 불린다. 겹이 늘어도 이 틈은 한 프레임이다. 안쪽의 퇴장이 지금보다 겹마다 한 프레임 일찍 시작한다. 창이 사라지는 순서는 `childCount`가 지킨다 |
 | 확장성 | "부모가 열려 있는가"의 기준이 둘로 남는다 | 열림은 `isRequestedOpen`, 자기 창의 입력은 `acceptsInput`으로 뜻이 나뉜다 |
 | 성능 | 안쪽을 두 번 조합하고 창을 다시 만들 수 있다 | 안쪽을 한 번 조합한다. 닫힌 상태에서 여러 겹을 한꺼번에 열면 창을 만드는 일이 한 프레임에 몰린다 |
 

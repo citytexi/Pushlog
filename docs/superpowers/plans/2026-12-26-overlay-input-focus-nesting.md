@@ -76,7 +76,7 @@
 |---|---|
 | `secondTapDoesNotReachAlertButton` | 연 뒤 두 프레임째에 주 버튼을 누름. `onClick` 0번 |
 | `alertStaysBlockedAfterShortMotion` | alert를 연 뒤 250ms의 탭은 0번, `300 + FRAME_SLACK_MILLIS`ms 뒤의 탭은 1번 |
-| `longMotionBlocksUntilItEnds` | `setAnimatorScale(2f)`로 시트 모션 600ms. 400ms의 탭은 0번, `600 + FRAME_SLACK_MILLIS`ms 뒤의 탭은 1번 |
+| `longMotionBlocksUntilItEnds` | `createComposeRule`에 2배 `MotionDurationScale`을 넘겨 모션 600ms. 테스트의 recomposer는 시스템의 애니메이터 배율을 읽지 않는다. 400ms의 탭은 0번, `600 + FRAME_SLACK_MILLIS`ms 뒤의 탭은 1번 |
 | `removedAnimationsStillBlock` | `setAnimatorScale(0f)`. 두 프레임째의 탭은 0번, `300 + FRAME_SLACK_MILLIS`ms 뒤의 탭은 1번 |
 | `layerOpenFromStartAlsoBlocks` | `visible = true`로 처음 조합. 두 프레임째의 탭은 0번, 300ms가 지난 뒤의 탭은 1번. `progress`는 처음부터 1 |
 | `childOpenedWithClosedParentAlsoBlocks` | 닫혀 있던 부모와 `visible = true`인 자식을 함께 엶. 두 프레임째에 자식의 버튼 탭은 0번, 300ms가 지난 뒤의 탭은 1번 |
@@ -107,7 +107,7 @@ Expected: 막는 것을 확인하는 테스트가 "탭이 불렸다"는 이유�
 - `InputBlockerNode`는 `onPointerEvent`에서 `blocked()`를 읽는다. 막는 동안 눌린 포인터가 있었으면 `private` 값 하나에 기억하고, 풀린 뒤에도 눌린 포인터가 없는 이벤트까지 소비한 다음 지운다. `onCancelPointerInput`에서도 지운다.
 - `enter()`는 `coroutineScope`에서 `moveTo`와 300ms 재기를 함께 돌리고, 모두 끝나면 `isEntered = true`로 한다. 시작할 때 이미 `true`이면 시간을 재지 않는다. 첫 `withFrameNanos`의 시각이 기준이다.
 - `exit()`은 모션보다 먼저 `isEntered = false`로 한다. `beginExit()`에서는 내리지 않는다.
-- `ModalWindow`의 바깥 `Box`만 `blocksPointer = { !state.acceptsInput || !state.isEntered }`를 넘긴다. `PopupLayer`와 snackbar의 동작은 그대로다.
+- `ModalWindow`의 바깥 `Box`만 `blocksPointer = { !state.acceptsInput || !state.isEntered }`를 넘긴다. `PopupLayer`와 snackbar가 막는 때는 그대로다.
 - `ModalLayer`, `ignoreInputUnless`, `pushlogInputBlocker`의 KDoc을 새 동작에 맞춘다. `enter()`에는 `delay`를 쓰지 않는 이유를 한 줄로 남긴다.
 
 - [ ] **Step 4: 통과를 확인한다**
@@ -171,7 +171,7 @@ Expected: BUILD SUCCESSFUL. `contentAutofocusIsKept`와 `softKeyboardTextDuringE
 
 | 테스트 | 확인 |
 |---|---|
-| `reopeningTwoLayersTogether`, `...Three...`, `...Four...` | 가장 바깥을 닫고 100ms 뒤 모두를 한 프레임에 다시 엶. 다시 연 뒤 `PARENT_CLOSED`와 `onExited` 0번, 두 프레임 안에 모든 겹의 `acceptsInput`이 `true`, 멈춘 뒤 모든 창이 떠 있음 |
+| `reopeningTwoLayersTogether`, `...Three...`, `...Four...` | 가장 바깥을 닫고 100ms 뒤 모두를 한 프레임에 다시 엶. 다시 연 뒤 `PARENT_CLOSED`와 `onExited` 0번, 다음 프레임에 모든 겹의 `acceptsInput`이 `true`, 멈춘 뒤 모든 창이 떠 있음 |
 | `closingOutermostTellsEveryLayerOnce` | 네 겹에서 가장 바깥을 닫음. 안쪽 셋이 `PARENT_CLOSED` 1번씩, `onExited`는 안쪽부터 |
 | `closingMiddleRightAfterReopeningTellsInnermostOnce` | 세 겹을 다시 연 다음 프레임에 가운데만 닫음. 가장 안쪽만 `PARENT_CLOSED` 1번, 바깥은 열린 채 남음 |
 | `backAfterParentClosedSendsNothing` | 세 겹에서 가장 바깥을 닫은 바로 그 프레임 뒤의 뒤로 가기가 안쪽에 `BACK`을 보내지 않음 |
