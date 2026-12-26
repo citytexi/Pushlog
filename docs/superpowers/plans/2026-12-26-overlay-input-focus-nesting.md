@@ -93,7 +93,9 @@
 
 `PushlogPopoverTest`: `doubleTapOnAnchorKeepsPopoverOpen`. 앵커를 `tapScreen`으로 눌러 열고 두 프레임 뒤 같은 자리를 다시 누른다. `onDismissRequest` 0번.
 
-`PushlogBottomSheetHandleTest`: `handleAboveSheetIsBlockedDuringEnter`. 가장 낮은 자리로 열리는 동안 시트 위로 나간 손잡이 영역의 탭과 끌기가 자리를 바꾸지 않는다. 시트의 헤더나 본문을 잡아 끈 채 막힘이 풀리면 두 번째 이동부터 처음 누른 자리에서의 거리에서 touch slop을 뺀 만큼 내려가 있는 것은 `PushlogBottomSheetDragTest`의 `dragHeldAcrossUnblockFollowsFinger`로 확인한다.
+`PushlogBottomSheetHandleTest`: `handleAboveSheetIsBlockedDuringEnter`. 가장 낮은 자리로 열리는 동안 시트 위로 나간 손잡이 영역의 탭과 끌기가 자리를 바꾸지 않는다. `PushlogBottomSheetDragTest`의 `dragHeldAcrossUnblockIsIgnored`: 입장 48ms에 헤더, 본문, 손잡이를 각각 잡아 끈 채 막힘이 풀린 뒤 100px을 나눠 움직이고 놓는다. 시트가 움직이지 않고 요청이 0번이다. 떼고 다시 끌면 움직인다.
+
+`PushlogInputBlockerTest`에 둘을 더한다. `gestureStartedWhileBlockedIsIgnoredUntilLifted`: 막는 동안 누르고 풀린 뒤 끌면 0, 떼고 다시 끌면 움직인다. `mouseWorksAfterReleaseFromBlockedPress`: 막는 동안 누른 마우스를 풀린 뒤 떼고 다시 누르면 탭이 1번이다.
 
 - [ ] **Step 2: 실패를 확인한다**
 
@@ -102,7 +104,7 @@ Expected: 막는 것을 확인하는 테스트가 "탭이 불렸다"는 이유�
 
 - [ ] **Step 3: 구현한다**
 
-- `InputBlockerNode`는 `onPointerEvent`에서 `blocked()`를 읽는다.
+- `InputBlockerNode`는 `onPointerEvent`에서 `blocked()`를 읽는다. 막는 동안 눌린 포인터가 있었으면 `private` 값 하나에 기억하고, 풀린 뒤에도 눌린 포인터가 없는 이벤트까지 소비한 다음 지운다. `onCancelPointerInput`에서도 지운다.
 - `enter()`는 `coroutineScope`에서 `moveTo`와 300ms 재기를 함께 돌리고, 모두 끝나면 `isEntered = true`로 한다. 시작할 때 이미 `true`이면 시간을 재지 않는다. 첫 `withFrameNanos`의 시각이 기준이다.
 - `exit()`은 모션보다 먼저 `isEntered = false`로 한다. `beginExit()`에서는 내리지 않는다.
 - `ModalWindow`의 바깥 `Box`만 `blocksPointer = { !state.acceptsInput || !state.isEntered }`를 넘긴다. `PopupLayer`와 snackbar의 동작은 그대로다.
