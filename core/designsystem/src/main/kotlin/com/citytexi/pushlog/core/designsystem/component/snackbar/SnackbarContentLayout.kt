@@ -26,19 +26,21 @@ internal fun SnackbarContentLayout(
         val actionMeasurable = actions.singleOrNull()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val gap = if (actionMeasurable == null) 0 else minGap.roundToPx()
+        val actionWidth = actionMeasurable?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
         val stacked =
             actionMeasurable != null &&
                 stacksAction(
                     contentWidth = constraints.maxWidth,
                     messageWidth = messageMeasurable.maxIntrinsicWidth(Constraints.Infinity),
-                    actionWidth = actionMeasurable.maxIntrinsicWidth(Constraints.Infinity),
+                    actionWidth = actionWidth,
                     gap = gap,
                 )
         val button = actionMeasurable?.measure(loose)
         val buttonWidth = button?.width ?: 0
         val buttonHeight = button?.height ?: 0
+        // 부모가 intrinsic 높이를 잴 때 button은 최대 너비를 다 가진 가짜라 button.width를 빼면 메시지의 자리가 없다.
         val textConstraints =
-            if (stacked) loose.offset(vertical = -(buttonHeight + gap)) else loose.offset(horizontal = -(buttonWidth + gap))
+            if (stacked) loose.offset(vertical = -(buttonHeight + gap)) else loose.offset(horizontal = -(actionWidth + gap))
         val text = messageMeasurable.measure(textConstraints)
         val width = constraints.constrainWidth(if (stacked) maxOf(text.width, buttonWidth) else text.width + gap + buttonWidth)
         val height = constraints.constrainHeight(if (stacked) text.height + gap + buttonHeight else maxOf(text.height, buttonHeight))

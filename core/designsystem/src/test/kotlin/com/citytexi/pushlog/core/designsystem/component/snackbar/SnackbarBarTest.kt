@@ -1,6 +1,8 @@
 package com.citytexi.pushlog.core.designsystem.component.snackbar
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.CompositionLocalProvider
@@ -69,6 +71,7 @@ class SnackbarBarTest {
     private var maxHeight by mutableStateOf(Dp.Unspecified)
     private var fontScale by mutableStateOf(1f)
     private var direction by mutableStateOf(LayoutDirection.Ltr)
+    private var rootModifier by mutableStateOf<Modifier>(Modifier)
     private var actions = 0
 
     @Test
@@ -176,6 +179,23 @@ class SnackbarBarTest {
         assertEquals("gap", 10.dp, action().top + 10.dp - text(LONG_MESSAGE).bottom)
     }
 
+    // intrinsic을 잴 때 버튼의 placeable은 최대 너비를 다 가진 가짜다. 그 너비를 빼면 메시지가 글자마다 줄을 바꾼 높이가 나온다.
+    @Test
+    fun intrinsicHeightParentKeepsNaturalHeight() {
+        message = LONG_MESSAGE
+        show()
+        val besideHeight = bar().height
+        actionLabel = WIDE_ACTION
+        composeRule.waitForIdle()
+        val stackedHeight = bar().height
+        rootModifier = Modifier.height(IntrinsicSize.Min)
+        composeRule.waitForIdle()
+        assertEquals("stacked", stackedHeight, rootHeight())
+        actionLabel = ACTION
+        composeRule.waitForIdle()
+        assertEquals("beside", besideHeight, rootHeight())
+    }
+
     @Test
     fun rtlPutsActionAtStartEdge() {
         direction = LayoutDirection.Rtl
@@ -250,7 +270,7 @@ class SnackbarBarTest {
                     LocalDensity provides Density(1f, fontScale),
                     LocalLayoutDirection provides direction,
                 ) {
-                    Box(Modifier.testTag(ROOT).widthIn(max = maxWidth).heightIn(max = maxHeight)) {
+                    Box(rootModifier.testTag(ROOT).widthIn(max = maxWidth).heightIn(max = maxHeight)) {
                         SnackbarBar(message, actionLabel, variant, onAction = { actions++ }, modifier = Modifier.testTag(BAR))
                     }
                 }
@@ -259,6 +279,8 @@ class SnackbarBarTest {
     }
 
     private fun bar(): DpRect = composeRule.onNodeWithTag(BAR).getUnclippedBoundsInRoot()
+
+    private fun rootHeight(): Dp = composeRule.onNodeWithTag(ROOT).getUnclippedBoundsInRoot().height
 
     private fun action(): DpRect = composeRule.onNode(hasClickAction()).getUnclippedBoundsInRoot()
 
