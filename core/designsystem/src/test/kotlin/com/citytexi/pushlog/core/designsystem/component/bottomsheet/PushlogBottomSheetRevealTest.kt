@@ -130,23 +130,18 @@ class PushlogBottomSheetRevealTest {
                 BasicTextField(text, Modifier.testTag(FIELD).fillMaxWidth())
             }
         }
-        try {
-            focus(FIELD)
-            repeat(2) {
-                composeRule.onNodeWithContentDescription("시트 손잡이").performSemanticsAction(SemanticsActions.Collapse)
-                composeRule.waitForIdle()
-            }
-            assertEquals(LOW, top)
-
-            moveCursor(text) { placeCursorBeforeCharAt(2) }
-            assertEquals("the second line is visible", LOW, top)
-            moveCursor(text) { placeCursorAtEnd() }
-
-            assertEquals(HIGH, top)
-        } finally {
-            // 입력 칸에 포커스를 남긴 채 끝내면 뒤에 도는 popover 테스트의 창이 1px 크게 재어진다.
-            clearFocus()
+        focus(FIELD)
+        repeat(2) {
+            composeRule.onNodeWithContentDescription("시트 손잡이").performSemanticsAction(SemanticsActions.Collapse)
+            composeRule.waitForIdle()
         }
+        assertEquals(LOW, top)
+
+        moveCursor(text) { placeCursorBeforeCharAt(2) }
+        assertEquals("the second line is visible", LOW, top)
+        moveCursor(text) { placeCursorAtEnd() }
+
+        assertEquals(HIGH, top)
     }
 
     @Test

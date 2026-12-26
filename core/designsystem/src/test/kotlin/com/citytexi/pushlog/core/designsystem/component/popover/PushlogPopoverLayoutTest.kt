@@ -492,7 +492,6 @@ class PushlogPopoverLayoutTest {
         }
     }
 
-    /** `Dialog`는 inset을 받기 전까지 내용을 창보다 1px 크게 잰다. */
     private fun show() {
         composeRule.setContent { Page() }
         composeRule.dispatchInsets(statusBar = 0, navigationBar = 0)

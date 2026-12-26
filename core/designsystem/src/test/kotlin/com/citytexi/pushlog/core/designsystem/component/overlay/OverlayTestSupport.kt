@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
+import android.view.ViewGroup
 import android.view.Window
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
@@ -185,7 +186,12 @@ internal fun ComposeTestRule.tapScreen(point: IntOffset) {
     waitForIdle()
 }
 
-/** [window]에 inset을 보낸다. 값은 px다. `Dialog`는 이것을 받기 전까지 내용을 창보다 1px 크게 잰다. */
+/**
+ * [window]에 inset을 보낸다. 값은 px다. `Dialog`가 창보다 1px 크게 재어 둔 내용도 창에 맞게 다시 잰다.
+ *
+ * `Dialog`는 처음 한 번 내용을 1px 크게 재고, 창이 커진 뒤의 배치에서 바로잡는다. 앞 테스트가 입력 칸에 포커스를 남기면 그 배치가 빠질 수 있다.
+ * 이미 0인 inset에 0을 보내면 바뀐 값이 없어 다시 재지 않으므로 여기서 직접 요청한다.
+ */
 internal fun ComposeTestRule.dispatchInsets(
     statusBar: Int,
     navigationBar: Int,
@@ -204,6 +210,9 @@ internal fun ComposeTestRule.dispatchInsets(
             .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, ime))
             .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
             .build()
-    runOnUiThread { ViewCompat.dispatchApplyWindowInsets(window.decorView, insets) }
+    runOnUiThread {
+        window.findViewById<ViewGroup>(android.R.id.content).getChildAt(0).requestLayout()
+        ViewCompat.dispatchApplyWindowInsets(window.decorView, insets)
+    }
     waitForIdle()
 }
