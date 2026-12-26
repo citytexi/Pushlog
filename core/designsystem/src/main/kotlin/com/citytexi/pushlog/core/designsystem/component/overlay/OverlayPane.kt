@@ -5,6 +5,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
+import androidx.compose.ui.focus.FocusProperties
+import androidx.compose.ui.focus.FocusPropertiesModifierNode
 import androidx.compose.ui.focus.FocusRequesterModifierNode
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.requestFocus
@@ -23,6 +25,7 @@ import kotlinx.coroutines.launch
  * 오버레이의 내용 묶음. 열리면 포커스를 받고, 스크린 리더에 [paneTitle]로 읽히고, 접근성 닫기 동작이 [onDismiss]를 부른다.
  * 안의 요소가 먼저 포커스를 잡았으면 뺏지 않는다. Page 키와 방향키로 안의 [overlayKeyScroll]을 움직인다.
  * 퇴장이 시작되면 포커스를 묶음으로 옮겨 글자 입력을 끝내고, 키 입력과 닫기 동작을 받지 않는다.
+ * 그 뒤 안의 요소가 요청하는 포커스는 거절한다. 이 modifier보다 바깥에 `focusProperties`의 `onEnter`를 두면 그것이 덮어써서 거절이 사라진다.
  */
 internal fun Modifier.overlayPane(
     state: ModalLayerState,
@@ -42,6 +45,7 @@ private class PaneFocusNode(
     private var state: ModalLayerState,
 ) : Modifier.Node(),
     FocusEventModifierNode,
+    FocusPropertiesModifierNode,
     FocusRequesterModifierNode,
     KeyInputModifierNode {
     private var hasFocus = false
@@ -61,6 +65,11 @@ private class PaneFocusNode(
     override fun onFocusEvent(focusState: FocusState) {
         hasFocus = focusState.hasFocus
         isFocused = focusState.isFocused
+    }
+
+    override fun applyFocusProperties(focusProperties: FocusProperties) {
+        // 요청이 온 순간의 값으로 판단하도록 람다 안에서 읽는다.
+        focusProperties.onEnter = { if (!state.acceptsInput) cancelFocusChange() }
     }
 
     override fun onPreKeyEvent(event: KeyEvent): Boolean = false
