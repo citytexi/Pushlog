@@ -15,6 +15,16 @@ class PushlogGradientTest {
     }
 
     @Test
+    fun glowMagicValuesFollowSeed() {
+        val light = LightPushlogColors.gradient
+        val dark = DarkPushlogColors.gradient
+        assertGlow(light.glowMagic, 0xFFFEF6F7, 0xFFFEF0E7, 0xFFF9F7F5)
+        assertGlow(light.glowMagicPressed, 0xFFFBF0F2, 0xFFFFE8DB, 0xFFF5F2EF)
+        assertGlow(dark.glowMagic, 0xFF2D252D, 0xFF3A312B, 0xFF333232)
+        assertGlow(dark.glowMagicPressed, 0xFF3E333E, 0xFF51453E, 0xFF434242)
+    }
+
+    @Test
     fun rejectsSingleStop() = assertRejected(0f)
 
     @Test
@@ -44,6 +54,22 @@ class PushlogGradientTest {
     }
 
     private fun gradientOf(vararg positions: Float) = PushlogGradient(positions.map { PushlogGradientStop(it, Color.White) })
+
+    private fun assertGlow(
+        gradient: PushlogGradient,
+        start: Long,
+        middle: Long,
+        end: Long,
+    ) {
+        assertEquals(
+            listOf(
+                PushlogGradientStop(0f, Color(start)),
+                PushlogGradientStop(0.8f, Color(middle)),
+                PushlogGradientStop(1f, Color(end)),
+            ),
+            gradient.stops,
+        )
+    }
 
     private fun assertStops(
         gradient: PushlogGradient,

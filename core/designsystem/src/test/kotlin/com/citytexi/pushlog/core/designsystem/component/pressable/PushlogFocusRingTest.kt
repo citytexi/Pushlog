@@ -67,6 +67,7 @@ class PushlogFocusRingTest {
     private val inputMode = FakeInputModeManager()
     private val source = MutableInteractionSource()
     private var enabled by mutableStateOf(true)
+    private var focusRingColor by mutableStateOf(Color.Unspecified)
     private var windowInputMode: InputModeManager? = null
 
     @Test
@@ -93,6 +94,17 @@ class PushlogFocusRingTest {
         assertColor(PAGE_COLOR, pixels[17, 17])
         // 반지름 15인 가운데 선이 모서리 원의 중심 (32, 32)에서 45도로 지나는 자리.
         assertColor(RING, pixels[21, 21], tolerance = 0.15f)
+    }
+
+    @Test
+    fun ringUsesGivenColor() {
+        showSurface()
+        composeRule.onNode(hasClickAction()).requestFocus()
+        assertColor(RING, page()[70, 17])
+        composeRule.runOnIdle { focusRingColor = Color.Magenta }
+        assertColor(Color.Magenta, page()[70, 17])
+        composeRule.runOnIdle { focusRingColor = Color.Unspecified }
+        assertColor(RING, page()[70, 17])
     }
 
     @Test
@@ -219,6 +231,7 @@ class PushlogFocusRingTest {
                 enabled = enabled,
                 onClick = {},
                 modifier = Modifier.size(100.dp, 40.dp),
+                focusRingColor = focusRingColor,
                 interactionSource = source,
             ) {}
         }

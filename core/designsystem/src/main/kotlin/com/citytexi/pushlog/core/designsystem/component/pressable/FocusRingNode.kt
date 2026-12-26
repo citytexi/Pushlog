@@ -9,12 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -43,18 +45,21 @@ internal val PushlogDimension.focusRingExtent: Dp
  * 키보드나 D-pad로 포커스를 받은 동안 [shape] 바깥에 고리를 그린다. 터치로 바뀌면 포커스가 남아 있어도 사라진다.
  * 포커스는 [interactionSource]로 안다. 그리기만 하므로 자리를 차지하지 않고, `clip` 앞에 붙여야 잘리지 않는다.
  * 보이는 모양이 이 자리보다 사방으로 [inset]만큼 작으면 고리도 그만큼 안쪽에 그린다.
+ * [color]를 지정하지 않으면 `stroke.focusRing`으로 그린다.
  * 눌림 축소 층 안에 두면 표면과 함께 준다.
  */
 internal fun Modifier.pushlogFocusRing(
     interactionSource: InteractionSource,
     shape: Shape,
     inset: Dp = 0.dp,
-): Modifier = this then FocusRingNode.Element(interactionSource, shape, inset)
+    color: Color = Color.Unspecified,
+): Modifier = this then FocusRingNode.Element(interactionSource, shape, inset, color)
 
 private class FocusRingNode(
     private var interactionSource: InteractionSource,
     private var shape: Shape,
     private var inset: Dp,
+    private var color: Color,
 ) : Modifier.Node(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
@@ -69,9 +74,11 @@ private class FocusRingNode(
         interactionSource: InteractionSource,
         shape: Shape,
         inset: Dp,
+        color: Color,
     ) {
         this.shape = shape
         this.inset = inset
+        this.color = color
         if (interactionSource != this.interactionSource) {
             this.interactionSource = interactionSource
             focusJob?.cancel()
@@ -117,7 +124,7 @@ private class FocusRingNode(
         if (alpha == 0f) return
         // SEED focus-ring.ts: 표면에서 x0_5 띄운 x0_5 두께의 선.
         val width = currentValueOf(LocalPushlogDimension).x0Half.toPx()
-        val color = currentValueOf(LocalPushlogColors).stroke.focusRing
+        val color = color.takeOrElse { currentValueOf(LocalPushlogColors).stroke.focusRing }
         inset(inset.toPx()) {
             val outline = shape.createOutline(size, layoutDirection, this).expandedBy(width + width / 2)
             drawOutline(outline, color, alpha, Stroke(width))
@@ -128,10 +135,11 @@ private class FocusRingNode(
         val interactionSource: InteractionSource,
         val shape: Shape,
         val inset: Dp,
+        val color: Color,
     ) : ModifierNodeElement<FocusRingNode>() {
-        override fun create() = FocusRingNode(interactionSource, shape, inset)
+        override fun create() = FocusRingNode(interactionSource, shape, inset, color)
 
-        override fun update(node: FocusRingNode) = node.update(interactionSource, shape, inset)
+        override fun update(node: FocusRingNode) = node.update(interactionSource, shape, inset, color)
     }
 }
 
