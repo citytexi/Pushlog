@@ -161,7 +161,7 @@ private fun PopupContent(
     Layout(
         content = {
             // 띠는 48dp보다 얇아 판정이 몸통 쪽으로 넓어진다. 몸통이 입력을 직접 받아야 띠 옆을 누른 탭이 바깥 탭이 되지 않는다.
-            Box(Modifier.pushlogInputBlocker(blocked = false), propagateMinConstraints = true) { body() }
+            Box(Modifier.pushlogInputBlocker { false }, propagateMinConstraints = true) { body() }
             strip()
             arrow()
         },

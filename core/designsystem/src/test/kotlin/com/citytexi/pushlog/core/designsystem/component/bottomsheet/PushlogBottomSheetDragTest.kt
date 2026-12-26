@@ -21,7 +21,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.CountingTracer
+import com.citytexi.pushlog.core.designsystem.component.overlay.ENTER_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.EXIT_MILLIS
+import com.citytexi.pushlog.core.designsystem.component.overlay.FRAME_SLACK_MILLIS
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
 import com.citytexi.pushlog.core.designsystem.component.overlay.pressBack
@@ -143,6 +145,42 @@ class PushlogBottomSheetDragTest {
         assertEquals(NONE, reasons)
         composeRule.flick(handleAboveSheet, distance = 40f, velocity = 600f)
         assertEquals(DRAG_ONCE, reasons)
+    }
+
+    // 본문은 움직이는 층 안에 있다. 풀린 뒤 이어서 받으면 누른 뒤 시트가 올라간 만큼이 거리에 더해져 시트가 튀고 닫힌다.
+    @Test
+    fun dragHeldAcrossUnblockIsIgnored() {
+        setSheet()
+        val startsFromTop =
+            mapOf(
+                "header" to Offset(SAMPLE_X, 40f),
+                "body" to Offset(SAMPLE_X, 120f),
+                "handle" to Offset(200f, -10f),
+            )
+        startsFromTop.forEach { (name, startFromTop) ->
+            reopenPaused()
+            composeRule.mainClock.advanceTimeBy(EARLY_ENTER_MILLIS)
+            assertTrue("$name: still rising at $moved", moved > 100f)
+            val start = startFromTop + Offset(0f, composeRule.sheetTop())
+            composeRule.sheetWindow().performTouchInput {
+                down(start)
+                moveBy(Offset(0f, 20f), delayMillis = 0)
+            }
+            composeRule.mainClock.advanceTimeBy(ENTER_MILLIS + FRAME_SLACK_MILLIS)
+            assertEquals("$name: open", 0f, moved)
+            repeat(5) {
+                composeRule.sheetWindow().performTouchInput { moveBy(Offset(0f, 20f)) }
+                composeRule.waitForIdle()
+                assertEquals("$name: held", 0f, moved)
+            }
+            composeRule.mainClock.autoAdvance = true
+            composeRule.releaseStill()
+            assertEquals("$name: released", 0f, moved)
+            assertEquals(name, NONE, reasons)
+            composeRule.dragAndHold(startFromTop + Offset(0f, openTop), 50f)
+            assertEquals("$name: a new drag works", 50f, moved, 1f)
+            composeRule.releaseStill()
+        }
     }
 
     @Test
@@ -376,6 +414,17 @@ class PushlogBottomSheetDragTest {
         assertEquals(NONE, reasons)
     }
 
+    /** 닫았다가 다시 열고 새 창이 붙은 프레임에서 멈춘다. */
+    private fun reopenPaused() {
+        visible = false
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        setOnUiThread { visible = true }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.dispatchSheetInsets()
+    }
+
     private fun setSheet() {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
@@ -448,6 +497,9 @@ class PushlogBottomSheetDragTest {
         const val SCRIM_Y = 5
         const val KEYBOARD = 200
         const val RETURN_FRAMES = 4
+
+        // 입장 모션이 도는 중이고 시트의 윗부분은 이미 창 안에 있다.
+        const val EARLY_ENTER_MILLIS = 48L
         const val MAX_EXIT_FRAMES = 40
         val NONE = emptyList<PushlogDismissReason>()
         val DRAG_ONCE = listOf(PushlogDismissReason.DRAG)

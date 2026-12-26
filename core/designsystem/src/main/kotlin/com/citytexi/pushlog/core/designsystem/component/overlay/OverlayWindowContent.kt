@@ -32,12 +32,16 @@ internal fun OverlayWindowContent(
 }
 
 /**
- * 포인터와 접근성 서비스의 입력을 막는다. 키는 [overlayPane]이 막는다.
+ * [acceptsInput]이 `false`면 접근성 서비스의 입력을, [blocksPointer]가 `true`를 돌려주면 포인터를 막는다. 키는 [overlayPane]이 막는다.
+ * 둘은 다를 수 있다. 접근성 조작은 받으면서 포인터만 막을 때 [blocksPointer]를 준다.
  * 접근성은 의미 정보를 지워서 막는다. hideFromAccessibility나 뷰의 importantForAccessibility로 숨기면
  * 서비스가 받아 둔 노드에 보내는 동작은 그대로 실행된다.
  */
-internal fun Modifier.ignoreInputUnless(acceptsInput: Boolean): Modifier =
-    pushlogInputBlocker(blocked = !acceptsInput)
+internal fun Modifier.ignoreInputUnless(
+    acceptsInput: Boolean,
+    blocksPointer: () -> Boolean = { !acceptsInput },
+): Modifier =
+    pushlogInputBlocker(blocksPointer)
         .then(if (acceptsInput) Modifier else Modifier.clearAndSetSemantics {})
 
 /** 창 안에서 부른다. 밖에서 시작하면 창과 내용을 처음 만드는 긴 프레임만큼 입장 모션의 앞부분이 건너뛰어진다. */

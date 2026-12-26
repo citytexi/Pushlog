@@ -10,9 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+// 여는 버튼을 두 번 누를 때 두 번째 탭이 오는 시간. 모션이 이보다 짧거나 없어도 이만큼은 기다린다.
+private const val MIN_ENTER_NANOS = 300_000_000L
 
 /** 모달 레이어의 창 수명과 입장·퇴장 진행값. */
 @Stable
@@ -36,6 +40,13 @@ internal class ModalLayerState(
 
     /** 퇴장이 시작되면 다시 열릴 때까지 false. 이때는 입력도 닫기 요청도 받지 않는다. */
     val acceptsInput: Boolean get() = !isExiting
+
+    /**
+     * 입장이 끝났으면 true. 처음부터 열린 상태도 false에서 시작한다. 조건부로 조합한 오버레이도 두 번째 탭을 막아야 한다.
+     * [acceptsInput]과 합치지 않는다. 입장 중에도 키와 접근성 조작은 받는다.
+     */
+    var isEntered by mutableStateOf(false)
+        private set
 
     /** 창이 있으면 true. 퇴장이 끝날 때까지 유지된다. */
     var isShown by mutableStateOf(initiallyShown)
@@ -75,19 +86,34 @@ internal class ModalLayerState(
         childCount--
     }
 
+    /** 모션과 [MIN_ENTER_NANOS]가 모두 끝나야 [isEntered]가 된다. 창만 새로 만들어져 다시 불리면 이미 true라 시간을 재지 않는다. */
     suspend fun enter(
         motion: ModalMotion,
         reduceMotion: Boolean,
-    ) = moveTo(1f, motion.contentEnter, motion.scrimEnter, reduceMotion)
+    ) {
+        coroutineScope {
+            launch { moveTo(1f, motion.contentEnter, motion.scrimEnter, reduceMotion) }
+            if (!isEntered) launch { awaitMinEnterTime() }
+        }
+        isEntered = true
+    }
 
     /** 자식의 창은 이 창의 조합 안에 있다. 먼저 사라지면 자식의 퇴장이 끊기므로 자식을 기다린다. */
     suspend fun exit(
         motion: ModalMotion,
         reduceMotion: Boolean,
     ) {
+        // beginExit에서 내리지 않는다. 바로 다시 열리면 창의 조합이 닫힘을 보지 못해 enter가 다시 돌지 않고, 막힌 채 남는다.
+        isEntered = false
         moveTo(0f, motion.contentExit, motion.scrimExit, reduceMotion)
         snapshotFlow { childCount }.first { it == 0 }
         isShown = false
+    }
+
+    // delay를 쓰지 않는다. Compose 테스트의 waitForIdle이 delay를 기다리지 않아 그 뒤의 탭이 막힌 화면을 누르게 된다.
+    private suspend fun awaitMinEnterTime() {
+        val start = withFrameNanos { it }
+        while (withFrameNanos { it } - start < MIN_ENTER_NANOS) Unit
     }
 
     private suspend fun moveTo(

@@ -140,7 +140,7 @@ internal fun SnackbarItemBar(
                     alpha = progress()
                 }
                 // 퇴장할 때 새로 달면 이미 누르고 있던 손짓을 막지 못한다. 늘 달아 두고 값만 바꾼다.
-                .pushlogInputBlocker(blocked = isExiting)
+                .pushlogInputBlocker { isExiting }
                 .pushlogTouchObserver(onTouchStart, onTouchEnd)
                 .then(
                     if (isExiting) {
