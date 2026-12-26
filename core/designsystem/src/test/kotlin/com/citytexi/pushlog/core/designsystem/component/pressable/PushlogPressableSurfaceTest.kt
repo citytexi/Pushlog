@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -126,6 +127,18 @@ class PushlogPressableSurfaceTest {
         assertEquals(BASE.toArgb(), borderPixel())
     }
 
+    // 내용이 표면을 다 덮고 있다가 줄면 그 아래의 구분선이 드러난다.
+    @Test
+    fun dividerStaysWhenContentShrinks() {
+        setSurface(scaleScope = PressScaleScope.CONTENT, bottomDivider = BorderStroke(1.dp, BORDER)) {
+            Box(Modifier.fillMaxSize().background(CONTENT))
+        }
+        assertEquals("below the content", setOf(CONTENT.toArgb()), rowFromBottom(0))
+        press()
+        assertEquals("keeps the full width", setOf(BORDER.toArgb()), rowFromBottom(0))
+        assertFalse("1dp thick", BORDER.toArgb() in rowFromBottom(1))
+    }
+
     @Test
     fun readOnlySurfaceIsFocusableAndDisabledInSemantics() {
         var clicks = 0
@@ -212,6 +225,7 @@ class PushlogPressableSurfaceTest {
         selectionMode: PressableSelectionMode = PressableSelectionMode.TOGGLE,
         scaleScope: PressScaleScope = PressScaleScope.SELF,
         pressedBorder: BorderStroke? = null,
+        bottomDivider: BorderStroke? = null,
         readOnly: Boolean = false,
         size: Dp = 100.dp,
         onClick: () -> Unit = {},
@@ -231,6 +245,7 @@ class PushlogPressableSurfaceTest {
                     selectionMode = selectionMode,
                     scaleScope = scaleScope,
                     pressedBorder = pressedBorder,
+                    bottomDivider = bottomDivider,
                     interactionSource = source,
                     content = content,
                 )
@@ -245,6 +260,13 @@ class PushlogPressableSurfaceTest {
         val image = capture()
         val y = image.height / 2
         return (0 until image.width).map { image[it, y].toArgb() }
+    }
+
+    /** 바닥에서 [dp] 위에 있는 가로줄의 색들. */
+    private fun rowFromBottom(dp: Int): Set<Int> {
+        val image = capture()
+        val y = image.height - 1 - (dp * composeRule.density.density).roundToInt()
+        return (0 until image.width).map { image[it, y].toArgb() }.toSet()
     }
 
     private fun borderPixel(): Int {

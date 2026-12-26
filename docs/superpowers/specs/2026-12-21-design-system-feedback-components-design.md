@@ -5,7 +5,7 @@
 - 이슈: #21 (최상위 #17), 하위 이슈 #76~#84. 이 스펙을 기다리는 이슈: #38
 - 범위: `core:designsystem`의 피드백 컴포넌트. SEED 이름으로 `alert-dialog`, `dialog`, `bottom-sheet`, `menu-sheet`, `snackbar`, `callout`, `page-banner`, `help-bubble`, `progress-circle`, `skeleton`, `badge`, `notification-badge`, `result-section`, `manner-temp`(+`manner-temp-badge`), 그리고 이 스펙에서 더한 `popover`.
 
-이 문서는 전체 분할과 오버레이 공용 계약을 정한다. PR1~PR3은 바로 계획을 쓸 수 있는 수준으로 적는다. PR3의 세부는 2026-12-24에 팀이 더했고 근거는 §11에 있다. PR4~PR8은 범위, 정해 둔 선택, 놓치기 쉬운 점을 적고, 세부는 각 이슈의 계획에서 정의 파일을 보고 정한다. PR5(#80)는 §7.5와 §11의 `#80 help-bubble`에, PR6(#81)은 §7.6과 §11의 `#81 snackbar`에 세부까지 적었다. PR9(#84)의 세부는 §7.9에 정했다(2026-12-24).
+이 문서는 전체 분할과 오버레이 공용 계약을 정한다. PR1~PR3은 바로 계획을 쓸 수 있는 수준으로 적는다. PR3의 세부는 2026-12-24에 팀이 더했고 근거는 §11에 있다. PR4~PR7은 범위, 정해 둔 선택, 놓치기 쉬운 점을 적고, 세부는 각 이슈의 계획에서 정의 파일을 보고 정한다. PR4(#79)는 §7.4와 §11의 `#79 menu-sheet와 멈춤 높이`에, PR5(#80)는 §7.5와 §11의 `#80 help-bubble`에, PR6(#81)은 §7.6과 §11의 `#81 snackbar`에 세부까지 적었다. PR8(#83)의 세부는 §7.8에, PR9(#84)의 세부는 §7.9에 정했다(2026-12-24).
 
 ## 1. 의도
 
@@ -171,7 +171,7 @@ onDismissRequest: (PushlogDismissReason) -> Unit,
 
 ### 6.4 공용 부품 (`internal`)
 
-- **scroll fog:** 본문 아래쪽이 흐려지는 띠. 아래로 더 스크롤할 수 있을 때만 보인다. 높이는 인자로 받고 정의 값을 넘긴다. bottom-sheet는 20dp(`scroll-fog` 정의), popover와 dialog는 48dp(`body.paddingBottom`), alert-dialog는 20dp(`x5`)다. help-bubble은 정의에 띠가 없어 20dp(`x5`)를 쓴다. PR1에서 `internal`로 만들고, 공개 컴포넌트로 여는 것은 #22가 한다.
+- **scroll fog:** 본문 아래쪽이 흐려지는 띠. 아래로 더 스크롤할 수 있을 때만 보인다. 높이는 인자로 받고 정의 값을 넘긴다. bottom-sheet는 20dp(`scroll-fog` 정의), menu-sheet도 20dp(정의에는 띠가 없다. §7.4), popover와 dialog는 48dp(`body.paddingBottom`), alert-dialog는 20dp(`x5`)다. help-bubble은 정의에 띠가 없어 20dp(`x5`)를 쓴다. PR1에서 `internal`로 만들고, 공개 컴포넌트로 여는 것은 #22가 한다.
 - **본문 아래 여백:** popover와 dialog는 본문이 넘칠 때만 띠 높이와 같은 여백을 본문 끝에 더한다. 넘치는지는 이 여백을 뺀 높이로 판단한다. 여백까지 넣어 재면 경계에서 붙었다 떨어졌다 할 수 있다.
 - **본문 여백 바꾸기:** `bodyPadding`을 받는다. 기본값은 정의의 좌우 여백이다. 화면 폭에 꽉 차는 목록은 0을 넘긴다. 위의 본문 아래 여백은 `bodyPadding`과 별개로 더한다.
 - **닫기 아이콘:** SEED `IconXmarkLine` 경로를 Canvas로 그린다(값 조절 스펙 §6.7과 같은 방식). 접근성 이름은 string 리소스 "닫기".
@@ -204,11 +204,11 @@ fun PushlogBottomSheet(
 ```
 
 - `description`만 있고 `title`이 없으면 `require`로 막는다. SEED 문서가 헤더에는 제목이 꼭 있어야 한다고 한다.
-- **끌기:** 시트 어디서나 아래로 끌어 닫는다. foundation `AnchoredDraggableState`로 만들고 멈춤 지점은 PR1에서 "열림"과 "닫힘" 둘이다. 엔진은 멈춤 지점 목록을 받게 짜서 PR4가 API만 더하게 한다.
-- **닫힘 기준(SEED `drawer`):** 시트 높이의 25%를 넘게 내리거나, 아래로 0.4px/ms(400dp/s)보다 빠르게 놓으면 `DRAG`를 보낸다. SEED는 끌기 전체의 평균 속도를, 여기서는 놓는 순간의 속도를 쓴다. 천천히 끌다가 튕겨 놓아도 닫히게 하려는 의도한 차이다. 아니면 제자리로 돌아간다. 위로 끌면 움직이지 않는다. SEED의 고무줄 효과는 옮기지 않는다. 시트 아래 빈틈이 보일 수 있어서다.
+- **끌기:** 시트 어디서나 아래로 끌어 닫는다. 멈춤 지점은 PR1에서 "열림"과 "닫힘" 둘이고 foundation `AnchoredDraggableState`로 만들었다. PR4가 멈춤 높이를 더하면서 오프셋을 직접 갖도록 바꾼다(§7.4 "바뀌는 내부 구조").
+- **닫힘 기준(SEED `drawer`):** 시트 높이의 25%를 넘게 내리거나, 아래로 0.4px/ms(400dp/s)보다 빠르게 놓으면 `DRAG`를 보낸다. SEED는 끌기 전체의 평균 속도를, 여기서는 놓는 순간의 속도를 쓴다. 천천히 끌다가 튕겨 놓아도 닫히게 하려는 의도한 차이다. 아니면 제자리로 돌아간다. 위로 끌면 움직이지 않는다. SEED의 고무줄 효과는 옮기지 않는다. 시트 아래 빈틈이 보일 수 있어서다. `snapPoints`를 쓰는 시트의 규칙은 §7.4의 "놓을 때의 규칙"이다.
 - **본문 스크롤과의 관계:** 본문이 맨 위일 때 아래로 끌면 시트가 움직인다. 스크롤 도중 맨 위에 닿은 fling은 시트로 넘기지 않는다. `draggable`을 쓰는 휠·slider는 nested scroll에 참여하지 않으므로 시트가 따라 움직이지 않는다. 테스트로 확인한다.
-- **`dismissOnDrag = false`:** 끌기를 받지 않는다. SEED 문서대로 폼·결제처럼 실수로 닫히면 안 되는 시트에 쓴다. 뒤로 가기는 여전히 `BACK`을 보내므로 호출하는 쪽이 정한다.
-- **손잡이:** 정의 `bottom-sheet-handle`. 터치 영역 44dp, 눌림 색. 접근성 동작은 닫기만 둔다. PR4에서 펼치기·접기를 더한다.
+- **`dismissOnDrag = false`:** 끌어서 닫을 수 없다. `snapPoints`가 없으면 끌기를 아예 받지 않고, 있으면 자리 사이로만 끌린다(§7.4). SEED 문서대로 폼·결제처럼 실수로 닫히면 안 되는 시트에 쓴다. 뒤로 가기는 여전히 `BACK`을 보내므로 호출하는 쪽이 정한다.
+- **손잡이:** 정의 `bottom-sheet-handle`. 터치 영역 44dp, 눌림 색. 접근성 동작은 닫기만 둔다. PR4에서 `snapPoints`를 쓰는 시트에 펼치기·접기와 탭으로 펼치기를 더한다(§7.4).
 - **닫기 버튼:** 그리는 크기 28dp, 판정 영역 44dp(정의 `targetSize`). SEED 디자인 문서는 40dp로 적었지만 정의 파일이 값 기준이다. 눌림은 `PushlogPressableSurface`를 쓴다.
 - **크기:** 최대 너비 480dp에 가운데 정렬, 최대 높이는 화면의 90%와 상단 안전 영역을 뺀 높이 중 작은 쪽이다(정의 `maxHeightFraction`). 키보드가 올라오면 시트를 키보드 위로 올리고, 최대 높이는 남은 화면을 넘지 않는다. 배경은 내비게이션 바 아래까지 칠하고 내용은 안전 영역 안에 둔다.
 - **푸터:** 본문만 스크롤하고 헤더와 푸터는 고정이다.
@@ -438,7 +438,298 @@ KDoc에 꼭 적을 계약
 - SEED React에서 `menu-sheet`는 deprecated이고 `swipeable-menu-sheet`가 대체한다. 디자인 문서의 `menu-sheet`는 현역이다. 그래서 이름과 값은 `menu-sheet` 정의를 쓰고, 동작은 끌어서 닫는 쪽을 따른다. PR1 시트 엔진 위에 만든다.
 - 손잡이가 항상 보인다. 닫기 버튼은 `showCloseButton = false`가 기본이다. 안 보일 때도 TalkBack에는 닫기 동작이 있다.
 - 항목은 그룹 목록으로 받는다: 라벨, 설명(선택), 아이콘(선택), 톤(neutral, critical), `onClick`. 아이콘이 있으면 왼쪽 정렬이다. 항목을 누른 뒤 닫는 것은 호출하는 쪽이 한다.
-- 멈춤 높이: `PushlogBottomSheet`에 `snapPoints`(화면 비율 또는 dp, 2~3개)를 더한다. 쓰면 `showHandle`이 필수다. 어두워지기 시작하는 지점(`fadeFromIndex`)도 옮긴다. 계산 규칙은 SEED `use-snap-points.ts`다.
+- 멈춤 높이: `PushlogBottomSheet`에 `snapPoints`(화면 비율 또는 dp, 2~3개)를 더한다. 쓰면 `showHandle`이 필수다. 어두워지기 시작하는 지점(`fadeFromIndex`)도 옮긴다. 계산은 SEED `use-snap-points.ts`를 바탕으로 하고, 다르게 한 곳은 아래 "SEED와 다르게 한 것"에 있다.
+
+아래는 이 문장들의 세부다(2026-12-24). 근거는 §11의 `#79 menu-sheet와 멈춤 높이`에 있다. **자리**는 시트가 멈추는 높이 하나이고, 가장 낮은 것이 첫 자리, 가장 높은 것이 최대 자리다. **오프셋**은 다 펼친 시트에서 내려간 px다. 자리의 **번호**는 높이가 낮은 것부터 0이다.
+
+#### 공개 API
+
+```kotlin
+@Immutable
+sealed interface PushlogSheetSnapPoint {
+    data class Fraction(val value: Float) : PushlogSheetSnapPoint   // 창 높이의 비율. 0 초과 1 이하
+    data class Height(val value: Dp) : PushlogSheetSnapPoint        // 0 초과
+}
+
+@Composable
+fun PushlogBottomSheet(
+    // §7.1의 인자는 그대로다. dismissOnDrag 다음에 둘을 더한다.
+    snapPoints: List<PushlogSheetSnapPoint>? = null,
+    fadeFromIndex: Int = 0,
+)
+
+@Composable
+fun PushlogMenuSheet(
+    visible: Boolean,
+    onDismissRequest: (PushlogDismissReason) -> Unit,
+    groups: List<PushlogMenuSheetGroup>,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    description: String? = null,
+    contentDescription: String? = null,   // title이 없으면 필수
+    showCloseButton: Boolean = false,
+    dismissOnOutsideTap: Boolean = true,
+    onExited: (() -> Unit)? = null,
+)
+
+@Immutable
+data class PushlogMenuSheetGroup(val items: List<PushlogMenuSheetItem>)
+
+@Immutable
+data class PushlogMenuSheetItem(
+    val label: String,
+    val onClick: () -> Unit,
+    val description: String? = null,
+    val prefixIcon: Painter? = null,
+    val tone: PushlogMenuSheetTone = PushlogMenuSheetTone.NEUTRAL,
+)
+
+enum class PushlogMenuSheetTone { NEUTRAL, CRITICAL }
+```
+
+- `PushlogSheetSnapPoint`는 `component.bottomsheet`에, menu-sheet의 타입은 새 패키지 `component.menusheet`에 둔다. 공개 최상위 `@Composable`은 `PushlogMenuSheet` 하나다.
+- 지금 자리를 읽거나 바꾸는 인자는 없다. 처음 열리면 첫 자리다.
+- `snapPoints`는 순서와 상관없이 받는다. `fadeFromIndex`는 호출하는 쪽이 준 목록의 번호다. 안에서 높이순으로 정렬한 뒤 그 자리를 따라간다.
+
+`visible`일 때만 아래를 `PushlogBottomSheet`에서 `require`로 확인한다. 타입의 생성자에서 막으면 닫힌 시트도 예외를 낸다.
+
+| 조건 | 어기면 |
+|---|---|
+| `snapPoints`의 개수가 2~3 | 예외 |
+| `snapPoints`를 주면 `showHandle = true` | 예외 |
+| `Fraction.value > 0f && value <= 1f`, `Height.value.value > 0f` | 예외. NaN도 여기서 걸린다. `Dp`끼리 비교하지 않고 `Float`로 비교한다 |
+| `fadeFromIndex`가 `snapPoints`의 번호 안 | 예외 |
+| `snapPoints`가 `null`이면 `fadeFromIndex`는 0 | 예외 |
+
+#### 자리의 높이와 오프셋
+
+`W`는 창 높이, `T`는 상단 안전 영역, `K`는 창 아래 끝에서 잰 키보드 높이다. 모두 px이고 배치 단계에서 읽는다.
+
+| 값 | 식 |
+|---|---|
+| 자리의 높이 `h` | `Fraction`은 `(value × W)`를 반올림, `Height`는 `roundToPx()`. 둘 다 `min(반올림한 0.9W, W - T)`를 넘지 않고 0보다 작지 않다. 이 상한은 `sheetMaxHeight(W, T, 0)`이다 |
+| 시트 높이 `S` | `min(최대 자리의 h + K, W - T)`. 내용과 상관없다 |
+| 키보드에 가리지 않은 높이 `V` | `max(S - K, 0)` |
+| 자리의 오프셋 `o` | `S - h` |
+| 멈춰 있을 오프셋 | `K = 0`이면 지금 자리의 `o`, `K > 0`이면 0 |
+
+- 예: `W` 800, `T` 24, 자리 10%, 50%, 90%면 높이는 80, 400, 720이고 `S`는 720, 오프셋은 640, 320, 0이다. 키보드가 300이면 `S`는 776이다.
+- `K = 0`이면 최대 자리의 오프셋은 늘 0이다. 90%를 넘는 자리는 상한으로 줄어들어 최대 자리와 겹칠 수 있다.
+- 자리는 높이로 안정 정렬하고, 높이가 같아도 합치지 않는다. 오프셋의 차이가 0.5px 이하이면 같은 자리로 본다. 창이 다시 커지면 갈라진다.
+- 시트에는 `S`를 최소이자 최대 높이로 준다. 내용이 짧으면 남는 자리는 본문이 갖고 푸터는 바닥에 붙는다. 내용이 길면 본문이 스크롤한다. 낮은 자리는 시트를 아래로 밀 뿐 다시 재지 않는다.
+- `snapPoints`가 `null`이면 `S`는 지금처럼 내용 높이이고 자리는 오프셋 0 하나다.
+
+#### 지금 자리
+
+- 지금 자리의 번호 `current`는 **시트가 마지막으로 향한 자리**다. 자리로 옮기기 시작할 때 바뀐다. 도착할 때까지 기다리지 않으므로, 옮기는 중에 다시 펼치면 진행 중인 목표에서 한 칸 더 간다.
+- 고른 자리와 지금 자리의 오프셋이 같으면 번호를 바꾸지 않는다. 작은 창에서 겹친 자리 때문에 번호를 잃지 않는다.
+- 닫기가 거부되거나, 퇴장 중 다시 열리거나, 끌다가 닫기로 보지 않을 때는 멈춰 있을 오프셋으로 돌아간다.
+- **회전 복원:** 창 안에서 `rememberSaveable { mutableIntStateOf(0) }`로 만든 상태를 `SheetDragState`에 넘긴다. 이 상태가 번호의 유일한 주인이다.
+  - 회전에는 남고 다시 열면 0이다. `Dialog`가 창마다 저장되는 id를 새로 만들고, 창 안의 저장소는 그 id로 Activity의 저장소에 등록된다(Compose UI 1.12.0 `AndroidDialog.android.kt:256,580`, `DisposableSaveableStateRegistry`).
+  - 열릴 때 도는 `reset`은 0번이 아니라 멈춰 있을 오프셋으로 보낸다. 재기 전이면 아무 일도 하지 않고, 처음 잴 때 바로 복원한 자리에 놓인다. 그래서 `reset`과 첫 측정 가운데 무엇이 먼저여도 복원한 자리가 남는다.
+- **열린 채 `snapPoints`가 바뀜**
+
+  | 변화 | 지금 자리 |
+  |---|---|
+  | 값만 바뀜 | 번호 그대로 |
+  | 개수가 줄어 번호가 범위를 벗어남 | 마지막 번호 |
+  | `null`에서 목록으로 | 최대 자리. 다 보이던 내용이 갑자기 가려지지 않는다 |
+  | 목록에서 `null`로 | 0. 하나뿐인 자리다 |
+
+  멈춰 있던 시트는 새 자리로 모션 없이 옮긴다. 번호는 측정 단계에서 줄이므로 없는 자리로 옮기는 일이 없다.
+- `visible`이 `false`인 동안은 마지막으로 보여 준 `snapPoints`와 `fadeFromIndex`를 쓴다. 닫으면서 목록을 비워도 퇴장하는 시트의 높이가 바뀌지 않는다.
+
+#### 놓을 때의 규칙
+
+속도는 놓는 순간의 값이고 아래가 +다. 기준은 지금의 400dp/s 하나다. 시트가 놓인 자리와 속도만 보고, 끌기를 시작한 자리는 보지 않는다.
+
+| 놓을 때 | 자리가 2개 이상 | 자리가 하나(`snapPoints = null`, 또는 `K > 0`) |
+|---|---|---|
+| 아래로 400dp/s 초과 | 놓은 위치보다 아래에 있는 가장 가까운 자리. 없으면 닫기 | 닫기 |
+| 위로 400dp/s 초과 | 놓은 위치보다 위에 있는 가장 가까운 자리. 없으면 최대 자리 | 속도를 보지 않는다. 아래 두 줄을 따른다 |
+| 그 밖에, 첫 자리에서 `0.25 × (V - 첫 자리의 o)`를 넘게 내려감 | 닫기 | 닫기. 첫 자리의 `o`가 0이라 지금 식과 같다. 키보드가 올라오는 중이면 아래 "키보드"의 `b`에서 잰다 |
+| 나머지 | 가장 가까운 자리 | 그 자리 |
+
+- 위아래를 가릴 때 0.5px 이내의 자리는 건너뛴다. 25%의 기준 높이는 0보다 작으면 0으로 보고, 첫 자리에서 0.5px 넘게 내려가지 않은 시트는 천천히 놓아서는 닫히지 않는다.
+- 위 예에서 90% 자리의 시트를 튕겨 내리면 50%에 멈춘다. 닫으려면 10% 자리에서 20px 넘게 내리거나 아래로 튕긴다.
+- 자리로 옮기는 모션은 `d6`, `enterExpressive`다. 되돌리는 모션과 같다.
+- **`dismissOnDrag = false`:** `snapPoints`가 있으면 자리 사이의 끌기는 받는다. 첫 자리보다 아래로는 움직이지 않고, 위 표의 "닫기"는 첫 자리로 바뀐다. 끄는 도중 꺼져서 이미 첫 자리 아래에 있으면 더 내려가지 않고 놓을 때 돌아온다. `snapPoints`가 없으면 지금처럼 끌기를 받지 않는다.
+- **놓을 것이 있는지:** `SheetNestedScroll.release`는 `offset <= 0` 대신 아래 순서로 본다.
+  1. 옮기는 중이거나 닫기 답을 기다리면 `false`.
+  2. 멈춰 있을 오프셋에 있으면 `false`. 탭만 했거나 본문만 스크롤한 터치다. 속도는 본문이 쓴다.
+  3. 오프셋이 0이면 최대 자리를 지금 자리로 적고 `false`. 본문을 끌어 다 펼친 뒤 이어서 튕긴 속도는 본문이 쓴다.
+  4. 나머지는 위 표로 정하고 `true`. 다른 자리에 정확히 맞춰 놓은 것도 여기서 그 자리가 지금 자리가 된다.
+- **본문을 스크롤한 터치:** 4에서 닫기로 보지 않고, 아래로 가는 속도는 0으로 본다. 본문을 올려 보던 손짓이 시트를 낮추거나 닫지 않는다.
+
+#### scrim
+
+`s`는 `fadeFromIndex` 자리의 오프셋, `e`는 그보다 낮고 오프셋이 다른 가장 가까운 자리의 오프셋이다. 그런 자리가 없으면 `e = V`다.
+
+- 오프셋이 `s` 이하면 1, 그 밖에는 `1 - ((오프셋 - s) / (e - s)).coerceIn(0, 1)`이다. `e <= s`이면 나누지 않고 0이다.
+- 기본값 0이면 첫 자리까지 다 어둡고 그 아래로 끌 때 옅어진다. 1 이상이면 바로 아래 자리에서 투명해진다. 투명해도 모달이라 뒤 화면은 눌리지 않고, 누르면 `OUTSIDE`를 보낸다. KDoc에 적는다.
+- 키보드가 있어도 `s`와 `e`는 위의 `S - h`로 구한다. 멈춰 있을 오프셋인 0으로 바꾸면 키보드가 올라오는 순간 scrim이 깜빡인다.
+- `snapPoints`가 없으면 `s = 0`, `e = V`로 지금 식과 같다. 그리기에서만 읽는다.
+
+#### 키보드
+
+- `K > 0`인 동안 자리는 오프셋 0 하나뿐인 것처럼 움직인다. 끌면 닫기만 판단하고, 펼치기·접기 동작과 손잡이 탭은 없다. 그동안 번호는 바뀌지 않는다. 하드웨어 키보드처럼 `K`가 0이면 아무것도 바뀌지 않는다.
+- **올라가는 중에 놓음:** 자리가 있는 시트에서 `K > 0`이면 25%를 0이 아니라 키보드가 나타난 뒤 시트가 가장 높이 올라간 오프셋 `b`에서 잰다. 닫는 기준은 `b + 0.25 × (V - b)`다. `b`는 키보드가 나타난 측정의 오프셋에서 시작해 시트가 올라가면 따라 줄고, 0에 닿으면 0으로 남는다. 0에서 재면 아직 낮은 자리 근처인 시트를 잡았다 놓기만 해도 닫혀 입력을 잃는다. 아래로 400dp/s를 넘게 튕기면 지금처럼 닫는다.
+- `K`가 0과 양수 사이를 넘는 측정에서 한 번 이동을 시작한다. 이동은 시트의 scope에서 시작한다. 측정 중에 `coroutineScope.launch`로 이동을 시작하는 것은 foundation `ContentInViewNode.onRemeasured`와 같은 방식이다.
+
+  | 그때 시트가 | 하는 일 |
+  |---|---|
+  | 멈춰 있거나 자리로 옮기는 중 | `S`가 바뀐 만큼 오프셋에 더해 화면의 위치를 지킨 뒤, 거기서 새로 멈춰 있을 오프셋으로 옮긴다 |
+  | 손가락으로 끄는 중 | 오프셋을 그대로 둔다. 놓을 때 정한다 |
+  | 닫기 답을 기다리는 중 | 이동을 시작하지 않는다. 거부되면 그때의 멈춰 있을 오프셋으로 간다 |
+  | 퇴장 중 | 움직이지 않는다 |
+
+- 키보드는 프레임마다 `S`를 바꾼다. 이동은 시작 오프셋과 **그 프레임의** 목표 오프셋 사이를 진행값(0~1)으로 잇는다. 그래서 `S`가 바뀌어도 모션이 처음부터 다시 시작하지 않는다.
+- **내려간 뒤 입력이 가려지지 않게:** `K`가 0이 되어 시작한 이동은 `withFrameNanos`로 한 프레임을 기다린 뒤, 포커스를 받은 요소가 기억한 자리에서 보이는지 확인한다. 보이지 않으면 번호를 최대 자리로 바꾸고 그대로 남는다. 묻는 방법은 아래 "화면 밖 요소에 닿기"에 있다. 이 확인은 이 이동에서만 한다.
+- 내려갈 때는 시트가 키보드를 따라 최대 자리까지 내려온 뒤, `K`가 0이 되면 기억한 자리로 옮긴다. 두 단계로 보인다. 키보드가 올라오는 첫 프레임의 모습은 기기에서 확인하지 못했다.
+
+#### 화면 밖 요소에 닿기
+
+낮은 자리에서는 본문 끝과 푸터가 창 밖에 있다. 아래의 경우 최대 자리로 펼친다. 펼치는 것은 모두 `K = 0`이고 지금 자리가 최대 자리보다 낮고 시트가 열려 있을 때만 한다. `component.overlay`는 고치지 않는다.
+
+- **포커스와 커서**
+  - 시트 겉면에서 `overlayPane` 바로 안쪽에 `BringIntoViewModifierNode`(Compose UI)를 구현한 노드를 단다. 포커스를 받은 `focusable`과 커서가 움직인 입력 칸은 가장 가까운 바깥의 이 노드에 자기 자리를 알린다. 본문이 스크롤해야 하면 스크롤 컨테이너가 스크롤을 마친 뒤의 자리로 바꿔 넘긴다.
+  - 받은 사각형을 노드의 좌표로 바꿔 아래 끝이 `S - 지금 자리의 o - 내비게이션 바 높이`보다 0.5px 넘게 아래면 펼친다. 노드는 `graphicsLayer` 안쪽이라 좌표에 끌린 거리가 들어가지 않는다. 일부만 가린 요소도 펼친다. 사각형이 `null`이면 펼치지 않는다.
+  - pane은 이 노드의 바깥에 있으므로 시트가 열리며 잡는 첫 포커스는 여기에 오지 않는다. 보이는 요소의 포커스는 위 비교에서 걸러진다.
+  - 요청은 늘 `DelegatableNode.bringIntoView`로 바깥에 다시 넘긴다. 펼쳤으면 이동이 끝난 뒤에 넘긴다.
+  - **키보드가 있을 때(`K > 0`)** 온 요청으로는 펼치지도 번호를 바꾸지도 않는다. 노드는 `K`와 상관없이 마지막 요청(자식의 좌표와 사각형을 주는 함수)을 기억하고, `K`가 0이 된 뒤 위와 같은 식으로 다시 비교한다. 함수는 부를 때마다 그때의 배치로 답한다.
+  - 요청받은 때의 사각형으로 미리 정하지 않는 까닭은 키보드가 있을 때와 없을 때 요소의 자리가 다를 수 있어서다. 푸터는 보이는 바닥에 붙고, 끝까지 스크롤된 본문은 뷰포트가 커지면 내려온다. `W` 800, `T` 24, `K` 300, 최대 자리 90%, 내비게이션 바 0이면 푸터의 아래 끝은 476에서 720으로 바뀐다. 지금 자리가 600이면 476으로는 보인다고 잘못 정한다.
+  - 노드는 `FocusEventModifierNode`도 구현한다. 안의 요소에 포커스가 없어지면(`hasFocus`가 `false`) 기억한 요청을 버린다. 그래서 포커스를 지우며 키보드를 닫으면 기억한 자리로 돌아간다.
+- **손가락이 아닌 스크롤:** 마우스 휠과 접근성 스크롤이다. `SheetNestedScroll.onPreScroll`에 터치 중이 아닌 `UserInput`이 아래쪽 내용으로 가는 방향(`available.y < 0`)으로 오면 펼치고, 그 이동이 끝날 때까지 스크롤을 모두 소비한다. 소비하지 않으면 본문이 창 밖에서 함께 스크롤되어 읽지 못한 줄을 지나친다.
+  - 포커스나 커서를 따라가는 스크롤도 `UserInput`으로 와서 구분할 수 없다(foundation `ContentInViewNode.launchAnimation`). 옮긴 뒤의 자리가 이미 보이는 곳이라 위의 비교로 펼치지 않은 요소도, 본문이 아래로 스크롤해야 하면 여기서 펼쳐진다. 이것은 받아들인다.
+  - 이때 소비해도 그 스크롤은 취소되지 않는다. 소비한 양을 움직인 양으로 세고, 프레임마다 남은 거리를 실제 자리에서 다시 재기 때문이다. 소비가 끝나면 남은 거리를 마저 스크롤한다.
+- **Page Down과 아래 방향키:** `overlayPane` 바로 바깥에 키 노드를 단다. 보조 키(Ctrl, Alt, Shift, Meta) 없는 `KeyDown`만 본다.
+  - Page Down은 `onPreKeyEvent`에서 받아 펼치고, 그 이동이 끝날 때까지 소비한다. 첫 Page Down은 펼치기만 하고 다음 것부터 스크롤한다. `overlayKeyScroll`은 `ScrollState`를 바로 움직여 nested scroll에 오지 않으므로 여기서 받아야 한다. 스크롤할 것이 없는 본문도 같은 길이다.
+  - 아래 방향키는 포커스가 pane에 있을 때만 똑같이 `onPreKeyEvent`에서 받아 펼치고, 그 이동이 끝날 때까지 소비한다. pane이 먼저 받으면 `scrollByKey`가 창 밖의 본문을 스크롤한다. 본문에 포커스를 받을 요소가 있어도 첫 아래 방향키는 펼치기만 하고, 다음 것이 그 요소로 들어간다.
+  - pane에 포커스가 있는지는 키 노드가 구현한 `FocusEventModifierNode`의 `isFocused`로 안다. 안의 요소에 포커스가 있으면 받지 않는다. 받으면 요소 사이의 이동을 막는다.
+- 스크롤, Page Down, 아래 방향키의 소비는 **그 입력이 시작한 이동**에만 한다. 이동의 `Job`을 들고 있다가, 살아 있고 오프셋이 아직 0보다 큰 동안만 소비한다. `Job`만 보면 "애니메이션 삭제"에서 포커스를 따라가는 스크롤을 잃는다. 그 스크롤은 두 프레임만 시도하는데, 이동이 오프셋을 0으로 만든 두 번째 프레임에도 `Job`은 아직 끝나지 않았다. 포커스 때문에 펼치는 중에 소비하면 스크롤 컨테이너가 포커스를 받은 요소를 보이게 하는 스크롤까지 멈춘다.
+- TalkBack은 창 밖에 완전히 나간 요소를 알지 못한다(`SemanticsOwner.kt`). 스크롤할 것이 없는 본문의 끝과 푸터에는 손잡이의 펼치기로 닿는다.
+
+#### 손잡이의 탭과 접근성 동작
+
+- `K = 0`이고 더 높은 자리가 있을 때만 `expand`를, 더 낮은 자리가 있을 때만 `collapse`를 손잡이의 의미 정보에 더한다. 한 번에 한 칸 옮기고, 오프셋이 같은 자리는 건너뛴다. 라벨은 새 문자열 `designsystem_sheet_expand` "펼치기", `designsystem_sheet_collapse` "접기"다. 지금 있는 `dismiss`는 그대로다.
+- 조건은 `SheetDragState`의 `canExpand`, `canCollapse`가 답한다. 값이 바뀔 때만 알리는 Boolean 상태이고 `semantics` 블록에서 읽는다. 끄는 동안과 키보드가 움직이는 동안 조합하지 않는다.
+- 지금 자리를 `stateDescription`으로 읽지 않는다.
+- 손잡이를 탭하면 한 칸 펼친다. 최대 자리, `K > 0`, `snapPoints`가 없는 시트, menu-sheet에서는 아무 일도 하지 않는다. 탭으로 닫지 않는다.
+- 탭과 두 동작은 닫기 요청이 아니므로 `ModalLayerState.request`를 거치지 않는다. `dismissOnDrag = false`에서도 된다. 퇴장 중에는 무시한다.
+
+#### menu-sheet의 배치
+
+값은 `menu-sheet.yaml`, `menu-sheet-item.yaml`, `menu-sheet-close-button.yaml`에서 옮긴다. 너비, 최대 높이, 키보드, 끌어서 닫기는 바텀시트와 같다.
+
+| 자리 | 값 |
+|---|---|
+| 겉면 | `bg.layerFloating`, 위 모서리 `r5` |
+| 헤더(제목이 있을 때) | 위 `x6`, 좌우 `globalGutter`, 아래 `x4`, 제목과 설명 사이 `x1`. 가운데 정렬 |
+| 제목, 설명 | `t6Bold` `fg.neutral`에 `heading()`, `t4Regular` `fg.neutralMuted` |
+| 헤더 자리(제목이 없을 때) | 높이 `x6`의 빈 자리. 스크롤하지 않는다 |
+| 목록 | 좌우 `globalGutter`, 그룹 사이 `x2Half`. 넘치면 스크롤하고 아래쪽에 `x5` 흐림 띠 |
+| 그룹 | 모서리 `r4` |
+| 구분선 | 마지막 항목을 뺀 항목의 아래쪽 안에 1dp `stroke.neutralMuted`. 높이에 더하지 않는다 |
+| 항목 | 최소 높이 `x13`, 여백 좌우 `x4`, 위아래 `x3Half`. `bg.neutralWeak`, 눌림 `bg.neutralWeakPressed`, `PressScaleScope.CONTENT` |
+| 항목의 아이콘 | 22dp, 글과 `x3Half` 띄움, 세로 가운데, 접근성 이름 없음 |
+| 라벨, 설명 | `t5Regular` 톤의 색, `t3Medium` `fg.neutralSubtle`. 사이 `x0Half` |
+| 톤의 색(라벨과 아이콘) | `NEUTRAL`은 `fg.neutral`, `CRITICAL`은 `fg.critical` |
+| 푸터 | 닫기 버튼이 있으면 위 `x2Half`, 좌우 `globalGutter`, 아래 `x4`. 없으면 높이 `x4`의 빈 자리 |
+| 닫기 버튼 | 너비를 채움. `NEUTRAL_WEAK`, `LARGE`에 글자만 `t5Medium`. 라벨은 `designsystem_close` |
+| scrim 모션 | 입장 `d2` `enter`, 퇴장 `d2` `exit` |
+| 내용 모션 | 입장 `d6` `enterExpressive`, 퇴장 `d4` `exit` |
+
+- 22dp와 1dp에는 토큰이 없다. SEED 출처 주석을 단 `private` 상수로 둔다.
+- **정렬:** 시트의 항목 가운데 하나라도 아이콘이 있으면 모두 시작 쪽, 하나도 없으면 모두 가운데다. 설명도 라벨을 따른다. 내용은 항목의 너비를 채운다. 채우지 않으면 `ContentScaledBox`가 가운데에 놓는다.
+- **항목의 모서리:** 그룹의 첫 항목은 위쪽 둘, 마지막 항목은 아래쪽 둘이 `r4`이고 나머지는 각지다. 항목이 하나면 넷 다 `r4`다. 항목이 스스로 자르므로 그룹에서 따로 자르지 않는다.
+- **포커스 고리:** 항목의 안쪽 가장자리에 붙은 2dp 선이다. 구분선보다 위에 그린다.
+- **항목의 탭:** `state.request { item.onClick() }`으로 보낸다. 항목, 닫기 버튼, 뒤로 가기, 접근성 닫기가 다음 조합까지 하나만 나간다. 항목은 버튼 하나로 읽히고 라벨과 설명이 합쳐진다.
+- **손잡이의 터치 영역:** 위쪽 끝은 바텀시트와 같은 시트 위 14dp이고 아래쪽 끝은 24dp(`x6`)다. 막대의 자리는 그대로다. 바텀시트처럼 30dp까지 두면 제목이 없을 때 첫 항목의 위쪽 6dp를 덮는다.
+- 닫기 이유는 뒤로 가기 `BACK`, 바깥 탭 `OUTSIDE`, 끌기 `DRAG`, 닫기 버튼과 접근성 닫기 `CLOSE_BUTTON`이다. 접근성 닫기는 `overlayPane`과 손잡이에 이미 있다.
+- KDoc에 적을 것: 닫으려면 `onClick` 안에서 `visible`을 동기로 바꾼다. 아이콘 있는 항목과 없는 항목을 섞지 않는다. 설명은 아이콘이 있는 메뉴에만 쓴다. 그룹은 3개까지, 전체 항목이 3개 이상일 때 나누는 것을 권한다.
+
+#### 바뀌는 내부 구조
+
+- **`SheetDragState`:** `AnchoredDraggableState` 대신 오프셋을 `mutableFloatStateOf`로 직접 갖는다. 이 라이브러리는 앵커가 바뀔 때마다 진행 중인 이동의 블록을 다시 시작하고(foundation 1.12.0 `AnchoredDraggable.kt`의 `anchoredDrag`), 시트의 닫힌 자리는 키보드가 움직이는 프레임마다 바뀐다. 번호도 따로 가져야 해서 남는 이점이 없다. 끌기 제스처는 지금처럼 foundation `draggable`이 받는다.
+  - 이동의 상호 배제는 지금 있는 `settling` 작업 하나로 한다. 끌기가 오면 멈추고, 부른 쪽이 취소돼도 마저 움직이는 계약은 그대로다. 오프셋은 늘 0과 시트 높이 사이로 자른다.
+  - 측정 중에도 이동을 시작하므로 `AnimationSpec`, `isVisible`, `dismissOnDrag`를 호출마다 받지 않고 생성자의 람다로 받는다.
+  - `onMeasured`는 높이, `V`, 자리의 오프셋 목록, 정렬한 뒤의 `fadeFromIndex`, `K > 0`인지를 받는다. 재는 동안 읽은 값은 지금처럼 관찰하지 않는다. 처음 잴 때, 멈춰 있을 때는 멈춰 있을 오프셋에 놓고, 끌려 있으면 오프셋을 지킨다.
+  - `dragFraction`은 scrim 식의 결과를 주는 `scrimFade`로 바꾼다.
+- **`SheetMath.kt`:** 자리의 높이, 놓을 때의 목표, scrim 식을 Compose에 기대지 않는 순수 함수로 둔다. 목표 함수의 자리 목록은 번호 순서(오프셋이 큰 것부터)다.
+- **`SheetDragInput`:** "끌 수 있는가"(`dismissOnDrag || snapPoints != null`)와 "끌어서 닫을 수 있는가"(`dismissOnDrag`)를 나눈다. `returnToOpen`은 "닫지 않고 놓기"로 합친다. 자리가 하나면 결과가 지금과 같다.
+- **`BottomSheetSurface`:** 위 모서리, `snapPoints`, `fadeFromIndex`, 손잡이 터치 영역의 아래쪽 끝을 인자로 더한다. menu-sheet는 이 겉면을 쓰고 헤더와 푸터 자리에 자기 것을 넣는다. 본문은 `BottomSheetBody`를 쓴다. `BottomSheetFooter`는 위 여백이 `x3`이라 쓰지 않는다. modifier는 `graphicsLayer`, 호출하는 쪽의 `modifier`, 키 노드, `overlayPane`, 포커스 요청을 받는 노드, 배경 순서다. 새 노드 둘은 조건 없이 늘 단다.
+- **`BottomSheetColumn`:** 높이가 고정된 제약을 받으면 본문의 최소 높이를 최대 높이와 같게 준다. `BottomSheetSurface`는 `snapPoints`가 있을 때만 컬럼에 높이를 채우게 한다.
+- **`FocusRingNode`, `PushlogPressableSurface`:** 고리의 위치(바깥, 안쪽)를 고르는 `internal` 인자를 더한다. 기본은 바깥이다. 안쪽은 윤곽을 1dp 줄여 2dp 선을 긋고, 모서리 반지름도 1dp 줄이되 0보다 작아지지 않는다. `PushlogPressableSurface`에는 아래쪽 구분선(`BorderStroke?`, 기본 `null`)도 더한다. 배경 위, 내용과 고리 아래에 그리고 눌려도 줄지 않는다.
+- **`ActionLabelButton`:** `internal` 인자 `labelStyle: TextStyle? = null`을 더한다. `null`이면 크기의 값이다.
+
+#### 경계 입력과 실패 동작
+
+| 입력 | 동작 |
+|---|---|
+| 창이 낮아 자리가 모두 겹침 | 자리가 하나인 것처럼 보인다. 펼치기·접기가 없고 탭은 아무 일도 하지 않는다. 창이 커지면 기억한 번호로 돌아간다 |
+| 첫 자리가 헤더보다 낮음 | 헤더의 아래쪽이 창 밖으로 나간다. 막지 않는다 |
+| 최대 자리가 헤더와 푸터를 합친 것보다 낮음 | 지금의 낮은 창 규칙(`BottomSheetColumn`)을 따른다 |
+| 옮기는 중에 끌기 시작 | 그 자리에서 손가락이 이어받는다. 놓은 위치로 다시 정한다 |
+| 옮기는 중에 닫힘 | 그 자리에서 퇴장한다. 올라갔다 내려가지 않는다 |
+| 끌어서 닫기를 거부함 | 지금 자리로 돌아간다. 옮기는 중에 잡아 끌었으면 향하던 자리다 |
+| 열린 채 `fadeFromIndex`가 범위를 벗어남 | 예외. `snapPoints`와 같은 조합에서 함께 바꾼다 |
+| 회전하며 `snapPoints`의 개수가 줆 | 마지막 번호로 연다 |
+| "애니메이션 삭제" | 자리 이동이 첫 프레임에 끝난다. 시스템 배율을 Compose의 프레임 시계가 적용한다 |
+| menu-sheet의 `groups`가 비었거나 모든 그룹이 빔 | 헤더, 손잡이, 푸터만 있는 시트. 예외를 내지 않는다 |
+| 빈 그룹 | 그리지 않고 간격도 만들지 않는다 |
+| 그룹 4개 이상, 섞인 아이콘, 아이콘 없는 설명 | 그대로 그린다 |
+| 퇴장하면서 `groups`를 비움 | 퇴장 중에 비어 보인다. `onExited`에서 비운다 |
+| 먼저 온 뒤로 가기를 화면이 거부함 | 같은 프레임의 항목 탭도 버려진다. 다시 누르면 된다 |
+| menu-sheet에 `title`과 `contentDescription`이 모두 없음, `description`만 있음 | `require` 예외. 닫혀 있거나 퇴장 중이면 확인하지 않는다 |
+
+입장 중의 두 번째 탭이 막 열린 메뉴 항목에 닿는 문제(추정)는 #88이 다룬다.
+
+#### SEED와 다르게 한 것
+
+`components/overlay.md`의 같은 이름 절에도 적는다.
+
+- 자리의 보이는 높이가 준 값과 같다. SEED는 시트를 `(1 - 비율) × 창 높이`만큼 내려, 90% 높이의 시트는 50% 자리에서 40%만 보인다.
+- 놓는 속도의 기준이 하나이고 놓은 위치의 다음 자리로 간다. SEED는 2000dp/s를 넘으면 최대 자리나 닫기로 바로 가고, 400dp/s를 넘으면 끌기를 시작한 자리에서 한 칸 간다. 최대 자리에서 한 번 튕겨 닫을 수 없다.
+- 첫 자리 아래로 천천히 끌어도 25%를 넘으면 닫힌다. SEED는 자리가 있으면 거리로 닫지 않는다.
+- `fadeFromIndex`의 기본값이 첫 자리다. SEED는 마지막 자리다. 시작 지점을 넘는지는 손짓과 상관없이 위치로만 정한다.
+- 손잡이를 탭해도 최대 자리에서 닫지 않는다. SEED는 닫는다.
+- 화면 밖 요소에 포커스나 스크롤이 가면 펼친다. SEED에는 없다.
+- 자리를 쓰면 시트의 높이가 늘 최대 자리의 높이다. SEED는 호출하는 쪽이 `height: 100%`를 준다.
+- menu-sheet의 목록이 넘치면 20dp 흐림 띠를 보인다. SEED에는 띠가 없다.
+- menu-sheet의 라벨 정렬을 바꾸는 인자(`labelAlign`)가 없다. 아이콘 유무로 정한다.
+- menu-sheet의 손잡이 터치 영역은 높이가 38dp다. SEED는 44dp다.
+
+#### 테스트로 확인할 것
+
+- **순수 함수(JVM):** 비율과 dp를 섞은 목록의 정렬, 90%와 상단 안전 영역의 상한, 키보드가 있을 때의 `S`. 놓을 때의 표는 속도 경계(400, 400.1)의 양쪽, 자리 2개와 3개, 자리에 정확히 놓임, 겹친 자리, 25% 경계의 양쪽, 기준 높이가 0 이하, 자리가 하나일 때 위로 튕긴 지금 규칙. scrim은 시작 지점마다 멈춘 자리의 값, 겹친 자리, `e <= s`.
+- **`SheetDragState`:** 옮기는 중 다시 펼치면 두 칸, 거부된 닫기의 복귀, 겹친 자리에서 번호 유지, 자리 수가 줄어듦, `null`과 목록 사이의 변화, `reset`이 복원한 번호를 지킴(측정 전과 후 모두), 키보드가 나타날 때 오프셋이 한 프레임에 0이 되지 않음, 이동 중 `S`가 프레임마다 바뀌어도 300ms 안에 끝남, 키보드가 사라지면 기억한 자리, 끄는 중과 답을 기다리는 중의 키보드 변화. 키보드가 올라오는 중에 잡아 놓거나 위로 튕기면 닫지 않고, 거기서 25%를 넘게 내리면 닫음.
+- **지금 있는 테스트:** 자리가 하나인 테스트는 단언을 그대로 두고 호출 방법만 새 시그니처에 맞춘다. 아래는 목록 순서와 이름이 바뀌어 값도 바꾼다.
+
+  | 테스트 | 바꿀 것 |
+  |---|---|
+  | `SheetMathTest.picksNearestOfSeveralOpenOffsets` | 목록은 `listOf(400f, 0f)`. 380의 기대값은 1에서 0으로 바뀐다. 660은 그대로 `SHEET_CLOSED`다. 닫힘 경계가 650에서 `400 + 0.25 × (1000 - 400) = 550`으로 바뀌므로 550은 0, 550.1은 `SHEET_CLOSED`인 단언을 더한다 |
+  | `SheetDragStateTest.rejectedSettleReturnsToOpenOffsetItLeft` | 목록은 `listOf(400f, 0f)`. 첫 자리인 400에서 시작하므로 첫 `dragBy(380f)`를 `dragBy(-20f)`로 바꾼다. 다음 `dragBy(300f)`와 단언(400, 요청 1번, 400)은 그대로다 |
+  | `SheetDragStateTest.beforeMeasureNothingMoves` | `dragFraction` 0을 `scrimFade` 1로 |
+  | `SheetDragStateTest.dragFractionIsMeasuredAgainstVisibleHeight` | 이름은 `scrimFadeIsMeasuredAgainstVisibleHeight`. 0.25는 0.75로, 1은 0으로 |
+
+- **손짓:** 자리 사이의 느린 끌기와 튕기기, 첫 자리에서 거리와 속도로 닫기, 첫 자리에서 많이 올린 뒤 아래로 튕기면 닫히지 않음, 낮은 자리를 탭해도 움직이지 않음, 낮은 자리에서 스크롤된 본문을 튕기면 본문이 움직임, 본문을 끌어 다 펼치고 이어서 스크롤한 뒤 놓으면 최대 자리에 남음, `dismissOnDrag = false`에서 자리 사이만 움직임, 끄는 도중 꺼짐.
+- **화면 밖 요소:** 열자마자 펼쳐지지 않음, 보이는 버튼의 포커스는 펼치지 않음, 푸터와 본문 끝의 버튼에 Tab으로 가면 펼쳐짐, 첫 Page Down은 스크롤 없이 펼침, 긴 글 본문의 첫 아래 방향키는 스크롤 없이 펼치고 다음 것부터 스크롤함, 안의 요소에 포커스가 있으면 아래 방향키로 펼치지 않음, 스크롤할 것이 없는 본문의 Page Down과 아래 방향키, 접근성 스크롤과 마우스 휠, 포커스로 펼칠 때 본문의 스크롤도 끝까지 감.
+  - 포커스를 따라가는 스크롤이 펼치기를 시작해 소비되어도 포커스를 받은 요소가 끝내 보임. 푸터가 높아 옮긴 뒤의 자리가 지금 자리 안인 시트로 만들고, 모션이 있을 때와 배율이 0일 때(`MotionDurationScale`)를 모두 본다.
+  - 키보드가 있을 때 아래쪽 입력, 끝까지 스크롤된 본문의 입력, 푸터의 버튼으로 포커스를 옮긴 뒤 키보드가 내려가면 최대 자리에 남음. 위쪽 입력이거나 포커스를 지웠으면 기억한 자리로 돌아감.
+- **접근성:** 자리마다 있어야 할 동작과 없어야 할 동작, 키보드가 있을 때 둘 다 없음, 한 칸씩 움직임, 손잡이 탭, 최대 자리의 탭은 요청을 보내지 않음.
+- **검사:** 손잡이 없음, 1개와 4개, 0·음수·1 초과·NaN, `fadeFromIndex` 범위, `snapPoints` 없는 `fadeFromIndex`. 닫혀 있으면 예외가 없다.
+- **회전:** `ActivityScenario.recreate()`로 자리가 남고, 닫았다 다시 열면 첫 자리다. `StateRestorationTester`는 `Dialog` 안의 저장소를 다루지 않아 쓰지 않는다(추정).
+- **성능:** 자리 사이를 끄는 동안, 키보드가 움직이는 동안 recomposition 0회. 끄는 동안 본문을 다시 재지 않는다.
+- **menu-sheet:** `showCloseButton = false`일 때 접근성 닫기가 `CLOSE_BUTTON`을 보냄, 한 프레임에 같은 항목 두 번·두 항목·뒤로 가기와 항목이 겹쳐도 하나만 불림, 거부한 뒤 다시 눌림, 정렬 규칙, 빈 목록과 빈 그룹, 제목이 없을 때 첫 항목의 위쪽 끝을 눌러도 항목이 받음, 이름 검사, 목록이 넘칠 때 스크롤과 띠.
+- **기존 컴포넌트:** 자리가 없는 바텀시트와 `PushlogPressableSurface`를 쓰는 컴포넌트의 스크린샷 차이가 0건이다(`verifyRoborazziDebug`).
+- **스크린샷:** `app-preview`에 `PushlogMenuSheet`의 화면과 키를 두고 라이트/다크/큰 글자를 찍는다. 아이콘 있음(설명, `CRITICAL` 포함), 글자만, 제목 있음, 닫기 버튼 있음이다. 바텀시트 화면에는 멈춤 높이를 끌어 볼 수 있는 데모를 더하고 첫 자리의 모습을 찍는다. 항목의 안쪽 고리는 첫 항목, 가운데 항목, 마지막 항목을 찍는다.
+- **기기 확인(PR 본문에 결과를 적고, 못 했으면 못 했다고 적는다):** TalkBack의 펼치기·접기와 스크롤, 입력이 있는 낮은 자리와 키보드의 전환, 120Hz 끌기, 튕기는 세기에 따른 자리 이동.
+
+#### 함께 고칠 문서
+
+- `components/overlay.md`: 멈춤 높이와 menu-sheet의 규칙, "시트의 위치와 끌기"에서 달라지는 문장, 위의 "SEED와 다르게 한 것", `related_code`. "다음 컴포넌트가 이어 쓸 자리"의 멈춤 높이(#79) 항목은 지운다.
+- `pressable.md`: 안쪽 고리, `scaleScope = CONTENT`와 구분선의 사용처.
+- `design-system/README.md`의 작업 표와 `docs/status.md`: 필요한 줄만 바꾼다.
 
 ### 7.5 PR5 `PushlogHelpBubble`
 
@@ -1174,10 +1465,596 @@ fun PushlogMannerTempBadge(temperature: Double, modifier: Modifier = Modifier)
 
 ### 7.8 PR8 `PushlogCallout`, `PushlogPageBanner`
 
+이슈: #83. 이 절은 구현할 수 있는 수준으로 적는다(팀, 2026-12-24). 안을 비교한 근거는 아래 [결정 기록 (#83)](#결정-기록-83)에 있다.
+
 - 둘 다 SEED처럼 읽기만, 전체가 눌림, 닫기 버튼 세 형태가 있다. 한 함수에 `onClick`·`onDismiss`를 함께 두면 둘 다 넘기는 잘못된 조합이 생긴다. 형태마다 함수를 나눈다.
 - `magic` 톤은 `glow-magic` 그라데이션 토큰이 필요하다. 토큰의 형태는 [§7.9](#그라데이션-토큰-pr8도-따른다)를 따른다.
 - 닫기는 요청만 하고 숨기는 것은 호출하는 쪽이 한다.
 - `page-banner`의 눌림은 내용만 줄고(`CONTENT`), `callout`은 전체가 준다(`SELF`).
+
+#### 공개 API (#83)
+
+```kotlin
+// component.callout
+enum class PushlogCalloutTone { NEUTRAL, INFORMATIVE, POSITIVE, WARNING, CRITICAL, MAGIC }
+
+@Immutable
+data class PushlogCalloutLink(val text: String, val onClick: () -> Unit)
+
+@Composable
+fun PushlogCallout(
+    description: String,
+    modifier: Modifier = Modifier,
+    tone: PushlogCalloutTone = PushlogCalloutTone.NEUTRAL,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    link: PushlogCalloutLink? = null,
+)
+
+@Composable
+fun PushlogActionableCallout(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: PushlogCalloutTone = PushlogCalloutTone.NEUTRAL,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    interactionSource: MutableInteractionSource? = null,
+)
+
+@Composable
+fun PushlogDismissibleCallout(
+    description: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: PushlogCalloutTone = PushlogCalloutTone.NEUTRAL,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    link: PushlogCalloutLink? = null,
+)
+```
+
+```kotlin
+// component.pagebanner
+enum class PushlogPageBannerVariant {
+    NEUTRAL_WEAK, NEUTRAL_SOLID,
+    INFORMATIVE_WEAK, INFORMATIVE_SOLID,
+    POSITIVE_WEAK, POSITIVE_SOLID,
+    WARNING_WEAK, WARNING_SOLID,
+    CRITICAL_WEAK, CRITICAL_SOLID,
+    MAGIC,
+}
+
+@Immutable
+data class PushlogPageBannerAction(val text: String, val onClick: () -> Unit)
+
+@Composable
+fun PushlogPageBanner(
+    description: String,
+    modifier: Modifier = Modifier,
+    variant: PushlogPageBannerVariant = PushlogPageBannerVariant.NEUTRAL_WEAK,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    action: PushlogPageBannerAction? = null,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+)
+
+@Composable
+fun PushlogActionablePageBanner(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: PushlogPageBannerVariant = PushlogPageBannerVariant.NEUTRAL_WEAK,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+    interactionSource: MutableInteractionSource? = null,
+)
+
+@Composable
+fun PushlogDismissiblePageBanner(
+    description: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: PushlogPageBannerVariant = PushlogPageBannerVariant.NEUTRAL_WEAK,
+    title: String? = null,
+    prefixIcon: Painter? = null,
+    contentWindowInsets: WindowInsets = WindowInsets(0),
+)
+```
+
+- `enabled`와 `loading`은 없다. 두 정의에 그 상태가 없다.
+- `onDismissRequest`는 부모가 숨길 때까지 여러 번 불릴 수 있다. 퇴장 애니메이션 중에 다시 눌러도 불린다. KDoc에 적는다.
+
+#### 파일 구조 (#83)
+
+| 패키지 | 파일과 하는 일 |
+|---|---|
+| `component.callout` | 공개 함수·타입마다 파일 하나, 세 형태가 함께 쓰는 `internal` 배치 |
+| `component.pagebanner` | 공개 함수·타입마다 파일 하나, 세 형태가 함께 쓰는 `internal` 배치, 본문과 action의 배치, action 버튼 |
+| `component.dismissbutton` | `internal` `DismissButton`. 두 컴포넌트가 함께 쓴다 |
+| `component.messagetext` | 제목과 본문을 한 `AnnotatedString`으로 잇는 `internal` 순수 함수. 두 컴포넌트가 함께 쓴다 |
+| `component.icon` | 새 `ChevronRightLineDrawing.kt`. `XmarkLineDrawing.kt`를 `component.overlay`에서 옮긴다. `OverlayCloseButton.kt`와 `BottomSheetCloseButton.kt`는 import만 바뀐다 |
+| `component.pressable` | 새 `PressableGradient`, 새 `PushlogLinkText`(`internal`). `PushlogPressableSurface.kt`, `PushlogPressable.kt`, `PressColorNode.kt`, `FocusRingNode.kt`를 고친다 |
+| `theme.color` | `PushlogGradientColors`에 토큰 둘을 더한다 |
+| `theme.typography` | `PushlogSkeleton`의 한 줄 재기를 옮긴 `@Composable internal fun rememberLineHeight(style: TextStyle): Dp`. 동작은 그대로다 |
+
+- `licenses/seed-design-NOTICE`에 `IconChevronRightLine`(`@karrotmarket/react-monochrome-icon` 1.35.0)의 출처를 더한다. "오버레이 닫기 버튼의 X 경로"는 callout과 page-banner도 쓰므로 "닫기 버튼의 X 경로"로 고친다.
+- 문서는 `components/feedback.md`에 선택 이유와 SEED와 다른 점을 적는다. `pressable.md`의 부품 표에 더할 줄과 고리의 자리·색 설명(안쪽 고리, 글자색 고리)은 PR 본문에서 제안한다.
+
+#### 배치 값 (#83)
+
+| | callout | page-banner |
+|---|---|---|
+| 여백 | 사방 `x3Half`(14dp) | 좌우 `x4`(16dp), 위아래 `x2Half`(10dp) |
+| 최소 높이(여백 포함) | 50dp. 토큰이 없어 `private` 상수에 SEED `callout.yaml` 출처를 단다 | `x10`(40dp) |
+| 모서리 | `r2Half`(10dp) | 없음 |
+| 앞 아이콘 | `x4`(16dp), 뒤 간격 `x3`(12dp), 세로 가운데 | `x4`, 뒤 간격 `x2`(8dp), 첫 줄 가운데 |
+| 제목 / 본문 | `t4Bold` / `t4Regular` | `t4Bold` / `t4Medium` |
+| 링크 / action | 링크 `t4Regular`에 밑줄 | action `t3Bold`, 본문과의 간격 `x1Half`(6dp) |
+| chevron | `x4`, 앞 간격 `x3`, 세로 가운데 | `x4`, 앞 간격 `x2`, 세로 가운데 |
+| 닫기 버튼 | 40dp, 아이콘 `x4`, 배치에는 16dp로 알림, 앞 간격 `x3`, 세로 가운데 | 같음. 앞 간격 `x2` |
+
+- 너비는 부모를 채운다. `modifier`로 너비를 주면 그 값이 이긴다. 최대 줄 수는 없다. 글이 길면 줄이 늘고 높이가 자란다. 아이콘과 닫기 버튼은 줄지 않고 글이 남은 너비를 갖는다.
+- callout의 내용은 세로 가운데, page-banner의 내용은 위쪽에 맞춘다. page-banner는 최소 높이와 여백을 내용의 `Row`에 준다. 눌리는 형태에서 표면에만 주면 `PushlogPressableSurface`가 내용을 가운데로 밀어 형태마다 0.5dp 어긋난다.
+- 높이는 내용이 정한다. `modifier`로 더 큰 높이를 주는 것은 받치지 않는다. KDoc에 적는다.
+- 읽기만 하는 형태와 닫는 형태의 뿌리는 `Modifier.background(색 또는 Brush, 모양)`로 그리고 `clip`하지 않는다. callout 닫기 버튼의 고리가 끝 가장자리 밖으로 2dp 나가기 때문이다.
+
+#### 색 (#83)
+
+색은 `PushlogCalloutTone`과 `PushlogPageBannerVariant`의 `internal` 멤버가 `else` 없는 `when (this)`로 답한다(`PushlogActionButtonVariant`와 같다). 글자색 하나를 앞 아이콘, 제목, 본문, 링크, action, chevron, X 아이콘이 함께 쓴다.
+
+| callout 톤 | 배경 | 눌림 배경 | 글자와 아이콘 |
+|---|---|---|---|
+| `NEUTRAL` | `bg.neutralWeak` | `bg.neutralWeakPressed` | `fg.neutral` |
+| `INFORMATIVE` | `bg.informativeWeak` | `bg.informativeWeakPressed` | `fg.informativeContrast` |
+| `POSITIVE` | `bg.positiveWeak` | `bg.positiveWeakPressed` | `fg.positiveContrast` |
+| `WARNING` | `bg.warningWeak` | `bg.warningWeakPressed` | `fg.warningContrast` |
+| `CRITICAL` | `bg.criticalWeak` | `bg.criticalWeakPressed` | `fg.criticalContrast` |
+| `MAGIC` | `gradient.glowMagic` | `gradient.glowMagicPressed` | `fg.neutral` |
+
+page-banner의 `*_WEAK` 다섯과 `MAGIC`은 위 표의 같은 톤과 같다. `*_SOLID`는 아래와 같다.
+
+| page-banner variant | 배경 | 눌림 배경 | 글자와 아이콘 |
+|---|---|---|---|
+| `NEUTRAL_SOLID` | `bg.neutralSolid` | `bg.neutralSolidPressed` | `fg.onNeutralSolid` |
+| `INFORMATIVE_SOLID` | `bg.informativeSolid` | `bg.informativeSolidPressed` | `fg.onInformativeSolid` |
+| `POSITIVE_SOLID` | `bg.positiveSolid` | `bg.positiveSolidPressed` | `fg.onPositiveSolid` |
+| `WARNING_SOLID` | `bg.warningSolid` | `bg.warningSolidPressed` | `fg.onWarningSolid` |
+| `CRITICAL_SOLID` | `bg.criticalSolid` | `bg.criticalSolidPressed` | `fg.onCriticalSolid` |
+
+#### `glow-magic` 토큰
+
+`PushlogGradientColors`에 `glowMagic`과 `glowMagicPressed`를 더한다. 값은 SEED `packages/rootage/gradient.yaml`이고 모두 불투명하다.
+
+| 토큰 | 위치 | 라이트 | 다크 |
+|---|---|---|---|
+| `glowMagic` | 0 / 0.8 / 1 | `#fef6f7` / `#fef0e7` / `#f9f7f5` | `#2d252d` / `#3a312b` / `#333232` |
+| `glowMagicPressed` | 0 / 0.8 / 1 | `#fbf0f2` / `#ffe8db` / `#f5f2ef` | `#3e333e` / `#51453e` / `#434242` |
+
+- `toBrush(88f)`로 그린다. 88도는 recipe `callout.ts`와 `page-banner.ts`의 `linear-gradient(88deg, …)`다. RTL에서도 뒤집지 않는다.
+- `Brush`는 `remember`로 갖는다. 셰이더는 크기가 바뀔 때만 새로 만든다.
+
+#### 눌림 (#83)
+
+두 눌리는 형태는 `PushlogPressableSurface`에 내용을 채운다. callout은 `SELF`, page-banner는 `CONTENT`다. 단색의 배경 전환은 지금의 150ms(`colorTransition`) 그대로다.
+
+```kotlin
+// component.pressable
+@Immutable
+internal data class PressableGradient(val brush: Brush, val pressedBrush: Brush)
+
+// PushlogPressableSurface, pushlogPressable, PressColorNode에 더한다
+gradient: PressableGradient? = null,
+```
+
+- `gradient`가 있으면 `PressColorNode`가 `color` 대신 그린다. 눌림 여부로 두 `Brush` 가운데 하나를 고르고 **즉시** 바꾼다. 고르는 규칙은 단색의 `target()`과 같다.
+- 그라데이션일 때는 눌림이 바뀌어도 읽는 애니메이션 값이 없으므로 노드가 `invalidateDraw`를 직접 부른다.
+- 컴포넌트는 `MAGIC`일 때 `color`와 `pressedColor`에 `bg.transparent`를 넘긴다.
+- `gradient`의 유무가 바뀌면 `color`는 전환 없이 목표값으로 바로 간다. 전환하면 투명에서 단색으로 가는 동안 뒤 화면이 비친다. `coroutineScope.launch { snapTo }`는 다음 프레임에 끝날 수 있으므로, snap이 끝날 때까지 `draw`가 애니메이션 값 대신 `target()`을 직접 그린다. 단색끼리 바뀔 때는 지금처럼 전환한다.
+- 누르는 도중 단색과 magic 사이로 바뀌어도 같은 노드라 눌린 모습이 이어진다.
+- **막는 조합:** `gradient`와 `selected != null`, `gradient`와 `readOnly = true`는 `PushlogPressableSurface`의 `require`로 막는다. 그 갈래는 `gradient`를 넘기지 않아 조용히 무시하게 되기 때문이다.
+- `PressableGradient`는 `remember`로 갖는다. 재조합마다 객체를 만들고 정지점을 비교하는 비용을 없앤다. `GradientBrush`가 `data class`라 값이 같으면 `remember` 없이도 노드는 갱신되지 않는다.
+- `pushlogPressIndication`에는 `gradient`를 열지 않는다. 같은 노드를 쓰므로 기존 모습이 바뀌지 않는지만 확인한다.
+
+#### 글: 제목, 본문, 링크
+
+- 글은 `AnnotatedString` 하나다. 기본 스타일은 본문 스타일이고 제목 구간에만 `t4Bold`의 굵기를 준다. 제목은 줄을 차지하지 않고 본문이 같은 줄에서 이어진다.
+- 비어 있지 않은 조각(제목, 본문, 링크) 사이에만 공백 두 칸을 넣는다. 제목은 `isNullOrBlank`, 링크 글자는 `isBlank`, 본문은 빈 문자열이면 없는 조각이다.
+- 글은 `remember`로 만든다. 키는 글자와 스타일이고 색은 `Text`의 `color`로 넘긴다. 톤이나 콜백만 바뀌면 글을 다시 만들지 않는다.
+- 스크린 리더에는 노드 하나로 "제목  본문"이 읽힌다.
+
+**링크:** 글 끝 구간에 `LinkAnnotation.Clickable`을 단다. 읽기만 하는 형태와 닫는 형태에만 있다. SEED가 눌리는 형태에는 권하지 않는다.
+
+```kotlin
+// component.pressable. text 뒤에 linkText를 링크 구간으로 붙여 그린다.
+@Composable
+internal fun PushlogLinkText(
+    text: AnnotatedString,
+    linkText: String,
+    onLinkClick: () -> Unit,
+    color: Color,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+)
+```
+
+- 부르는 쪽이 `text` 끝에 공백 두 칸을 붙여 넘긴다. 링크가 없으면 이 함수를 쓰지 않고 `Text`로 그린다.
+- 밑줄은 링크 구간의 `SpanStyle`에 `TextDecoration.Underline`으로 단다. `LinkAnnotation.Clickable`의 `styles`는 비운다. 비우면 누름이나 포커스마다 글 스타일을 다시 적용하는 경로가 생기지 않는다. 눌림 색과 축소는 없다. 링크 글자색은 본문과 같다.
+- 콜백은 `rememberUpdatedState`로 읽는다. 콜백이 바뀔 때 글을 다시 만들면 링크 상태를 가진 `TextLinkScope`도 새로 생긴다.
+- 보조적인 내용에만 쓰고 행동을 유도할 때는 `PushlogActionableCallout`을 쓴다고 KDoc에 적는다(SEED 문서).
+
+**링크 고리:** Compose는 링크의 `interactionSource`를 밖으로 내지 않는다. 대신 링크 노드가 글 `Layout`의 자식이고 링크가 하나뿐이라는 사실을 쓴다.
+
+1. 글 노드에 `onFocusChanged`를 단다. `hasFocus`가 참이면 링크가 포커스를 가진 것이다. 링크의 `combinedClickable`은 글 `Layout`의 자식에 있고, `FocusTargetNode.dispatchFocusCallbacks`는 다음 포커스 대상을 만날 때까지 조상의 FocusEvent 노드에 상태를 보낸다(Compose 소스로 확인).
+2. 이 값을 `internal` `MutableInteractionSource`에 `FocusInteraction.Focus`와 `Unfocus`로 흘린다. 링크가 사라지거나 노드가 떨어지면 남은 `Focus`를 `Unfocus`로 끝낸다.
+3. `onTextLayout`의 `TextLayoutResult`에서 링크 구간의 경계 상자를 얻는다. 여러 줄에 걸치면 전체를 감싸는 상자 하나다.
+4. 그 상자를 `r1` 모서리의 윤곽으로 돌려주는 `Shape`를 만들어 `pushlogFocusRing`에 넘긴다. 고리는 상자 바깥에 그려진다. `Shape`는 값으로 비교되어 상자가 바뀌면 고리도 다시 그린다.
+
+구현의 첫 단계에서 `hasFocus`가 실제로 오는지 테스트로 확인한다. 오지 않으면 고리 대신 `styles`에 `TextLinkStyles`를 넘겨 `focusedStyle`에 배경 `bg.transparentPressed`를 주고 차이를 `feedback.md`에 적는다.
+
+#### page-banner의 action
+
+- `PushlogPageBannerAction.text`가 빈칸뿐이면 버튼이 없고 간격도 없다. `snackbar`의 빈 라벨과 같다.
+- **배치:** 본문을 줄바꿈 없이 잰 너비 + `x1Half` + 버튼 너비가 내용 너비 안에 들어가면 나란히 둔다. 같으면 들어가는 것으로 본다. 나란하면 버튼은 끝 쪽이고 둘을 세로 가운데로 맞춘다. 들어가지 않으면 버튼을 `x1Half` 아래 줄의 **시작 쪽**에 둔다. SEED `flex-wrap`과 같다.
+- 판단은 `internal` 순수 함수로 둔다. `SnackbarContentLayout`은 기준과 놓는 쪽이 달라 쓰지 않는다. 너비는 `maxIntrinsicWidth`로 묻는다. `BoxWithConstraints`는 intrinsic을 재는 부모 안에서 예외가 나므로 쓰지 않는다. 최대 너비가 무한이면 나란히 둔다.
+- 배치에 알리는 크기는 글자 크기다. 버튼이 한 줄 배너의 높이를 늘리지 않는다. 내려간 버튼이 내용보다 넓으면 내용 너비 안에서 줄을 바꾼다.
+- **판정 영역:** 글자 한 줄이면 높이가 40dp(`x10`)다. 사방으로 넓히는 양은 SEED 식대로 `(x10 - t3Bold 한 줄 높이) / 2`이고 0보다 작으면 0이다. 한 줄 높이는 `rememberLineHeight`로 재므로 200%에서도 40dp다. 다만 절반 값을 위아래에서 각각 반올림해서 1px까지 클 수 있다. 본문이 한 줄이면 판정 영역과 고리가 배너 위로 1dp 안에서 나갈 수 있다. 이 반올림이나, 본문과 위아래 여백의 합이 최소 높이보다 작아 남는 자리가 아래로 가기 때문이다. 부모가 `clip`하면 그만큼 잘린다. 순서는 `overhang` → `pushlogClickArea` → `pushlogPressScale` → `pushlogFocusRing` → 같은 양의 `padding` → 글자다.
+- 눌리면 버튼만 준다. 눌림 배경은 없다. 색은 배너의 variant가 정한다. 역할은 `Role.Button`이다.
+
+#### 닫기 버튼
+
+```kotlin
+// component.dismissbutton
+@Composable
+internal fun DismissButton(
+    onClick: () -> Unit,
+    iconColor: Color,
+    focusRingShape: Shape,
+    modifier: Modifier = Modifier,
+    focusRingInset: Dp = 0.dp,
+    focusRingColor: Color = Color.Unspecified,
+)
+```
+
+- 구조는 `overhang(x3)` → `size(x10)` → `pushlogClickArea`와 이름 → `pushlogPressScale` → `pushlogFocusRing(focusRingShape, focusRingInset, focusRingColor)` → `pushlogPressIndication(scale = false, focusRing = false)`다. 앞 간격은 부르는 쪽이 준다.
+- 눌림 배경은 `bg.transparent`에서 `bg.transparentPressed`로 바뀌고 모서리는 `r2`(8dp)다. 버튼 전체가 준다.
+- 판정 영역은 40dp다. 이웃에 누르는 요소가 없으면 Compose가 터치 범위를 48dp까지 넓힌다.
+- 아이콘은 `drawXmarkLineIcon`이고 장식이다. 이름은 `designsystem_close`("닫기")로 고정한다.
+
+#### 포커스 고리 (#83)
+
+`pushlogFocusRing`은 기준 모양을 3dp 넓힌 자리에 선 가운데를 두고 2dp 두께로 그린다. 안쪽 고리는 `focusRingInset = dimension.focusRingExtent`(4dp)를 주면 가장자리에서 0~2dp 안쪽이 되어 SEED `inside`와 자리가 같다. 이때 모서리가 커지지 않게 기준 모양을 줄여서 넘긴다.
+
+| 대상 | 위치 | 기준 모양 | 선 가운데의 반지름 (SEED) | 색 |
+|---|---|---|---|---|
+| `PushlogActionableCallout` | 바깥 | `r2Half`(표면과 같음) | 표면 고리의 공통 규칙 | `stroke.focusRing` |
+| `PushlogActionablePageBanner` | 안쪽. `*_SOLID`는 2~4dp, 나머지는 0~2dp | 네모 | 0dp (0dp) | `*_SOLID`는 글자색, 나머지는 `stroke.focusRing` |
+| callout 닫기 버튼 | 바깥 | `r2` | 표면 고리의 공통 규칙 | `stroke.focusRing` |
+| page-banner 닫기 버튼 | 안쪽 | `r1`(4dp) | 7dp (7dp) | 뿌리와 같음 |
+| page-banner action | 안쪽 | `r0Half`(2dp) | 5dp (3dp) | 뿌리와 같음 |
+| callout 링크 | 바깥 | 링크 경계 상자, `r1` | 표면 고리의 공통 규칙 | `stroke.focusRing` |
+
+action을 SEED와 똑같이 하려면 기준 반지름이 0이어야 하는데, `pushlogFocusRing`은 각진 모서리를 각진 채로 넓힌다. 그래서 둥근 토큰 가운데 가장 작은 `r0Half`를 쓰고 차이를 기록한다.
+
+**고리 색:** 안쪽 고리는 배너 배경 위에 그려진다. `*_SOLID`에서는 `stroke.focusRing`이 배경과 구분되지 않아 글자색을 쓴다. 다크의 `INFORMATIVE_SOLID`는 배경과 고리가 같은 `blue600`이다.
+
+**진한 배경의 뿌리 고리 자리:** `*_SOLID`의 뿌리 고리는 `focusRingInset`에 `x0Half`(2dp)를 더해 가장자리에서 2~4dp 안쪽에 그린다. 글자색은 화면 바탕과 같은 색일 수 있어, 가장자리에 붙이면 고리가 바탕과 이어져 보이지 않는다. 띄우면 양쪽이 모두 배너 배경이다. 닫기 버튼과 action의 고리는 세로 변이 배너 안쪽에 있어 바탕색과 상관없이 보이므로 그대로 둔다.
+
+- `pushlogFocusRing`에 `color: Color = Color.Unspecified`를, `PushlogPressableSurface`에 `focusRingColor: Color = Color.Unspecified`를 더한다. `Unspecified`면 지금처럼 `stroke.focusRing`이다. 기존 호출은 기본값이라 모습이 같다.
+- 색은 `PushlogPageBannerVariant`의 `internal` 멤버가 `else` 없는 `when (this)`로 답한다. `*_SOLID` 다섯은 글자색, `*_WEAK` 다섯과 `MAGIC`은 `Color.Unspecified`다. 뿌리, 닫기 버튼, action이 이 값을 함께 쓴다. 뿌리 고리의 inset도 같은 방식의 `internal` 멤버가 답한다.
+
+#### 아이콘
+
+- **앞 아이콘:** `prefixIcon: Painter?`다. 글자색으로 칠하고 `contentDescription = null`이다. 톤별 기본 아이콘은 없다. Fill 모양을 권한다고 KDoc에 적는다(SEED).
+- **page-banner 앞 아이콘의 세로 자리:** 본문 스타일의 한 줄 높이를 `rememberLineHeight`로 조합 중에 재서 아이콘을 첫 줄 가운데에 둔다. 위 여백은 `(한 줄 높이 - x4) / 2`이고 0보다 작으면 0이다. 100%에서 SEED의 2px 내림과 0.5dp 안에서 같다.
+- **chevron:** 눌리는 형태의 끝에 늘 있고 장식이다. `IconChevronRightLine` 경로를 24×24 viewBox로 채워 그린다. `layoutDirection`이 `Rtl`이면 그리기 함수가 좌우를 뒤집는다.
+
+#### page-banner의 안전 영역
+
+- 배경은 받은 너비를 다 칠하고 내용에만 `windowInsetsPadding(contentWindowInsets.only(WindowInsetsSides.Horizontal))`을 준다. 위아래 inset은 쓰지 않는다. 배너의 좌우 여백 `x4`는 그 안쪽에 더한다.
+- 기본값은 0이다. 화면 폭에 놓을 때는 `WindowInsets.systemBars.union(WindowInsets.displayCutout)`을 넘기라고 KDoc에 적는다. `safeDrawing`은 `ime`를 읽어 키보드가 움직이는 동안 여백 노드를 프레임마다 다시 잰다.
+- 부모가 inset을 소비했다고 알리지 않고 이미 여백을 주었다면 여백이 두 번 들어간다. KDoc에 적는다.
+- 고리와 눌림 축소의 기준은 inset을 포함한 배너 전체 너비다.
+
+#### 접근성 (#83)
+
+- 눌리는 형태는 `Role.Button` 노드 하나로 합쳐 읽힌다. 앞 아이콘과 chevron은 읽히지 않는다.
+- 닫는 형태는 글과 닫기 버튼이 따로 읽힌다. 링크는 글 안의 링크로, action은 버튼으로 읽힌다.
+- live region을 두지 않는다. 나중에 나타난 안내를 읽어야 하는 화면이 스스로 알린다고 KDoc에 적는다.
+
+#### 경계 입력과 실패 동작 (#83)
+
+| 경우 | 동작 |
+|---|---|
+| 제목이 `null`이거나 공백뿐 | 제목과 뒤 공백이 없다 |
+| 본문이 빈 문자열 | 아이콘과 최소 높이가 남는다. 제목이 있으면 제목만 보인다. 예외는 없다 |
+| 링크나 action의 글자가 공백뿐 | 링크나 버튼, 그 앞의 간격이 없다 |
+| 긴 글, 글자 200%, 좁은 폭 | 줄이 늘고 높이가 자란다. 링크 글자는 줄 중간에서 나뉠 수 있다 |
+| 누르는 도중 톤이나 variant가 바뀜 | 눌림이 이어지고 떼면 새 톤의 평소 배경이다 |
+| 누르는 도중 `interactionSource`가 바뀜 | 눌림이 풀린다. 눌린 채 남지 않는다 |
+| 형태를 바꿈(다른 함수) | 조합을 새로 만들어 누름과 포커스가 사라진다 |
+| 닫기 버튼을 거듭 누름 | 누를 때마다 `onDismissRequest`가 불린다. 컴포넌트는 스스로 숨지 않는다 |
+| 바깥 부모가 `clip` | 고리와 넓힌 판정 영역의 넘친 부분이 잘린다 |
+
+#### SEED와 다르게 하는 것 (#83)
+
+| 컴포넌트 | SEED | Pushlog |
+|---|---|---|
+| page-banner | `variant`와 `tone`이 따로이고 `magic` × `solid`는 `console.error`만 남긴다 | 둘을 합친 `variant` 하나. 그 조합을 쓸 수 없다 |
+| page-banner | `suffix`에 무엇이든 넣는다 | 글자 버튼 `action`만 받는다 |
+| page-banner | `extendSafeAreaX`가 배경을 inset까지 넓힌다. 고리와 축소 기준은 안전 영역 안의 너비다 | 배경은 받은 너비 전체이고 내용이 inset을 피한다. 고리와 축소 기준은 배너 전체 너비다 |
+| page-banner | 앞 아이콘을 글자 크기와 상관없이 2px 내린다 | 첫 줄 가운데에 맞춘다 |
+| page-banner action | 안쪽 고리의 선 가운데 반지름이 3dp | 5dp |
+| page-banner `*_SOLID` | 고리 색이 어디서나 같은 색 하나다 | 뿌리, 닫기 버튼, action의 고리가 글자색이다 |
+| page-banner `*_SOLID` | 뿌리 고리가 가장자리에서 0~2dp 안쪽이다 | 2~4dp 안쪽이다 |
+| callout 링크 | 밑줄이 글자에서 2px 떨어진다 | `TextDecoration.Underline`의 기본 자리 |
+| callout 링크 | `inline-block`이라 한 덩어리로 줄을 바꾼다 | 본문처럼 줄 중간에서 나뉠 수 있다. 고리는 전체를 감싸는 상자 하나다 |
+| 단색 톤의 눌림 | 배경이 즉시 바뀐다 | 150ms로 바뀐다. magic은 SEED처럼 즉시라 두 톤이 다르다 |
+| chevron | RTL에서도 오른쪽을 가리킨다 | 뒤집는다 |
+
+#### 테스트로 확인할 것 (#83)
+
+- 토큰: `glowMagic`과 `glowMagicPressed`의 라이트·다크 값과 위치를 yaml과 대조한다.
+- 색: callout 톤 6개와 page-banner variant 11개의 배경, 눌림 배경, 글자색.
+- 콜백: 눌리는 형태는 어디를 눌러도 한 번 불린다. 닫기 버튼은 누를 때마다 한 번 불리고 컴포넌트는 남는다. 닫는 형태의 글을 누르면 아무 일도 없다. 링크와 action은 자기 콜백만 부른다. 콜백을 바꾼 뒤에는 새 콜백이 불린다.
+- 글: 제목이 `null`, 빈 문자열, 공백뿐일 때 배치가 같다. 빈 본문. 빈 링크 글자와 빈 action 글자에는 노드가 없고 예외가 없다. 링크의 글자색이 본문과 같다.
+- 접근성: 눌리는 형태는 노드 하나와 `Role.Button`. 닫기 버튼의 이름과 역할. 아이콘은 읽히지 않는다.
+- 배치: 최소 높이 50dp와 40dp, 너비 채움. 닫기 버튼과 action이 한 줄 배너의 높이를 늘리지 않는다. 닫기 버튼과 action의 판정 높이 40dp(action은 200%에서도, 반올림으로 1px까지 클 수 있다). RTL에서 아이콘과 버튼의 자리, chevron의 방향. 앞 아이콘과 첫 줄의 가운데가 100%와 200%에서 맞는다. page-banner 세 형태에서 글의 세로 자리가 같다.
+- action 줄바꿈: 순수 함수의 경계(딱 맞음, 1px 모자람). 내려간 버튼은 시작 쪽이고 RTL에서 뒤집힌다. intrinsic을 재는 부모 안에서 예외가 없다.
+- 안전 영역: 좌우 inset을 주면 배경은 전체 너비, 글은 안쪽이다. 위아래 inset은 무시한다. 부모가 소비한 inset은 다시 더하지 않는다.
+- 눌림: callout은 배경까지 줄고 page-banner는 배경이 그대로다. "애니메이션 삭제"면 줄지 않는다. magic은 다음 프레임에 눌림 배경이고 떼면 바로 돌아온다.
+- 누르는 도중의 교체: 단색에서 magic, magic에서 단색으로 바꿔도 눌림이 이어지고 떼면 남지 않는다. magic에서 단색으로 바뀔 때 뒤 화면이 비치지 않는다. `interactionSource`를 바꾸면 눌림이 남지 않는다.
+- 막는 조합: `gradient`와 `selected`, `gradient`와 `readOnly`는 예외다.
+- 고리: 키보드 포커스에서 callout은 바깥, page-banner는 안쪽이다. `*_SOLID` 다섯의 뿌리는 가장 바깥 2dp가 배너 배경이고 2~4dp가 고리다. `NEUTRAL_WEAK`는 0~2dp가 고리다. 링크에 포커스가 오면 글 노드의 `hasFocus`가 참이고 고리가 보인다. 포커스를 잃거나 포커스를 가진 링크가 사라지면 고리도 사라진다.
+- 고리 색: `*_SOLID` 다섯의 뿌리, 닫기 버튼, action은 글자색이고 `*_WEAK`, `MAGIC`, callout은 `stroke.focusRing`이다. 색을 주지 않은 `pushlogFocusRing`과 `PushlogPressableSurface`도 `stroke.focusRing`이다.
+- 직접 쓴 스크린샷(라이트·다크): 눌린 magic과 단색, 두 컴포넌트의 고리, 닫기 버튼·action·링크의 고리, 다크 `INFORMATIVE_SOLID`의 고리, RTL의 chevron.
+- 미리보기 화면과 키는 여섯 쌍이다. 함수마다 톤이나 variant 전부, 긴 제목, 긴 본문, 아이콘 유무를 보인다. 링크와 action은 받는 형태에서 보인다. 캔버스 320×470을 넘지 않게 섹션을 나눈다.
+- 기존 스크린샷 차이 0건: 고치기 전에 `recordRoborazziDebug`, 고친 뒤 `verifyRoborazziDebug`를 돌린다. `PushlogPressableSurface`를 쓰는 컴포넌트, `pushlogPressIndication`을 쓰는 컴포넌트, X 아이콘을 쓰는 오버레이, `PushlogSkeleton`을 모두 포함한다.
+
+#### 결정 기록 (#83)
+
+형식은 [`decision-criteria.md`](../../decision-criteria.md)를 따른다. "확인"은 비교 리뷰나 팀장이 코드, SEED 자료, Compose 1.12.0 소스로 본 것이고 "추정"은 확인하지 못한 것이다. 실행하거나 시간을 잰 값은 없다.
+
+##### 1. 함수 이름
+
+| | A 형태마다 다른 이름 | B 이름 하나에 오버로드 셋 |
+|---|---|---|
+| 정확성 | 형태마다 미리보기 화면과 키를 Konsist가 강제한다(확인) | `.distinct()` 때문에 형태 하나의 미리보기를 빠뜨려도 통과한다(확인) |
+| 안정성 | 두 콜백을 함께 넘기면 컴파일되지 않는다(확인) | A와 같다(확인). `PushlogCallout("글", { })`는 모호해서 컴파일 오류다(추정) |
+| 확장성 | `link`와 `action`을 한 형태에만 더해도 다른 형태와 얽히지 않는다. 공개 이름이 여섯이다(확인) | 이름과 화면이 늘지 않는다. 눌리는 형태와 닫는 형태가 `interactionSource` 하나로만 갈린다(확인) |
+| 성능 | 캡처가 18장 이상이다(확인) | 6장 이상이다(확인). 톤을 다 찍으면 A와 거의 같다(추정) |
+
+- 고른 안: A. 빠진 미리보기를 빌드가 잡고 형태별 인자가 따로 는다. 잃는 것은 화면 6쌍과 그 캡처 시간이다.
+- 버린 안: B. 형태를 더하거나 인자를 바꿀 때 오버로드끼리 부딪힌다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 형태가 더 늘어 공개 이름이 감당하기 어려워진다.
+
+##### 2. `MAGIC`과 진한 배경의 조합
+
+| | A `require` | B `WEAK`로 그림 | C 타입으로 막음 |
+|---|---|---|---|
+| 정확성 | 틀린 모습이 나오지 않는다(확인) | 요청한 `SOLID`와 다른 모습이 조용히 나온다(확인) | 잘못된 조합을 쓸 수 없다. SEED 주석의 의도와 같다(확인) |
+| 안정성 | 톤이 상태에서 오면 조합 중 예외로 앱이 멈춘다(확인) | 실패 경로가 없고 실수가 묻힌다(확인) | 실패 경로가 없다(확인) |
+| 확장성 | SEED가 조합을 정의하면 검사만 푼다. 도달하지 않는 갈래가 남는다(확인) | 나중에 바꾸면 이미 그리던 화면이 달라진다(확인) | 톤 하나가 항목 둘이다. 톤만 상태로 가진 화면은 `when`을 쓴다(확인) |
+| 성능 | 비교 한 번(확인) | 비교 한 번(확인) | `when` 한 번(확인) |
+
+- 고른 안: C. 실패 경로가 없고 잘못된 조합이 컴파일되지 않는다. 형태마다 함수를 나눈 것과 같은 원칙이고 `PushlogActionButtonVariant`의 이름 방식과 맞는다. 잃는 것은 톤만 상태로 가진 화면의 `when` 하나다.
+- 버린 안: A. 화면이 멈춘다. B. 다른 모습을 조용히 그린다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 `magic` × `solid`를 정의하거나 전용 톤이 늘어난다.
+
+##### 3. callout의 링크
+
+| | A 만들지 않음 | B `LinkAnnotation.Clickable` | C 글 안의 자리에 놓는 버튼 |
+|---|---|---|---|
+| 정확성 | SEED 정의의 슬롯이 빠진다(확인) | 밑줄 간격과 줄바꿈이 SEED와 다르다. 스크린 리더에는 `ClickableSpan`으로 나간다(확인) | 밑줄 간격과 한 덩어리 줄바꿈까지 SEED와 맞는다(확인). 스크린 리더가 두 번 읽을 수 있다(추정) |
+| 안정성 | 실패 경로가 없다(확인) | 빈 링크 글자는 지나간다. 콜백을 고정해야 `TextLinkScope`가 새로 생기지 않는다(확인) | 한 줄보다 긴 링크는 글 너비를 먼저 알아야 해서 배치를 한 번 더 한다(확인) |
+| 확장성 | 뒤 인자로 더할 수 있다(확인) | 다른 글의 링크에도 쓴다. `interactionSource`가 밖으로 나오지 않는다(확인) | 공용 눌림과 고리를 따라간다. 자리 크기를 재는 코드를 유지한다(확인) |
+| 성능 | 비용이 없다(확인) | 링크가 있을 때만 노드와 레이어가 는다(확인) | 글자 재기와 자리용 하위 조합이 더해져 가장 비싸다(확인) |
+
+- 고른 안: B. 정의에 있는 슬롯을 이유 없이 빼지 않는다. C가 B보다 더 얻는 것은 밑줄 2px 간격과 한 덩어리 줄바꿈뿐이다. 고리는 B도 글 노드의 `hasFocus`로 그린다. C는 그 대신 자리 크기를 재고, 한 줄보다 긴 링크를 위해 배치를 한 번 더 하고, 그 코드를 유지해야 한다. 공개 타입이 같아 나중에 C로 바꾸기 쉽다. C가 한 번만 읽히더라도 고르는 안은 같다.
+- 버린 안: A. 완료 조건에는 없지만 SEED 정의가 빠진다. C. 얻는 모양 두 가지보다 재고 유지하는 비용이 크다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 링크가 줄 중간에서 나뉘거나 밑줄이 글자에 붙는 것이 화면에서 문제가 되거나, `hasFocus`로 고리를 그릴 수 없다.
+
+##### 4. page-banner의 버튼
+
+| | A 만들지 않음 | B 값 클래스 `action` | C 슬롯과 공개 버튼 |
+|---|---|---|---|
+| 정확성 | 정의의 `button`이 빠지고 읽기와 이동을 나눌 수 없다(확인) | 색, 글자, 40dp 판정을 컴포넌트가 보장한다 | SEED 구조와 같다. 배너 밖에서는 색이 틀릴 수 있다(확인) |
+| 안정성 | 실패 경로가 없다 | 색이 배너와 어긋나지 않는다. 빈 글자 규칙이 필요하다 | 슬롯의 요소가 없거나 여럿일 수 있다. `single()`로 받으면 예외가 난다(추정) |
+| 확장성 | B나 C로 넓혀도 기존 호출이 유지된다(확인) | 기본값 있는 필드로 는다. `PushlogResultSectionAction`이 선례다(확인) | 무엇이든 받는다. 공개 이름과 `CompositionLocal`이 늘고 좁히기 어렵다(확인) |
+| 성능 | 비용이 없다 | 버튼과 배치 노드가 하나씩 는다(확인) | B에 `CompositionLocal`과 미리보기 한 쌍이 더해진다(확인) |
+
+- 고른 안: B. 정의의 버튼을 담으면서 틀릴 자리가 없다. 글자 버튼이 아닌 것을 넣지 못하는 것이 잃는 점이다.
+- 버린 안: A. 정의의 슬롯이 이유 없이 빠진다. C. 색과 요소 수를 보장할 수 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 배너에 글자 버튼이 아닌 것을 넣어야 하는 화면이 생긴다.
+
+##### 5. magic의 눌림 배경을 그리는 곳
+
+| | A 배경 노드 하나 | B 그라데이션 노드를 따로 | C 컴포넌트가 그림 |
+|---|---|---|---|
+| 정확성 | 누르는 도중 단색과 magic이 바뀌어도 눌림이 이어진다(확인) | 바뀌면 다음 누름까지 눌리지 않은 배경이다(확인) | 눌림 상태를 늘 읽으면 A와 같다. callout의 내용 상자가 작으면 배경이 빈다(확인) |
+| 안정성 | 표면을 쓰는 9개 파일이 지나는 노드를 고쳐 회귀 범위가 가장 넓다(확인) | 기존 노드는 그대로다. 눌린 채 남지 않는다(확인) | `collectIsPressedAsState`를 쓰면 `interactionSource`가 바뀔 때 눌린 채 남는다(확인) |
+| 확장성 | `pushlogPressIndication`으로 넓힐 때 같은 노드를 쓴다(확인) | 눌림 규칙이 바뀌면 두 노드를 고친다(확인) | 사용처마다 그리는 자리를 다시 정한다(확인) |
+| 성능 | 노드가 늘지 않고 `clip` 레이어 안에서만 다시 그린다(확인) | A와 같다(확인) | page-banner는 바깥 부모 레이어까지 다시 기록한다(확인) |
+
+- 고른 안: A. 눌림이 끊기지 않고 누름을 듣는 곳이 하나다. 넓은 회귀 범위는 고치기 전후의 스크린샷 비교로 막는다.
+- 버린 안: B. 톤이 바뀔 때 눌림이 끊긴다. C. page-banner의 다시 그리는 범위가 넓고 눌린 채 남을 길이 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 없음(내부 구조)
+
+##### 6. magic의 눌림 전환
+
+| | A 즉시 | B 두 그라데이션을 겹쳐 150ms |
+|---|---|---|
+| 정확성 | SEED와 같다. 두 recipe의 뿌리에 배경 전환이 없다(확인) | Pushlog 단색 표면의 150ms와 같고 SEED와 다르다(확인) |
+| 안정성 | 진행 상태가 없어 눌린 채 남을 길이 없다(확인) | `requestedTarget` 처리를 빠뜨리면 눌린 채 남는다(확인) |
+| 확장성 | 상태와 시간 값이 없다(확인) | `colorTransition`을 바꾸면 단색과 함께 따라간다(확인) |
+| 성능 | 누름과 뗌에 한 번씩 다시 기록한다(확인) | 150ms 동안 매 프레임 다시 기록하고 상자를 두 번 칠한다(확인) |
+
+- 고른 안: A. SEED와 같고 상태가 없다. 같은 화면의 단색 callout은 150ms, magic은 즉시 바뀌는 차이를 남긴다.
+- 버린 안: B. 얻는 것이 단색과의 일관성뿐이다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 단색과 magic을 나란히 두는 화면에서 차이가 문제가 된다.
+
+##### 7. 제목과 본문의 배치
+
+| | A `AnnotatedString` 하나 | B 위아래 두 요소 | C 들어가면 한 줄, 아니면 두 줄 |
+|---|---|---|---|
+| 정확성 | SEED의 inline 지침, 공백 두 칸과 같다(확인) | 짧은 글도 두 줄이고 간격 값이 SEED에 없다(확인) | 한 줄에 들어갈 때만 SEED와 같다(확인) |
+| 안정성 | 실패 경로가 없다 | 실패 경로가 없다 | 폭이 애니메이션되면 높이가 튄다(추정) |
+| 확장성 | 링크를 받을 수 있는 유일한 안이다(확인) | 요소별 스타일을 바꾸기 쉽다. 이어지는 링크를 못 받는다(확인) | B의 한계에 줄바꿈 규칙이 더해진다(확인) |
+| 성능 | 글 노드 하나. `remember`가 필요하다(확인) | 가벼운 글 노드 둘(확인). A와의 우열은 추정으로도 가르기 어렵다 | B에 고유 너비 조회가 더해진다(확인) |
+
+- 고른 안: A. SEED와 같고 결정 3의 링크가 여기에 기댄다.
+- 버린 안: B, C. SEED 지침과 다르고 링크를 이을 수 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 제목과 본문의 글자 크기를 다르게 해야 한다.
+
+##### 8. RTL에서 chevron의 방향
+
+| | A 뒤집는다 | B 뒤집지 않는다 |
+|---|---|---|
+| 정확성 | 나아가는 방향과 맞는다(확인) | SEED recipe와 같지만 글 쪽을 가리킨다(확인) |
+| 안정성 | 실패 경로가 없다 | 실패 경로가 없다 |
+| 확장성 | 그리기 함수에 규칙을 두어 같은 아이콘을 쓸 #22·#38이 물려받는다(확인) | 필요한 곳마다 따로 뒤집는다 |
+| 성능 | RTL에서 그리기 변환 하나(확인) | 없다 |
+
+- 고른 안: A. 방향이 맞고 규칙이 한 곳에 있다. SEED와의 차이로 기록한다.
+- 버린 안: B. RTL에서 반대 방향을 가리킨다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 RTL 규칙을 정한다.
+
+##### 9. X 아이콘을 두는 곳
+
+| | A `component.overlay`에 둠 | B `component.icon`으로 옮김 |
+|---|---|---|
+| 정확성 | 보이는 결과가 같다(확인) | 같다(확인) |
+| 안정성 | 기존 파일을 바꾸지 않는다 | import 두 곳을 고친다. 빠뜨리면 컴파일에서 드러난다(확인) |
+| 확장성 | 오버레이가 아닌 컴포넌트가 `overlay`에 기댄다(확인) | 의존이 `component.icon`으로 모인다. #81의 이동과 같은 방향이다(확인) |
+| 성능 | 차이 없음 | 실행 비용은 같다. 옮기는 PR에서 스크린샷 비교가 한 번 더 든다(확인) |
+
+- 고른 안: B. 오버레이 밖에서도 쓰는 그림이고, 컴포넌트만 떼어 가져가기 쉽다. #79와 #80이 같은 파일을 고치면 import에서 충돌할 수 있어(추정) PR 본문에 적는다.
+- 버린 안: A. 쓰는 곳이 늘수록 `overlay` 의존이 는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 없음(내부 구조)
+
+##### 10. page-banner의 안전 영역
+
+| | A 인자 없음 | B 내용의 inset을 인자로 | C 늘 스스로 피함 |
+|---|---|---|---|
+| 정확성 | 배경은 끝까지, 글은 안쪽이라는 두 조건을 magic에서 함께 만족할 수 없다(확인) | 기본값이 SEED의 `false`와 같고 켰을 때의 모습도 같다(확인) | SEED 기본값과 다르다(확인). 좁은 칸에서도 여백이 생긴다(추정) |
+| 안정성 | 가로 화면에서 닫기 버튼이 카메라 자리에 가릴 수 있다(추정) | 인자를 준 곳에서만 여백이 겹칠 수 있고 끌 수 있다(추정) | 부모가 소비를 알리지 않으면 여백이 겹치고 끌 수 없다(추정) |
+| 확장성 | 나중에 인자를 더할 수 있다 | SEED에서 같은 인자가 있는 `tabs`, `chip-tabs`, `attachment-input`에도 쓸 수 있다(확인) | 끄는 방법이 필요하면 인자를 더해야 한다 |
+| 성능 | 비용이 없다 | 기본값이면 배치 노드 하나다(확인) | `ime`를 읽어 키보드가 움직이는 동안 여백 노드를 매 프레임 다시 잰다(확인) |
+
+- 고른 안: B. magic에서도 두 조건을 만족하는 안은 B와 C뿐이고 C는 끌 수 없다.
+- 버린 안: A. 화면 폭 배치가 주된 쓰임인데 magic이 이어지지 않는다. C. 끌 수 없고 `ime`를 읽는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 화면 골격(#23)이 안전 영역을 한 곳에서 맡는다.
+
+##### 11. 닫기 버튼의 판정 영역
+
+| | A 40dp | B 48dp |
+|---|---|---|
+| 정확성 | SEED와 같다. 터치와 스크린 리더 범위는 48dp까지 넓어진다(확인) | SEED에 없는 값이다. 이웃과 상관없이 48dp다(확인) |
+| 안정성 | 이웃을 직접 맞힌 터치는 이웃이 갖는다. 붙은 이웃이 있으면 40dp로 준다(확인) | 링크나 먼저 그려진 이웃의 끝 4dp를 가로챈다(확인) |
+| 확장성 | SEED 크기가 바뀌면 값 하나를 고친다 | 판정과 그림을 따로 바꿀 수 있다. 고리 inset을 두 컴포넌트에서 따로 맞춘다 |
+| 성능 | 상자 하나 | 상자가 하나 더 있다. 차이는 무시할 만하다(추정) |
+
+- 고른 안: A. SEED와 같고 callout의 링크를 빼앗지 않는다.
+- 버린 안: B. 이웃의 터치를 가져간다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 닫기 버튼 옆에 누르는 요소를 붙이는 화면에서 누르기 어렵다는 보고가 나온다.
+
+##### 12. 닫기 버튼을 두는 곳
+
+| | A 새 패키지에 하나 | B 컴포넌트마다 하나 | C `OverlayCloseButton`을 넓힘 |
+|---|---|---|---|
+| 정확성 | 두 정의의 공통값이 같다(확인). 고리의 모양까지 인자로 받아야 SEED와 맞는다(확인) | A와 같다 | 크기, 모서리, 색이 모두 달라 틀릴 여지가 가장 크다(확인) |
+| 안정성 | 한 곳에서 고치고 기존 코드를 건드리지 않는다(확인) | 한쪽만 고칠 위험이 있다(추정) | 기존 오버레이에 회귀 위험이 생긴다(확인) |
+| 확장성 | `component.clearbutton`이 선례다. 셋째 사용처는 지금 SEED에 없다(확인) | 하나만 옮기기 쉽다. 공통 변경은 두 곳이다 | `side-panel`이 이 버튼을 그대로 쓰기 어려워진다(추정) |
+| 성능 | 차이 없음 | 테스트가 두 벌이다 | popover와 dialog의 스크린샷 비교가 더 필요하다 |
+
+- 고른 안: A. 접근성과 판정 영역을 한 곳에서 고친다. 고리의 위치와 모양은 인자로 받는다.
+- 버린 안: B. 같은 값을 두 벌로 갖는다. C. 값이 모두 다른 버튼을 섞는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 한쪽 닫기 버튼의 값만 바꾼다.
+
+##### 13. 닫기 버튼의 접근성 이름
+
+| | A "닫기"로 고정 | B 인자로 바꿀 수 있게 |
+|---|---|---|
+| 정확성 | SEED registry와 같다. 닫는 callout이 여럿이면 이름이 같다(확인) | 구분할 수 있다. 빈 이름이 들어올 수 있다 |
+| 안정성 | 잘못된 이름을 넘길 길이 없다 | 빈 글자면 이름 없는 버튼이 된다 |
+| 확장성 | 끝 인자로 B로 넓힐 수 있다(확인) | 공개 인자라 빼기 어렵다 |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: A. 기존 닫기 버튼과 같고 나중에 넓힐 수 있다.
+- 버린 안: B. 지금 이름을 구분해야 하는 화면이 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 한 화면에 닫는 callout이 여럿 필요하다.
+
+##### 14. 큰 글자에서 page-banner 앞 아이콘의 자리
+
+| | A 2dp 고정 | B 첫 줄 가운데 |
+|---|---|---|
+| 정확성 | SEED와 같다(확인). 200%에서 첫 줄 가운데보다 약 8dp 위에 있다(추정) | 모든 배율에서 첫 줄과 맞는다. 100%에서 SEED와 0.5dp 차이다(확인) |
+| 안정성 | 실패 경로가 없다 | 조합 중에 한 줄을 재면 첫 프레임부터 맞는다(확인) |
+| 확장성 | 글자 토큰이 바뀌면 다시 맞춘다(확인) | 글자 토큰과 배율을 따라간다. 재는 코드가 는다(확인) |
+| 성능 | 상수라 비용이 없다 | 글자 재기 한 번. `remember`하면 글자 크기나 밀도가 바뀔 때만 다시 잰다(확인) |
+
+- 고른 안: B. 큰 글자에서도 첫 줄과 맞는다. 비용은 한 줄 재기뿐이고 `PushlogSkeleton`의 방법을 함께 쓴다.
+- 버린 안: A. 완료 조건인 큰 글자 스크린샷에서 어긋난 것이 보인다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 없음(내부 배치)
+
+##### 15. 진한 page-banner의 고리 색과 자리
+
+| | A `*_SOLID`는 글자색 | B 지금 색을 두고 한계만 기록 |
+|---|---|---|
+| 정확성 | 평소 배경과의 대비가 라이트 3.76:1, 다크 3.82:1 이상이다(확인, 계산). SEED의 고리 색과 다르다(확인) | SEED와 같다(확인). 대비가 아래 표처럼 낮아 키보드 사용자가 포커스 위치를 볼 수 없다(확인, 계산) |
+| 안정성 | 기존 호출은 기본값이라 모습이 같다(확인) | 바뀌는 코드가 없다 |
+| 확장성 | 진한 표면에 안쪽 고리를 그리는 다른 컴포넌트도 인자로 색을 준다. `internal` 인자가 는다 | 진한 표면마다 같은 한계가 남는다 |
+| 성능 | 색 하나를 고르는 비용뿐이다 | 비용이 없다 |
+
+`stroke.focusRing`과 평소 배경의 대비(확인, 계산)
+
+| variant | 라이트 | 다크 |
+|---|---|---|
+| `INFORMATIVE_SOLID` | 1.39:1 | 1.00:1 |
+| `CRITICAL_SOLID` | 1.32:1 | 1.01:1 |
+| `POSITIVE_SOLID` | 1.40:1 | 1.40:1 |
+| `WARNING_SOLID` | 2.10:1 | 1.91:1 |
+| `NEUTRAL_SOLID` | 4.69:1 | 3.50:1 |
+
+- 고른 안: A. 포커스 위치가 보이는 것이 SEED와 같은 색보다 크다. `NEUTRAL_SOLID`는 지금 색도 보이지만 `*_SOLID`의 규칙을 하나로 둔다.
+- 버린 안: B. 다크의 `INFORMATIVE_SOLID`에서는 고리가 배경과 같은 색이다.
+- 뿌리 고리의 자리: 위 비교는 배너 배경과의 대비만 보고 화면 바탕과의 대비는 보지 않았다. 스크린샷에서 가장자리에 붙은 뿌리 고리가 `bg.layerDefault`와 이어져 배너가 줄어든 것처럼 보였다(확인). 라이트는 `WARNING_SOLID`를 뺀 넷, 다크는 `NEUTRAL_SOLID`가 바탕과 같은 색이고 다크 `WARNING_SOLID`도 거의 같다. 그래서 `*_SOLID`의 뿌리 고리를 2dp 띄워 2~4dp 안쪽에 그린다. 양쪽이 배너 배경이라 바탕색과 상관없이 위의 대비가 적용된다. 잃는 것은 SEED와 자리가 2dp 다른 것이다.
+- 닫기 버튼과 action의 고리는 그대로 둔다. 세로 변이 배너 안쪽에 있어 바탕색과 상관없이 보인다(스크린샷으로 확인).
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: SEED가 진한 배경 위의 고리 색을 정한다.
+
+##### 답이 하나였던 결정 (#83)
+
+모두 팀이 정했다(2026-12-24).
+
+| 결정 | 답 | 이유 |
+|---|---|---|
+| page-banner의 진한 배경 | 연한 배경과 함께 만든다. 기본은 `NEUTRAL_WEAK` | §2 목표가 정의의 색을 모두 만들라고 한다. 필요한 토큰이 있다(확인) |
+| 빈 제목 | `null`이거나 공백뿐이면 없음 | registry가 빈 제목을 그리지 않는다(확인). 그대로 그리면 본문 앞에 공백이 남는다 |
+| 앞 아이콘 | `Painter?`, 기본 아이콘 없음 | `PushlogBadge`, `PushlogChip`과 같다. 슬롯이면 톤의 색을 줄 길이 없다 |
+| page-banner 고리의 자리 | 안쪽 | SEED와 같다(확인). 바깥이면 화면 폭 배너의 좌우 고리가 화면 밖으로 나간다 |
+| 안쪽 고리의 모서리 | 줄인 모양을 따로 준다 | 그대로 주면 선이 버튼 모서리보다 둥글다(확인, 계산) |
+| live region | 두지 않는다 | SEED 뿌리에 역할이 없다(확인). 처음부터 있던 안내인지 컴포넌트가 모른다 |
+| 콜백 이름 | `onDismissRequest` | 오버레이와 같다. 닫는 길이 하나라 이유는 넘기지 않는다 |
+| `enabled`와 `loading` | 없음 | 두 정의에 그 상태가 없다(확인) |
+| 그라데이션의 RTL | 뒤집지 않는다 | CSS 각도는 글 방향을 따르지 않는다 |
+| 패키지 | `component.callout`, `component.pagebanner` | `component` 바로 아래는 Konsist가 막는다 |
+| `gradient`와 선택·읽기 전용 표면 | `require`로 막는다 | 그 갈래는 `gradient`를 조용히 무시한다(확인) |
 
 ### 7.9 PR9 `PushlogProgressCircle`, `PushlogSkeleton`, `PushlogResultSection`
 
@@ -1740,7 +2617,7 @@ PR5
   - 키보드가 떠 있을 때의 자리, 키를 눌러도 닫히지 않음.
   - TalkBack이 나타남을 읽는지, 두 번 읽는지, 닫을 수 있는지.
 
-PR4, PR7, PR8의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 최소 항목을 적는다. PR6의 테스트는 §7.6에, PR9의 테스트는 §7.9에 있다.
+PR4와 PR7의 테스트는 각 계획에서 정한다. 이슈의 완료 조건에 최소 항목을 적는다. PR4의 테스트는 §7.4에, PR6의 테스트는 §7.6에, PR8의 테스트는 §7.8에, PR9의 테스트는 §7.9에 있다.
 
 ## 9. PR 나누기
 
@@ -1774,12 +2651,12 @@ PR4, PR7, PR8의 테스트는 각 계획에서 정한다. 이슈의 완료 조�
 - 접근성 `dismiss`는 `CLOSE_BUTTON`. 끌기 속도는 놓는 순간의 값.
 - scroll fog는 PR1에서 `internal`, 공개는 #22.
 - `alert-dialog`의 뒤로 가기는 `BACK` 전달, 슬롯 없이 정해진 인자만.
-- `menu-sheet`는 `swipeable-menu-sheet` 동작을 따름.
+- `menu-sheet`는 `swipeable-menu-sheet` 동작을 따름. 멈춤 높이와 함께 안을 비교해 정한 것은 §11의 `#79 menu-sheet와 멈춤 높이`에 있다.
 - snackbar 기본은 즉시 교체, 버튼 색은 `forest500`/`forest400`, 겹침 회피 계산 없음. 안을 비교해 정한 것은 §11의 `#81 snackbar`에 있다.
 - snackbar의 빈 버튼 라벨은 버튼 없음으로 본다. 호스트가 다시 붙으면 입장 모션부터 그린다. 버튼이 아래 줄로 갈 때의 줄 간격은 `x2Half`다.
 - help-bubble의 흐림 띠 높이는 `x5`, 넘칠 때 닫기 버튼은 고정하고 글만 스크롤. 몸통이 글보다 높으면 글을 세로 가운데에, 넓으면 시작 쪽에 둠. 안을 비교해 정한 것은 §11의 `#80 help-bubble`에 있다.
 - manner-temp 색은 컴포넌트 `internal`, 얼굴 그림은 슬롯.
-- callout·page-banner는 형태마다 함수를 나눔.
+- callout·page-banner는 형태마다 함수를 나눔. 안을 비교해 정한 것은 §7.8의 `결정 기록 (#83)`에 있다.
 
 ## 11. 결정 기록
 
@@ -2183,6 +3060,233 @@ PR4, PR7, PR8의 테스트는 각 계획에서 정한다. 이슈의 완료 조�
 - 버린 안: 줄지 않는 안은 메시지가 사라질 수 있다. 너비를 제한하는 안은 SEED에 없는 비율이 필요하다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: SEED가 긴 라벨의 배치를 정한다.
+
+### #79 menu-sheet와 멈춤 높이
+
+§7.4의 결정이다. 용어(자리, 오프셋, 번호)도 §7.4를 따른다. 라이브러리는 Compose 1.12.0이고 SEED는 기준 커밋이다. "추정"이 없는 칸은 코드, 라이브러리 소스, SEED 파일이나 계산으로 확인한 것이다. 실행하거나 기기에서 잰 값은 없다.
+
+완료 조건이나 스펙을 만족하지 못해 비교 전에 뺀 안은 셋이다.
+
+- 키보드가 있을 때 자리를 창 바닥에서 잰 높이 그대로 두기: 자리가 키보드보다 낮으면 입력이 가린다. §2 반목표에 걸리고 예외(낮은 창)에도 들지 않는다.
+- menu-sheet의 항목을 scope의 `@Composable` 멤버로 받기: "그룹 목록으로 받는다"(§7.4)와 다르다.
+- 닫기 버튼에 `PushlogActionButton`을 그대로 쓰기: 글자가 t6 bold라 정의(t5 medium)와 다르다.
+
+#### 쉽게 갈린 결정
+
+모두 결정: 팀 (2026-12-24). 읽는 법은 `#81 snackbar`의 같은 이름 절과 같다. 지표 칸은 고른 안의 것이다.
+
+| 결정 | 고른 안 | 정확성 | 안정성 | 확장성 | 성능 | 버린 안과 이유 | 다시 볼 조건 |
+|---|---|---|---|---|---|---|---|
+| `snapPoints`의 타입 | sealed 타입의 목록 | 비율과 dp를 정확히 담는다. 개수는 실행할 때 안다 | `equals`가 자동이라 새 목록을 줘도 값이 같다 | 종류를 더할 수 있다. 바깥의 `else` 없는 `when`은 깨지지만 호출하는 쪽은 만들기만 한다. 선례는 `AnchorWidth` | 목록을 인라인으로 만들면 시트를 건너뛰지 못할 수 있다(추정). 끄는 동안은 차이 없음 | 팩토리를 둔 값 타입: `when`이 깨지지 않는 이점이 작고 `equals`를 직접 써야 한다. 자리 묶음 타입: 자리를 데이터로 만들 수 없고 수를 늘리려면 공개 API를 바꾼다 | 호출하는 쪽이 종류로 갈라 써야 한다 |
+| 시작 지점 아래의 scrim 식 | 바로 아래 자리에서 투명 | 멈춘 자리에서 SEED와 같은 0 또는 1이다 | 겹친 자리와 0으로 나누기를 막아야 한다. 자리 수가 바뀌면 밝기가 튈 수 있다(추정) | 겹치면 그다음 자리를 찾는 규칙이 붙는다 | 차이 없음 | 닫힌 위치까지 이어서 옅어짐: 식은 단순하지만 낮은 자리에 중간 밝기(예: 0.56)가 남는다 | SEED가 구간을 바꾼다 |
+| 펼치기·접기의 단위 | 한 칸씩. `stateDescription`은 읽지 않음 | 모든 자리에 닿는다 | 옮기는 중에는 목표에서 세야 한다. `current`가 목표라 저절로 맞는다 | 손잡이 탭과 이동 함수를 함께 쓴다 | 자리 셋이면 끝까지 이동이 두 번이다 | 양 끝으로: 몇 번 실행해도 목표가 같지만 중간 자리에 닿지 못한다. 상태 읽기: 기기에서 확인할 수 없고 나중에 더해도 호출부가 그대로다 | TalkBack 사용자가 지금 자리를 알기 어려워한다 |
+| 그룹과 항목의 API | 데이터 클래스 목록 | §7.4의 문장 그대로다 | 그리기 전에 전체를 안다 | 기본값 있는 속성으로 넓힌다. 선례가 셋이다. DSL을 나중에 얹을 수 있다(추정) | 호출부가 조합될 때마다 목록을 만든다. 항목 10개 안팎이면 드러나지 않는다(추정) | DSL: 결과가 같은 목록이고 첫 공개 DSL이라 새 관례가 생긴다 | 항목마다 다른 모양이 필요하다 |
+| 아이콘의 타입과 이름 | `prefixIcon: Painter?` | 색이 늘 톤과 같다 | 크기, 색, 접근성 이름을 컴포넌트가 정한다 | 버튼, 칩, 입력, SEED와 이름이 같다. 여러 색 아이콘은 받지 못한다 | 닫힌 메뉴의 아이콘도 화면의 조합에서 읽는다. 반복 비용은 작다 | 슬롯: 호출하는 쪽이 톤의 색을 무시할 수 있다 | 여러 색 아이콘이 필요하다 |
+| 라벨 정렬 | 자동 | SEED 문서의 두 배치와 맞는다. 아이콘 없는 왼쪽 정렬은 만들 수 없다 | 열린 채 아이콘이 생기면 전체 정렬이 바뀐다 | 공개 인자가 없어 나중에 `null` 기본값으로 넓힐 수 있다 | 차이 없음 | 시트에 인자 하나, 시트·그룹·항목마다 인자: 두 정렬이 섞일 수 있고 연 인자는 빼기 어렵다 | 아이콘 없는 메뉴를 왼쪽으로 맞춰야 한다 |
+| 섞인 아이콘, 아이콘 없는 설명 | 그리고 KDoc에 적음 | SEED React와 같다. 문서가 금지한 모습도 그려진다 | 데이터에 따라 만든 메뉴가 죽지 않는다 | 가장 열려 있다. 나중에 막으면 호출부가 깨진다 | 차이 없음 | `require`: 특정 조합에서만 죽는다. 자리를 맞춤: SEED에 없는 모양이고 빠뜨린 아이콘이 드러나지 않는다 | 섞어 쓰는 실수가 실제로 생긴다 |
+| 항목의 포커스 고리 | `FocusRingNode`에 안쪽 위치를 더함 | 위치와 모서리가 모두 SEED와 같다 | 눌림 컴포넌트가 함께 쓰는 파일이라 스크린샷 비교가 필요하다 | 붙어 있는 항목을 가진 다음 컴포넌트가 다시 쓴다(추정) | 포커스가 없으면 그리지 않는다 | `focusRingInset`: 바깥 모서리의 반지름이 15dp가 아니라 19dp가 된다. 바깥에 그림: 이웃을 4dp 덮고 SEED와 다르다 | 없음(내부 구조) |
+| 넘친 목록의 띠 | 20dp 띠 | SEED menu-sheet에는 없다. 더 있다는 표시가 된다 | 바텀시트가 이미 쓰는 길이다 | 바텀시트, alert와 규칙이 같다 | 더 스크롤할 수 있을 때만 사각형 하나를 그린다 | 띠 없음: 항목 경계에서 잘리면 아래에 더 있는지 모른다 | SEED가 넘침 표시를 정한다 |
+| 공개할 닫기 옵션 | `dismissOnOutsideTap`만 | SEED가 연 범위와 맞는다 | 끌기를 막으려면 거부와 복귀에 기댄다. 테스트가 있다 | `dismissOnDrag`를 나중에 더할 수 있다 | 차이 없음 | `dismissOnDrag`도: SEED가 사용자를 가두지 않으려고 뺐고 한번 열면 빼기 어렵다 | 끌어서 닫히면 안 되는 메뉴가 생긴다 |
+| 닫기 버튼 | `ActionLabelButton`에 글자 스타일을 엶 | 정의의 t5 medium이다 | 기본값이 있어 기존 호출은 그대로다 | 나머지 값이 한 곳에 남는다. 글자색을 연 선례에 이어 예외 인자가 둘이 된다 | 차이 없음 | 전용 부품: 같은 값이 두 곳에 생긴다 | 정의가 버튼과 더 갈라진다 |
+
+#### 자리를 밖에 알릴지
+
+| | 내부 상태만 | 처음 자리만 인자로 | 현재 자리와 변경 콜백 |
+|---|---|---|---|
+| 정확성 | §6.1과 §7.4를 만족한다 | 같다. `reset`도 인자의 자리로 보내야 한다 | SEED와 가장 가깝다. 닫은 뒤 초기화를 빠뜨리면 첫 자리에서 열리지 않는다 |
+| 안정성 | 자리의 주인이 하나다. 회전에는 남고 다시 열면 비워진다 | 자리 수가 바뀌는 화면에서 범위 예외가 날 수 있다(추정) | 주인이 둘이다. 늦게 바꾸면 되돌아갔다 다시 움직인다(추정) |
+| 확장성 | 기본값 있는 인자로 나중에 넓힐 수 있다. 화면이 자리를 바꾸는 쓰임은 받지 못한다 | 열린 채 바꾸는 요구가 오면 인자를 또 더한다 | 화면이 자리를 정할 수 있다. 번호의 뜻이 공개 계약이 되고 빼기 어렵다 |
+| 성능 | 놓으면 바로 움직인다. 복원은 정수 하나다 | 같다 | 놓을 때마다 호출부가 조합된다. 1~2프레임 멈출 수 있다(추정) |
+
+- 고른 안: 내부 상태만. 자리의 주인이 하나이고 넓히는 길이 열려 있다. 화면이 자리를 읽거나 바꾸지 못하는 것을 잃는다.
+- 버린 안: 처음 자리만 여는 것은 지금 쓸 곳이 없다. 콜백은 키보드, 접근성 동작, 탭까지 모두 왕복하게 한다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 화면이 자리를 정하거나 알아야 한다.
+
+#### 놓는 속도로 자리를 고르는 규칙
+
+| | SEED의 두 기준 | 기준 하나, 놓은 위치의 다음 자리 | 멈출 위치를 예상 |
+|---|---|---|---|
+| 정확성 | SEED에 가장 가깝다. 첫 자리에서 많이 올린 뒤 아래로 튕기면 중간 자리 근처에서 닫힌다. 40%를 넘게 끌면 속도와 반대쪽으로 갈 수 있다 | 늘 속도 방향으로 간다. 최대 자리에서 한 번에 닫을 수 없다 | 상수의 근거가 없다. 지금 테스트를 지키려면 상수가 약 1.22초를 넘거나 규칙을 따로 둬야 한다 |
+| 안정성 | 시작한 자리에 기댄다. 끌기와 취소된 이동은 라이브러리의 그 값을 갱신하지 않는다 | 위치와 속도만 봐서 중단과 재시작에 강하다 | 시작한 자리에 기대지 않는다. 최대 자리에서 바로 닫힐 수 있다(추정) |
+| 확장성 | 인자가 는다. SEED 값과 대조하기 쉽다 | 자리가 늘어도 그대로다 | 식은 일반적이지만 자리 유무로 규칙이 둘이다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 기준 하나. 확인된 반례가 없다. 최대 자리에서 한 번 튕겨 닫는 것을 잃는다. 자리가 하나면 지금 규칙을 그대로 써서 25%를 넘게 내린 뒤 위로 튕긴 경우의 동작도 바뀌지 않는다.
+- 버린 안: SEED의 기준은 끌기 전체의 평균 속도에 맞춘 것이라 놓는 순간의 속도에 쓰면 어긋난다. 2000dp/s가 얼마나 자주 나오는지는 추정이지만 이 이유를 바꾸지 않는다. 예상하는 안은 값을 새로 정해야 한다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 최대 자리에서 한 번에 닫고 싶다는 의견이 나온다.
+
+#### 첫 자리 아래에서 닫는 거리
+
+| | 거리로 닫지 않음 | 최대 자리의 보이는 높이의 25% | 첫 자리의 보이는 높이의 25% |
+|---|---|---|---|
+| 정확성 | SEED와 같다. 끝까지 내려도 돌아온다. §7.1의 25% 규칙이 없어진다 | 첫 자리가 SEED 기본값 10%면 기준이 22.5%라 닫을 수 없다 | 모든 높이에서 닫힌다. 자리가 하나면 지금 식과 같다 |
+| 안정성 | 실수로 닫힐 일이 가장 적다 | 식이 그대로라 회귀가 없다 | 첫 자리가 낮으면 짧다(800dp 창의 10%에서 20dp). 기준 높이를 0에서 막아야 한다 |
+| 확장성 | 자리 유무로 규칙이 갈린다 | 자리 값마다 결과를 다시 봐야 한다 | 식 하나가 모두 덮는다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 첫 자리의 25%. 어떤 자리 값에서도 규칙이 같다. 낮은 첫 자리가 쉽게 닫히는 것을 받아들인다.
+- 버린 안: 거리로 닫지 않으면 끝까지 내린 시트가 돌아온다. 최대 자리로 재면 자리 값에 따라 닫히지 않는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 낮은 첫 자리에서 실수로 닫힌다는 의견이 나온다.
+
+#### `dismissOnDrag = false`와 멈춤 높이
+
+| | 끌기를 모두 막음 | 자리 사이만 허용 | 조합을 `require`로 막음 |
+|---|---|---|---|
+| 정확성 | 전의 §7.1 문장 그대로다. 멈춤 높이를 끌기로 쓸 수 없다 | SEED와 같다. §7.1의 문장을 고친다 | SEED가 허용하는 조합을 막는다 |
+| 안정성 | 지금 동작을 지킨다 | 세 입력에서 `enabled`의 뜻이 바뀐다. 사용자가 낮은 자리에 갇히지 않는다 | 저장하는 동안만 끄는 화면이 열린 채 예외로 죽는다 |
+| 확장성 | 인자 하나가 두 뜻을 묶는다 | 끌기와 끌어서 닫기가 나뉜다 | 나중에 풀 수 있다 |
+| 성능 | 차이 없음 | 끄는 프레임마다 비교가 하나 는다 | 차이 없음 |
+
+- 고른 안: 자리 사이만 허용. 폼 시트도 멈춤 높이를 쓸 수 있다. 자리가 없는 시트의 동작은 그대로다.
+- 버린 안: 모두 막으면 터치로 펼칠 방법이 줄어든다. 막는 안은 지금 지원하는 쓰임에서 죽는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 끌기 자체를 막아야 하는 시트가 생긴다.
+
+#### 낮은 자리의 배치
+
+| | 최대 높이로 두고 아래로 민다 | 보이는 높이로 다시 잰다 | 밀되 푸터는 보이는 바닥에 |
+|---|---|---|---|
+| 정확성 | SEED와 같다. 푸터와 본문 끝이 창 밖이고 흐림 띠가 맞지 않는다 | 푸터가 늘 보이고 띠가 맞는다. 첫 자리가 헤더와 푸터보다 낮으면 본문이 0이 된다 | 푸터만 보인다. 낮은 자리에서 헤더를 덮는다(추정) |
+| 안정성 | 측정이 오프셋을 관찰하지 않는 구조가 남는다 | 측정과 오프셋의 되먹임을 끊어야 한다. 뷰포트가 커질 때 읽던 자리를 잃는다 | 덮인 본문의 탭과 멈출 한계를 새로 정해야 한다(추정) |
+| 확장성 | 화면 밖을 다루는 예외가 붙는다(키보드, 포커스) | 다음 요구를 가장 덜 고치고 받는다 | 본문 끝의 예외가 남는다 |
+| 성능 | 레이어와 scrim만 바뀐다. `LazyColumn`은 화면 밖 항목까지 조합한다(추정) | 끄는 프레임마다 측정, 띠, 윤곽을 다시 만든다. 새 항목이 끄는 도중 조합될 수 있다(추정) | 만들기에 따라 첫 안에 가깝다(추정) |
+
+- 고른 안: 아래로 민다. 끄는 동안 측정과 조합이 없고 SEED와 같다. 낮은 자리에서 푸터와 본문 끝이 안 보이는 것을 잃는다. 화면 밖 요소와 키보드의 결정으로 닿을 방법을 준다.
+- 버린 안: 다시 재는 안은 매 프레임 재는 구조와 스크롤 자리를 잃는 문제가 확인됐다. 푸터만 붙이는 안은 헤더를 덮는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 낮은 자리에서도 푸터가 보여야 하는 화면이 생긴다.
+
+#### 화면 밖 요소에 닿는 방법
+
+| | 포커스나 키 스크롤이 가면 펼친다 | 화면 밖 푸터를 포커스에서 뺀다 | 그대로 두고 문서에 적는다 |
+|---|---|---|---|
+| 정확성 | 키보드 사용자가 끝까지 닿는 유일한 안이다. TalkBack은 창 밖 노드를 몰라 손잡이로 펼친다 | 키보드로 펼칠 방법이 없다 | 본문 마지막 부분에 닿지 못한다 |
+| 안정성 | 스스로 움직이는 경로가 는다. 열릴 때의 첫 포커스를 걸러야 한다 | 포커스가 있는 푸터를 빼면 입력이 끊긴다 | 보이지 않는 버튼이 Enter로 눌릴 수 있다(추정) |
+| 확장성 | 규칙 하나로 덮는다. `overlay`의 공용 부품을 고치면 dialog와 popover도 바뀐다 | 푸터에만 듣는다 | 화면마다 첫 자리를 조심해서 정한다 |
+| 성능 | 펼칠 때 300ms 이동 한 번 | 배치에서 오프셋을 읽으면 프레임마다 다시 놓는다 | 비용 없음 |
+
+- 고른 안: 펼친다. 창 밖에 있는 요소가 포커스를 받을 때만 펼치고, 시트 쪽의 노드로만 만들어 `overlay`를 고치지 않는다. 포커스를 따라 본문이 스크롤하면 요소가 보이는 자리여도 펼쳐지는 것을 받아들인다.
+- 확인한 것: 포커스를 받은 `focusable`은 가장 가까운 바깥의 `BringIntoViewModifierNode`에 자리를 알린다(`Focusable.kt`의 `onFocusStateChange`). pane의 요청은 안쪽 노드에 오지 않는다. 접근성 스크롤은 nested scroll을 거치고(`Scrollable.kt`의 `semanticsScrollBy`), `overlayKeyScroll`은 `ScrollState`를 바로 움직여 거치지 않는다. pane의 `scrollByKey`는 아래 방향키도 쓰므로 pane보다 먼저 받아야 한다. 포커스를 따라가는 스크롤은 소비돼도 남은 거리를 다시 잰다(`ContentInViewNode.launchAnimation`, `UpdatableAnimationState.animateToZero`). 배율이 0이면 두 프레임만 시도한다.
+- 버린 안: 나머지 둘은 키보드 사용자가 펼칠 수 없다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 뜻하지 않게 펼쳐진다는 의견이 나온다.
+
+#### 내용이 최대 자리보다 짧을 때
+
+| | 시트를 최대 자리 높이로 늘린다 | 자리를 내용 높이로 줄인다 |
+|---|---|---|
+| 정확성 | 자리의 높이가 늘 인자와 같다. 빈 자리가 보인다. SEED 예제의 `height: 100%`와 같은 결과다 | 빈 자리가 없다. 인자와 실제 높이가 달라지고 자리가 하나로 줄 수 있다 |
+| 안정성 | 자리 수와 위치가 내용과 무관하다 | 열린 채 자리 수가 바뀐다. 접근성 동작도 나타났다 사라진다 |
+| 확장성 | 번호와 단계 수가 고정된다. `BottomSheetColumn`에 고정 높이 처리가 든다 | 번호를 쓰는 기능마다 겹친 자리를 알아야 한다 |
+| 성능 | 빈 바탕만큼 더 칠한다(추정) | 내용 높이가 바뀔 때마다 자리를 다시 계산한다 |
+
+- 고른 안: 늘린다. 늦게 불러온 내용에도 자리가 흔들리지 않는다. 짧은 내용의 빈 자리를 받아들인다.
+- 버린 안: 줄이면 자리 수가 내용에 따라 바뀐다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 내용이 짧은 시트에 멈춤 높이를 쓰는 화면이 생긴다.
+
+#### 이상한 자리 값
+
+| | 모두 맞춰 줄임 | 값 오류만 막음 | 순서까지 막음 |
+|---|---|---|---|
+| 정확성 | `50`(50%로 착각)이 조용히 최대 자리가 된다 | 값 오류를 잡는다 | 가장 많이 잡는다. 종류를 섞은 목록의 순서 오류는 드러나지 않는다 |
+| 안정성 | 예외가 없고 실수가 숨는다 | 잘못된 상수는 바로 드러난다. 계산한 값이면 특정 기기에서만 죽을 수 있다(추정) | 계산한 두 자리가 우연히 같아도 죽는다 |
+| 확장성 | 나중에 검사를 더하면 호출부가 깨진다 | 새 종류를 더해도 규칙이 그대로다. 원래 번호를 함께 갖는다 | 나중에 풀 수 있다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 값 오류만 막음. 겹친 자리는 합치지 않고 번호를 그대로 둔다. 합치면 창이 커졌을 때 원래 번호를 잃는다.
+- 버린 안: 모두 맞추면 실수가 숨는다. 순서까지 막으면 계산한 값에서 죽는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 순서를 잘못 준 실수가 실제로 생긴다.
+
+#### 키보드와 멈춤 높이
+
+| | 키보드가 있는 동안 펼친다 | 자리를 유지하고 키보드만큼 올린다 |
+|---|---|---|
+| 정확성 | 입력과 푸터가 키보드 위에 보인다. SEED도 이동을 상쇄한다(결과는 추정) | 아래로 미는 배치와 함께면 푸터가 키보드 뒤로 간다. 창 800, 상단 24, 키보드 300, 50% 자리에서 76dp다. §2 반목표에 걸린다 |
+| 안정성 | 그대로 만들면 첫 프레임에 튀고 자리 번호를 잃는다. 둘 다 따로 처리해야 한다 | 최대 높이에 걸리기 전까지 튀지 않는다. 걸리면 자리가 겹친다 |
+| 확장성 | 자리의 종류나 수가 늘어도 규칙이 하나다 | 자리의 뜻이 "보이는 높이"로 일정하다. 겹친 자리의 규칙에 기댄다 |
+| 성능 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 펼친다. 미는 배치와 함께 반목표를 어기지 않는 유일한 안이다. 자리를 옮기는 모션으로 올리고 번호를 따로 가져 두 문제를 푼다. 키보드가 있는 동안 자리 사이를 끌 수 없는 것을 잃는다. 키보드가 내려간 뒤 포커스를 받은 요소가 기억한 자리에서 가려지면 최대 자리에 남는다.
+- 올라가는 중에 놓았을 때 닫는 기준: 키보드가 나타난 뒤 가장 높이 올라간 곳에서 잰다. 0에서 재는 안은 사용자가 끌지 않은 거리까지 세어, 입력을 시작하려고 올라가던 시트를 닫는다.
+- 가려지는지를 정하는 때: 키보드가 내려간 뒤다. 요청받은 때의 사각형으로 정하면 푸터와 끝까지 스크롤된 본문이 키보드가 내려가며 옮겨져 잘못 정한다.
+- 버린 안: 키보드만큼 올리면 낮은 자리의 푸터와 입력이 가린다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 낮은 자리의 배치를 바꾼다. 기기에서 키보드의 전환이 어색하다.
+
+#### 어두워지기 시작하는 지점의 기본값
+
+| | 번호, 기본은 마지막 자리 | 번호, 기본은 첫 자리 | 자리 타입에 함께 둔다 |
+|---|---|---|---|
+| 정확성 | SEED 기본값과 같다. 첫 화면이 밝은데 뒤가 눌리지 않는다 | 보이는 모습과 모달 동작이 맞는다. SEED도 0을 쓰는 예제를 둔다 | `snapPoints` 없이 주는 실수를 막는다. 기본값은 여전히 골라야 한다 |
+| 안정성 | 눌리지 않는 화면처럼 보이고, 누르면 닫힌다(체감은 추정) | 자리가 없는 시트와 같은 모습이다. 기본값 0은 늘 유효하다 | 범위 오류가 없다 |
+| 확장성 | 자리 수가 바뀌어도 최대 자리를 따라간다 | 가장 예측하기 쉽다 | 자리에 딸린 설정을 모은다. 저장소에 선례가 없다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: `fadeFromIndex: Int = 0`. 어느 자리에서든 모달이므로 어두운 쪽이 맞다. 기본값이 SEED와 다른 것을 잃고 문서에 적는다.
+- 버린 안: 마지막 자리는 화면이 멈춘 것처럼 보인다. 타입에 두는 안은 목록 타입과 맞지 않는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 뒤 화면을 조작할 수 있는 모달이 아닌 시트가 생긴다.
+
+#### 손잡이 탭
+
+| | 반응하지 않음 | 다음 자리로, 최대 자리에서 멈춤 | 다음 자리로, 최대 자리에서 닫음 |
+|---|---|---|---|
+| 정확성 | 이슈가 탭을 요구하지 않아 만족한다 | 펼치기만 된다 | SEED 동작이다. 맞는 닫기 이유가 없다 |
+| 안정성 | 변화가 없다. 끌지 못하는 사용자는 터치로 옮길 수 없다 | 더 눌러도 안전하다 | 연달아 누르면 뜻하지 않게 닫힌다. SEED의 두 번 탭 거르기는 동작하지 않는다 |
+| 확장성 | 나중에 넓히기 쉽다 | 접근성 동작의 이동 함수를 함께 쓴다 | 공개 enum에 값을 더하면 `else` 없는 `when`이 깨진다 |
+| 성능 | 비용 없음 | 탭마다 이동 한 번 | SEED의 거르기를 옮기면 모든 탭이 120ms 늦다 |
+
+- 고른 안: 최대 자리에서 멈춤. 터치 한 번으로 펼칠 수 있고 잘못 닫히지 않는다. 탭으로 내려갈 수 없다.
+- 버린 안: 반응하지 않으면 끌지 못하는 사용자가 막힌다. 닫는 안은 펼치려다 닫힌다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 탭으로 접거나 닫고 싶다는 의견이 나온다.
+
+#### menu-sheet의 빈 목록과 많은 그룹
+
+| | 그리는 데까지 그림 | 빈 것만 막음 | 권장까지 막음 |
+|---|---|---|---|
+| 정확성 | 빈 그룹의 이중 간격은 막는다. 누를 것이 없는 메뉴가 뜬다 | 스펙에 맞는 입력을 거부하지 않는다 | "최대 3개"는 SEED 문서에만 있고 코드에는 없다 |
+| 안정성 | 죽지 않고 닫을 수 있다 | 열린 채 항목이 사라지면 죽는다(빈도는 추정) | 그룹이 늘어난 데이터에서도 죽는다 |
+| 확장성 | 항목을 빼는 화면이 그대로 쓴다. 나중에 막기 어렵다 | 화면마다 빈 그룹을 걸러야 한다 | 그룹 4개가 필요하면 컴포넌트를 고친다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 그리는 데까지 그림. 권장은 KDoc에 적는다. 빈 메뉴를 띄운 실수가 예외로 드러나지 않는 것을 잃는다.
+- 버린 안: 둘 다 열린 채 데이터가 바뀌면 죽는다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 빈 메뉴가 뜨는 실수가 실제로 생긴다.
+
+#### menu-sheet 항목 탭의 중복
+
+| | `ModalLayerState.request`를 거침 | `onClick`을 바로 부름 | 항목끼리만 막음 |
+|---|---|---|---|
+| 정확성 | 한 프레임에 하나만 나간다. 거부된 뒤로 가기와 겹친 탭은 사라진다 | 삭제가 두 번 불릴 수 있다 | 뒤로 가기와 항목이 함께 나갈 수 있다 |
+| 안정성 | 항목, 뒤로 가기, 닫기 버튼 가운데 하나다 | 막는 것이 없다 | 문이 둘이 된다 |
+| 확장성 | 새 닫기 경로도 같은 규칙을 따른다. alert와 같다 | 화면마다 막아야 한다 | 문을 여는 시점을 따로 맞춘다 |
+| 성능 | 탭마다 작은 함수 하나가 두 번 조합된다 | 비용 없음 | 첫 안과 비슷하다 |
+
+- 고른 안: `request`를 거침. 잘못 두 번 실행된 삭제는 되돌릴 수 없다. 거부된 뒤로 가기와 겹친 탭을 다시 누르는 것을 받아들인다.
+- 버린 안: 나머지 둘은 두 동작이 함께 나갈 수 있다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: alert의 같은 결정을 바꾼다.
+
+#### 시트 엔진의 공유
+
+| | `BottomSheetSurface`에 인자를 더함 | 겉면을 나누고 엔진은 제자리에 | 공용 부분을 새 자리로 옮김 |
+|---|---|---|---|
+| 정확성 | 차이 없음 | 차이 없음 | 차이 없음 |
+| 안정성 | modifier 순서가 한 곳에 남고 지금 테스트가 계속 덮는다. 겉면을 고치면 두 시트가 함께 바뀐다 | 어긋나면 안 되는 순서가 두 곳에 생긴다. 바텀시트의 회귀 위험은 가장 작다 | 끝난 모습은 첫 안만큼 안전하다. 옮기면서 멈춤 높이까지 고치면 회귀의 원인을 나누기 어렵다 |
+| 확장성 | 더할 인자가 적다. `menusheet`가 `bottomsheet`에 기댄다. 나중에 옮길 수 있다 | 엔진을 고칠 때마다 두 곳을 맞춘다 | 의존 방향이 가장 깨끗하다. 셋째 시트의 예정은 확인되지 않았다 |
+| 성능 | 차이 없음 | 차이 없음 | 차이 없음 |
+
+- 고른 안: 인자를 더함. 순서와 멈춤 높이의 연결이 한 곳에 남는다. 두 시트가 겉면을 함께 쓰는 결합을 받아들이고 두 시트의 스크린샷으로 확인한다.
+- 버린 안: 겉면을 나누면 같은 순서를 두 번 지켜야 한다. 옮기는 안은 이 PR의 변경과 섞인다.
+- 결정: 팀 (2026-12-24)
+- 다시 볼 조건: 셋째 시트 겉면이 생긴다.
 
 ### #80 help-bubble
 

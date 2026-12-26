@@ -23,6 +23,7 @@ Copyright 2025 주식회사 당근마켓
 field 오류 문구와 snackbar의 느낌표 원 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconExclamationmarkCircleFill에서 옮겼습니다.
 snackbar의 체크 원 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconCheckmarkCircleFill에서 옮겼습니다.
 입력 지우기 버튼의 X 원 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconXmarkCircleFill에서 옮겼습니다.
-오버레이 닫기 버튼의 X 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconXmarkLine에서 옮겼습니다.
+닫기 버튼의 X 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconXmarkLine에서 옮겼습니다.
+눌리는 callout과 page-banner의 chevron 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconChevronRightLine에서 옮겼습니다.
 말풍선의 화살표 경로는 SEED Design(Apache-2.0)의 packages/react/src/utils/getHelpBubbleArrowTipPath.ts에서 옮겼습니다.
 Copyright 주식회사 당근마켓, Apache License 2.0.

@@ -16,22 +16,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import com.citytexi.pushlog.core.designsystem.component.pressable.ReduceMotion
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.PushlogGradient
 import com.citytexi.pushlog.core.designsystem.theme.color.toBrush
+import com.citytexi.pushlog.core.designsystem.theme.typography.rememberLineHeight
 
 // SEED skeleton.yaml의 한 주기. 같은 길이의 토큰이 없다.
 private const val SHIMMER_MILLIS = 1500
 
 private const val SHIMMER_ANGLE = 90f
-
-// 글자 한 줄 높이를 잴 때 쓰는 글자.
-private const val LINE_PROBE = "가"
 
 /**
  * 불러오는 동안 내용의 자리를 보인다.
@@ -52,7 +48,7 @@ fun PushlogSkeleton(
 ) {
     val context = LocalContext.current
     val reduceMotion by remember(context) { ReduceMotion.flow(context) }.collectAsState()
-    val lineHeight = if (textStyle == null) Modifier else Modifier.lineHeight(textStyle)
+    val lineHeight = if (textStyle == null) Modifier else Modifier.height(rememberLineHeight(textStyle))
     val shimmer = if (reduceMotion) Modifier else Modifier.shimmer(tone.shimmer())
     Box(
         modifier
@@ -63,23 +59,6 @@ fun PushlogSkeleton(
             .background(tone.baseColor())
             .then(shimmer),
     )
-}
-
-/** 큰 글꼴 배율은 비선형이라 줄 높이 sp를 dp로 바꾸면 실제 줄과 어긋난다. 한 줄을 재서 쓴다. */
-@Composable
-private fun Modifier.lineHeight(style: TextStyle): Modifier {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val height =
-        remember(measurer, style, density) {
-            with(density) {
-                measurer
-                    .measure(LINE_PROBE, style)
-                    .size.height
-                    .toDp()
-            }
-        }
-    return height(height)
 }
 
 /** 빛이 자기 너비의 -100%에서 100%로 지나간다. RTL에서도 방향은 같다. */
