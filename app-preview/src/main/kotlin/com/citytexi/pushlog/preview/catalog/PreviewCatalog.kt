@@ -2,9 +2,12 @@ package com.citytexi.pushlog.preview.catalog
 
 import com.citytexi.pushlog.preview.component.LoadingContentPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogActionButtonPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogActionableCalloutPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogActionablePageBannerPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogAlertDialogPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogBadgePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogBottomSheetPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogCalloutPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogCardNumberInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogCheckboxGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogCheckboxPreviewKey
@@ -12,6 +15,8 @@ import com.citytexi.pushlog.preview.component.PushlogCheckmarkPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogChipPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogContextualFloatingButtonPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogDialogPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogDismissibleCalloutPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogDismissiblePageBannerPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogFieldLabelPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogFieldPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogInputButtonPreviewKey
@@ -20,6 +25,7 @@ import com.citytexi.pushlog.preview.component.PushlogMannerTempPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogMenuSheetPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgeBoxPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgePreviewKey
+import com.citytexi.pushlog.preview.component.PushlogPageBannerPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogPopoverPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogProgressCirclePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogQuantityPickerPreviewKey
@@ -97,5 +103,11 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogProgressCircle", PushlogProgressCirclePreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSkeleton", PushlogSkeletonPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogResultSection", PushlogResultSectionPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogCallout", PushlogCalloutPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogActionableCallout", PushlogActionableCalloutPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogDismissibleCallout", PushlogDismissibleCalloutPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogPageBanner", PushlogPageBannerPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogActionablePageBanner", PushlogActionablePageBannerPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogDismissiblePageBanner", PushlogDismissiblePageBannerPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "LoadingContent", LoadingContentPreviewKey),
     )

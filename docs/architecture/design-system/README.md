@@ -29,7 +29,7 @@ tags: [architecture, design-system]
 | field·text-input·search-input·input-button·segmented 입력을 고친다 | [components/input.md](components/input.md) |
 | quantity-picker·slider·wheel-picker·time-picker를 고친다 | [components/value.md](components/value.md) |
 | 바텀시트, menu-sheet, popover, dialog, snackbar, 오버레이 계약(열기·닫기, 모달 레이어, 앵커 레이어)을 고친다 | [components/overlay.md](components/overlay.md) |
-| 배지·알림 배지·매너온도·progress-circle·skeleton·result-section, 그라데이션 토큰을 고친다 | [components/feedback.md](components/feedback.md) |
+| 배지·알림 배지·매너온도·progress-circle·skeleton·result-section·callout·page-banner, 그라데이션 토큰을 고친다 | [components/feedback.md](components/feedback.md) |
 | 미리보기 화면·프리뷰 스크린샷을 추가한다 | [preview.md](preview.md) |
 
 새 컴포넌트 묶음은 `components/` 아래에 파일을 하나 더 만들고 위 표에 한 줄을 더한다. 공통 규칙은 `pressable.md`에 둔다.

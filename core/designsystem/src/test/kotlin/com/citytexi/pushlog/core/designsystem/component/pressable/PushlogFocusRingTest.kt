@@ -72,6 +72,7 @@ class PushlogFocusRingTest {
     private val inputMode = FakeInputModeManager()
     private val source = MutableInteractionSource()
     private var enabled by mutableStateOf(true)
+    private var focusRingColor by mutableStateOf(Color.Unspecified)
     private var windowInputMode: InputModeManager? = null
 
     @Test
@@ -148,6 +149,28 @@ class PushlogFocusRingTest {
         assertColor(RING, pixels[20, 40])
         enabled = false
         assertColor(DIVIDER, page()[70, 59])
+    }
+
+    @Test
+    fun ringUsesGivenColor() {
+        showSurface()
+        composeRule.onNode(hasClickAction()).requestFocus()
+        assertColor(RING, page()[70, 17])
+        composeRule.runOnIdle { focusRingColor = Color.Magenta }
+        assertColor(Color.Magenta, page()[70, 17])
+        composeRule.runOnIdle { focusRingColor = Color.Unspecified }
+        assertColor(RING, page()[70, 17])
+    }
+
+    @Test
+    fun insideRingUsesGivenColor() {
+        focusRingColor = Color.Magenta
+        showSurface(position = FocusRingPosition.INSIDE)
+        composeRule.onNode(hasClickAction()).requestFocus()
+        val pixels = page()
+        listOf(20, 21, 58, 59).forEach { assertColor(Color.Magenta, pixels[70, it]) }
+        listOf(22, 57).forEach { assertColor(SURFACE, pixels[70, it]) }
+        listOf(17, 18, 19, 60, 61, 62).forEach { assertColor(PAGE_COLOR, pixels[70, it]) }
     }
 
     @Test
@@ -279,6 +302,7 @@ class PushlogFocusRingTest {
             onClick = {},
             modifier = Modifier.size(100.dp, 40.dp),
             focusRingPosition = position,
+            focusRingColor = focusRingColor,
             bottomDivider = bottomDivider,
             interactionSource = source,
             content = content,

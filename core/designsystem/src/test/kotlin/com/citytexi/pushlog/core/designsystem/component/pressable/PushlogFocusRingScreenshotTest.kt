@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -84,11 +82,5 @@ class PushlogFocusRingScreenshotTest {
             PushlogSwitch(true, {}, label = "스위치", interactionSource = source)
             PushlogSelectBox(true, {}, PushlogSelectBoxType.MULTIPLE, label = "선택 상자", interactionSource = source)
         }
-    }
-
-    private object KeyboardMode : InputModeManager {
-        override val inputMode = InputMode.Keyboard
-
-        override fun requestInputMode(inputMode: InputMode): Boolean = false
     }
 }

@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.R
-import com.citytexi.pushlog.core.designsystem.component.overlay.drawXmarkLineIcon
+import com.citytexi.pushlog.core.designsystem.component.icon.drawXmarkLineIcon
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressScaleScope
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
 import com.citytexi.pushlog.core.designsystem.component.pressable.overhang

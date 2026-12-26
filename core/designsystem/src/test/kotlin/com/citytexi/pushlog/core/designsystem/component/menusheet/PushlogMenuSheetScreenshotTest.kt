@@ -12,12 +12,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.citytexi.pushlog.core.designsystem.component.pressable.KeyboardMode
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.ui.preview.PreviewSampleIcons
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -79,12 +78,6 @@ class PushlogMenuSheetScreenshotTest {
         composeRule.runOnIdle { sources[target].tryEmit(interaction) }
         composeRule.mainClock.advanceTimeBy(800)
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
-    }
-
-    private object KeyboardMode : InputModeManager {
-        override val inputMode = InputMode.Keyboard
-
-        override fun requestInputMode(inputMode: InputMode): Boolean = false
     }
 
     private companion object {
