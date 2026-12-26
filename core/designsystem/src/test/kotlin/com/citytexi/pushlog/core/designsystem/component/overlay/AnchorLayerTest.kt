@@ -1,9 +1,6 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.content.pm.ApplicationInfo
-import android.os.SystemClock
-import android.view.InputDevice
-import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,10 +100,10 @@ class AnchorLayerTest {
     fun outsideTapDoesNotReachPageBehind() {
         setLayer()
         // 대조군: 닫혀 있으면 같은 탭이 앵커 버튼에 닿는다.
-        tapScreen(anchor.center)
+        composeRule.tapScreen(anchor.center)
         assertEquals("anchor works while closed", 1, anchorClicks)
         open()
-        tapScreen(anchor.center)
+        composeRule.tapScreen(anchor.center)
         assertEquals(1, anchorClicks)
         assertEquals(listOf(PushlogDismissReason.OUTSIDE), reasons)
     }
@@ -512,19 +509,6 @@ class AnchorLayerTest {
         outside.forEach { (side, color) -> assertTrue("$phase $side alpha ${color.alpha}", color.alpha > 0f) }
         // 대조군: 그림자가 닿지 않는 곳은 비어 있다.
         assertEquals("$phase corner", 0f, pixels[0, 0].alpha)
-    }
-
-    /** 실제 입력처럼 그 자리의 맨 위 창이 받게 한다. 노드에 보내는 탭은 창을 고르지 않아 뒤 화면에 새는지 알 수 없다. */
-    private fun tapScreen(point: IntOffset) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val time = SystemClock.uptimeMillis()
-        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
-            val event = MotionEvent.obtain(time, time, action, point.x.toFloat(), point.y.toFloat(), 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            automation.injectInputEvent(event, true)
-            event.recycle()
-        }
-        composeRule.waitForIdle()
     }
 
     private fun pane(): DpRect = bounds(PANE)

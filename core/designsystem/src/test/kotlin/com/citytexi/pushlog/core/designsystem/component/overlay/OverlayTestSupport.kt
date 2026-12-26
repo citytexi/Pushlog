@@ -1,7 +1,13 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.app.Dialog
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.MotionEvent.PointerCoords
+import android.view.MotionEvent.PointerProperties
+import android.view.Window
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -17,10 +23,12 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.test.platform.app.InstrumentationRegistry
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.robolectric.shadows.ShadowDialog
 
@@ -141,7 +149,43 @@ internal fun ComposeTestRule.tapOutside() {
     waitForIdle()
 }
 
-/** 맨 위 창에 inset을 보낸다. 값은 px다. `Dialog`는 이것을 받기 전까지 내용을 창보다 1px 크게 잰다. */
+/** 실제 입력처럼 그 자리의 맨 위 창이 받게 한다. 노드에 보내는 탭은 창을 고르지 않아 뒤 화면에 새는지 알 수 없다. */
+internal fun ComposeTestRule.tapScreen(point: IntOffset) {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    val time = SystemClock.uptimeMillis()
+    // 손가락이라고 알리지 않으면 Compose가 48dp로 넓힌 판정 영역을 쓰지 않는다.
+    val finger = PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_FINGER }
+    val position =
+        PointerCoords().apply {
+            x = point.x.toFloat()
+            y = point.y.toFloat()
+            pressure = 1f
+        }
+    listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+        val event =
+            MotionEvent.obtain(
+                time,
+                time,
+                action,
+                1,
+                arrayOf(finger),
+                arrayOf(position),
+                0,
+                0,
+                1f,
+                1f,
+                0,
+                0,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                0,
+            )
+        automation.injectInputEvent(event, true)
+        event.recycle()
+    }
+    waitForIdle()
+}
+
+/** [window]에 inset을 보낸다. 값은 px다. `Dialog`는 이것을 받기 전까지 내용을 창보다 1px 크게 잰다. */
 internal fun ComposeTestRule.dispatchInsets(
     statusBar: Int,
     navigationBar: Int,
@@ -149,6 +193,7 @@ internal fun ComposeTestRule.dispatchInsets(
     cutoutLeft: Int = 0,
     navigationBarLeft: Int = 0,
     navigationBarRight: Int = 0,
+    window: Window = checkNotNull(latestDialog().window),
 ) {
     val insets =
         WindowInsetsCompat
@@ -159,6 +204,6 @@ internal fun ComposeTestRule.dispatchInsets(
             .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, ime))
             .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
             .build()
-    runOnUiThread { ViewCompat.dispatchApplyWindowInsets(checkNotNull(latestDialog().window).decorView, insets) }
+    runOnUiThread { ViewCompat.dispatchApplyWindowInsets(window.decorView, insets) }
     waitForIdle()
 }

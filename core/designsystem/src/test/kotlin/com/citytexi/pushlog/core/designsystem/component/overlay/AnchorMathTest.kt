@@ -253,6 +253,28 @@ class AnchorMathTest {
     }
 
     @Test
+    fun minWidthWhenCrampedKeepsReadableWidth() {
+        val cramped = limits.copy(minWidth = 0, minWidthWhenCramped = 140)
+        val narrowSide =
+            constraints(
+                PushlogPlacement.END,
+                anchor = IntRect(70, 480, 290, 520),
+                boundary = IntRect(0, 0, 360, 1000),
+                limits = cramped,
+            )
+        val wideSide =
+            constraints(
+                PushlogPlacement.END,
+                anchor = IntRect(70, 480, 150, 520),
+                boundary = IntRect(0, 0, 360, 1000),
+                limits = cramped,
+            )
+
+        assertEquals(140, narrowSide.maxWidth)
+        assertEquals(200, wideSide.maxWidth)
+    }
+
+    @Test
     fun minWidthBeatsSmallerMaxWidth() {
         val crossed = limits.copy(minWidth = 480, maxWidth = 320)
 

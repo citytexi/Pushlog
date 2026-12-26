@@ -22,6 +22,7 @@ import com.citytexi.pushlog.preview.component.pushlogDismissibleCalloutPreviewEn
 import com.citytexi.pushlog.preview.component.pushlogDismissiblePageBannerPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldLabelPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogFieldPreviewEntry
+import com.citytexi.pushlog.preview.component.pushlogHelpBubblePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogInputButtonPreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogMannerTempBadgePreviewEntry
 import com.citytexi.pushlog.preview.component.pushlogMannerTempPreviewEntry
@@ -103,6 +104,7 @@ fun previewEntryProvider(
         pushlogBottomSheetPreviewEntry(onBack)
         pushlogMenuSheetPreviewEntry(onBack)
         pushlogPopoverPreviewEntry(onBack)
+        pushlogHelpBubblePreviewEntry(onBack)
         pushlogSnackbarHostPreviewEntry(onBack)
         pushlogDialogPreviewEntry(onBack)
         pushlogAlertDialogPreviewEntry(onBack)

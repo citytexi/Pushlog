@@ -8,13 +8,13 @@ verified: 2026-12-24
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, PushlogSheetSnapPoint, SheetSnaps, SheetSettling, SheetExpansion, sheetReveal, sheetExpandKeys, PushlogMenuSheet, MenuSheetItemRow, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, DialogEnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, PushlogSheetSnapPoint, SheetSnaps, SheetSettling, SheetExpansion, sheetReveal, sheetExpandKeys, PushlogMenuSheet, MenuSheetItemRow, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, EnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect, PushlogHelpBubble, HelpBubbleCloseButton, PopupLayer, PopupLayerState, PopupGeometry, OutsideTouchFilter, TouchableRegion, OverlayLifecycle, arrowPosition]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 오버레이
 
-열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 `PushlogMenuSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`, 창을 쓰지 않는 `PushlogSnackbarHost`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
+열기·닫기 계약, 모달 레이어(`ModalLayer`), 그 위에 만든 `PushlogBottomSheet`와 `PushlogMenuSheet`, 앵커 레이어(`AnchorLayer`)와 `PushlogPopover`, `PushlogDialog`와 `PushlogAlertDialog`, 포커스를 받지 않는 `PopupLayer`와 `PushlogHelpBubble`, 창을 쓰지 않는 `PushlogSnackbarHost`를 다룬다. `Dialog` 창을 고른 이유는 [ADR-0013](../../../adr/0013-overlay-on-compose-window.md), 계약 전체는 [피드백 컴포넌트 스펙 §6](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md)에 있다.
 
 ## 닫기 요청
 
@@ -154,9 +154,9 @@ tags: [architecture, design-system]
 
 ### 입장 배율
 
-- 배율은 입장에만 있고 퇴장은 투명도만 바꾼다. 배율에 애니메이션을 따로 두지 않고 레이어의 진행값에서 계산한다(`DialogEnterScale`). 진행값이 하나라 투명도와 어긋나지 않고, 시스템의 애니메이션 삭제 설정도 따로 처리할 필요가 없다.
+- 배율은 입장에만 있고 퇴장은 투명도만 바꾼다. 배율에 애니메이션을 따로 두지 않고 레이어의 진행값에서 계산한다(`component.overlay`의 `EnterScale`, help-bubble과 함께 쓴다). 진행값이 하나라 투명도와 어긋나지 않고, 시스템의 애니메이션 삭제 설정도 따로 처리할 필요가 없다.
 - 퇴장 중 다시 열면 멈춘 배율에서 1로 이어 가야 하므로 방향이 바뀐 순간의 배율과 진행값을 기억한다. 방향이 바뀌었는지는 그리기 단계에서 판단한다. 조합이나 effect에서 적으면 한 프레임 늦어 그 프레임이 옛 기준으로 그려진다.
-- `DialogEnterScale`은 창 안에 `remember`한다. 창 밖에 두면 지난번의 배율이 남아 두 번째로 열 때부터 입장 배율이 보이지 않는다.
+- `EnterScale`은 창 안에 `remember`한다. 창 밖에 두면 지난번의 배율이 남아 두 번째로 열 때부터 입장 배율이 보이지 않는다.
 - 배율과 투명도는 내용과 크기가 같은 노드에 건다. 앵커 레이어처럼 창 크기의 노드에 걸지 않아도 되는 것은 dialog에 그림자가 없기 때문이다. 그림자를 더하면 입장과 퇴장 중에 잘린다([모션](#모션)).
 
 ### alert의 스크롤과 버튼
@@ -167,6 +167,49 @@ tags: [architecture, design-system]
 - 버튼 탭도 닫기 요청처럼 `ModalLayerState.request`를 거친다. 바로 부르면 다음 조합 전에 온 두 번째 탭이나 뒤로 가기까지 나가, 삭제가 두 번 불리거나 삭제와 취소가 함께 불린다. 그 대신 먼저 온 뒤로 가기를 화면이 거부하면 같은 프레임의 버튼 탭도 버려져 다시 눌러야 한다. `visible`을 동기로 바꾸지 않으면 다음 조합 뒤의 탭은 막지 못한다.
 - 닫기 버튼이 없어도 접근성 닫기는 다른 오버레이와 같은 `CLOSE_BUTTON`을 보낸다. `BACK`만 취소로 처리하는 화면에서는 접근성 닫기가 듣지 않으므로 이유를 가리지 않고 취소로 처리한다.
 - 주 버튼과 보조 버튼은 값의 타입이 다르다. 취소 버튼에 위험 색을 넣는 것처럼 SEED가 잘못된 예로 든 조합이 컴파일되지 않게 하려는 것이다.
+
+## help-bubble
+
+`PushlogHelpBubble`은 `PopupLayer` 위에 만든다. 뒤 화면을 계속 쓸 수 있어야 해서 포커스를 받지 않는 `Popup`에 그린다. 수명과 닫기 요청의 규칙은 `ModalLayer`와 같다([닫기 요청](#닫기-요청), [퇴장과 겹침](#퇴장과-겹침)). 값과 경계 동작은 [스펙 §7.5](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#75-pr5-pushloghelpbubble), 안을 비교한 근거는 같은 문서의 [결정 기록](../../../superpowers/specs/2026-12-21-design-system-feedback-components-design.md#80-help-bubble)에 있다.
+
+### help-bubble의 창
+
+- 포커스가 없어도 `dismissOnBackPress`를 끈다. API 33부터 `Popup`은 포커스와 상관없이 뒤로 가기 콜백을 등록해, 켜 두면 뒤 화면이 받을 뒤로 가기를 말풍선이 가져간다.
+- `excludeFromSystemGesture`도 끈다. 켜면 API 29부터 말풍선 위에서 시작한 뒤로 가기 제스처를 막을 수 있다(추정).
+- **한계:** 다른 `Popup` 안에서는 자리가 틀어져 쓰지 못한다. 시트, dialog, popover는 `Dialog` 창이라 그 안에서 쓸 수 있다. 시트 안은 SDK 34 에뮬레이터에서 확인했고, dialog와 popover 안은 확인하지 않았다.
+
+### help-bubble의 터치
+
+- 키보드나 내비게이션 바처럼 다른 앱의 창을 눌러도 `ACTION_OUTSIDE`가 오고, 이때 좌표와 압력은 0으로 지워져 있다. 거르지 않으면 뒤 화면에 글자를 치는 순간 말풍선이 닫힌다. 압력으로 가린다. 화면이 돌아가 있으면 `rawX`, `rawY`가 (0, 0)이 아니라 (0, 1080)처럼 다른 모서리로 온다(SDK 34 에뮬레이터에서 확인).
+- 압력이 있어도 좌표가 (0, 0)이면 버린다. 접근성 서비스가 뒤 화면을 클릭하면 시스템이 좌표 (0, 0), 압력 1인 `ACTION_OUTSIDE`를 만들어 보낸다. 받아들이면 TalkBack으로 앵커를 눌러 닫을 때 닫혔다가 다시 열릴 수 있다. 그 대신 접근성 클릭으로는 바깥을 눌러 닫지 못한다.
+- 앵커를 누른 것도 바깥 탭에서 뺀다. 빼지 않으면 누르는 순간 닫히고, 이어서 온 앵커의 `onClick`이 `visible = !visible`로 다시 연다. 버튼의 판정 영역이 앵커 사각형보다 넓을 수 있어 빼는 자리를 각 축 48dp까지 넓힌다. 그 대신 48dp보다 작은 앵커에 바짝 붙은 다른 버튼은 눌려도 말풍선이 닫히지 않는다.
+- 넓히는 기준은 앵커의 보이는 부분이다. 스크롤로 잘린 자리까지 빼면 그 자리에 보이는 다른 내용을 눌러도 닫히지 않는다.
+- 화살표 옆의 투명한 띠 8dp도 창의 일부다. API 33 이상에서는 `setTouchableRegion`으로 터치 영역에서 빼 뒤 화면이 받게 한다.
+  - **한계:** API 32 이하에서는 띠를 누르면 말풍선만 닫히고 뒤 화면에는 전달되지 않는다. 작은 앵커의 48dp가 띠와 겹치는 자리도 같다. 창 밖에 그리면 띠가 없어지지만 Compose의 비공개 값에 기대게 된다.
+- Compose는 48dp보다 작은 탭 영역의 손가락 판정을 넓힌다. 띠의 판정이 몸통까지 넓어지면 몸통을 눌러도 닫히므로, 몸통은 `pushlogInputBlocker(blocked = false)`로 입력을 직접 받는다.
+- 38dp인 닫기 버튼의 손가락 판정을 Compose가 넓히는 것은 막지 않는다. 옆의 글은 스크롤이 입력을 직접 받아 눌러도 닫히지 않는다. 넓어지는 자리는 버튼 아래의 빈 몸통 최대 5dp와 `modifier`로 몸통을 넓혔을 때의 끝 쪽 5dp뿐이라, 막아서 얻는 것이 적고 막으면 누를 자리가 더 줄어든다.
+  - **한계:** 막지 않아도 누를 수 있는 자리는 Android 권장 터치 크기 48×48dp에 못 미친다.
+- Robolectric으로는 터치 영역에서 뺀 띠의 탭이 뒤 화면에 닿는지 검사할 수 없다. 창이나 터치를 고치면 기기에서 확인한다.
+
+### help-bubble의 위치
+
+- 화살표가 놓이는 변의 최소 길이는 모서리 여백 둘과 화살표 너비를 **각각** px로 반올림한 뒤 더한다. 합친 40dp를 반올림하면 밀도 2.625에서 105px가 되어, 따로 반올림하는 화살표 계산의 106px보다 1px 모자란다.
+- 창의 자리는 내용의 배치가 적어 둔 결과를 읽지 않고 `calculatePosition`에서 같은 식으로 다시 계산한다. 적어 둔 값을 읽으면 앵커를 한 프레임 더 늦게 따라갈 수 있다(추정).
+- `calculatePosition`은 앵커도 다시 잰다. 키보드가 창을 통째로 밀면(adjustPan) `onGloballyPositioned`가 오지 않아, 다시 재지 않으면 말풍선이 옛 자리에 남는다. `Popup`은 이 경우를 매 프레임 살펴 `calculatePosition`을 부른다. SDK 34 에뮬레이터에서 확인했다.
+- 화면 여백 16dp, 모서리 여백 14dp, 앵커 가운데 순으로 지킨다. 그래서 화면 끝에 붙은 작은 앵커에서는 화살표가 앵커 밖을 가리킬 수 있다. 화면 끝에서 4dp 떨어진 24dp 앵커가 그렇다.
+
+### help-bubble이 SEED와 다른 점
+
+- 손가락이 닿는 순간 닫는다. SEED는 탭이 끝나거나 10px 넘게 끌 때 닫는다. 그 대신 흐르는 목록을 멈추려고 누르기만 해도 닫힌다.
+- 앵커에서 시작한 끌기로는 닫히지 않는다. SEED는 닫는다.
+- 포커스와 Esc를 받지 않는다. 키보드로는 닫기 버튼에 닿지 못하므로 앵커나 화면에서 닫을 수 있어야 한다.
+- 앵커와의 간격을 인자로 열지 않았다. SEED는 `gutter`를 연다.
+- 높이가 모자라면 앵커를 덮고, 그보다 긴 글은 스크롤한다. SEED는 화면 밖으로 넘친다.
+- 옆 자리가 좁아도 너비 140dp(큰 글자에서는 배율만큼 더)를 지키며 앵커를 덮는다. SEED는 남은 너비까지 줄인다.
+- 화살표 쪽 변을 40dp보다 짧게 하지 않는다. SEED는 모서리 여백 14dp를 줄인다. 그 대신 한 줄 말풍선을 옆에 놓으면 정의보다 2dp 높다.
+- 가리킬 곳에 앵커가 없으면 화살표를 그리지 않는다. SEED는 늘 그린다.
+- 키보드를 피한다. SEED에는 규칙이 없다.
+- 커지는 기준점이 화살표 끝이다. SEED의 기준점을 쓰면 밀린 말풍선이 커지는 동안 화살표가 앵커에서 벗어나 움직인다.
 
 ## snackbar
 
@@ -214,5 +257,5 @@ SEED와 다르게 한 것:
 
 ## 다음 컴포넌트가 이어 쓸 자리
 
-- **help-bubble(#80):** 위치 계산(`AnchorMath.kt`)만 함께 쓴다. `AnchorLayer`는 포커스를 가져가는 `Dialog`라 쓰지 않고, `Popup` 창과 화살표를 더한다.
+- **화살표가 있고 포커스를 받지 않는 오버레이:** `PopupLayer`를 쓴다. 몸통과 화살표 그림, 화살표 값, 너비, 모션은 인자로 준다. 포커스를 가져가야 하면 `AnchorLayer`를 쓰고, 화살표는 따로 더한다. `AnchorLayer`에는 화살표가 없다.
 - **select(#38), menu(#22):** `PushlogPopover`가 아니라 `AnchorLayer`를 쓴다. 너비, 최대 높이, 좁을 때 지키는 최소 높이, 간격, 모션은 인자로 준다. select처럼 트리거와 너비가 같아야 하면 `AnchorWidth.MatchAnchor`를 준다.

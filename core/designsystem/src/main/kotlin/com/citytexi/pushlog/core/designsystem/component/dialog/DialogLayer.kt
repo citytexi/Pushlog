@@ -18,12 +18,16 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import com.citytexi.pushlog.core.designsystem.component.overlay.EnterScale
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayer
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalMotion
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.overlayPane
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
+
+// SEED dialog·alert-dialog 정의의 입장 배율. 토큰이 없다.
+private const val ENTER_SCALE = 1.3f
 
 /**
  * 창 가운데에 놓이는 모달의 바탕. 창, 포커스, 닫기 요청, 겹침과 [onDismissRequest], [onExited]의 계약은 [ModalLayer]를 따른다.
@@ -52,7 +56,7 @@ internal fun DialogLayer(
         dismissOnOutsideTap = dismissOnOutsideTap,
         onExited = onExited,
     ) { state ->
-        val enterScale = remember { DialogEnterScale() }
+        val enterScale = remember { EnterScale(ENTER_SCALE) }
         val safeArea = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         val ime = WindowInsets.ime
         Box(

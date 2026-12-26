@@ -25,4 +25,5 @@ snackbar의 체크 원 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apac
 입력 지우기 버튼의 X 원 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconXmarkCircleFill에서 옮겼습니다.
 닫기 버튼의 X 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconXmarkLine에서 옮겼습니다.
 눌리는 callout과 page-banner의 chevron 경로는 @karrotmarket/react-monochrome-icon 1.35.0(Apache-2.0)의 IconChevronRightLine에서 옮겼습니다.
+말풍선의 화살표 경로는 SEED Design(Apache-2.0)의 packages/react/src/utils/getHelpBubbleArrowTipPath.ts에서 옮겼습니다.
 Copyright 주식회사 당근마켓, Apache License 2.0.

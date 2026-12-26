@@ -1,10 +1,10 @@
-package com.citytexi.pushlog.core.designsystem.component.dialog
+package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class DialogEnterScaleTest {
-    private val scale = DialogEnterScale()
+class EnterScaleTest {
+    private val scale = EnterScale(1.3f)
 
     @Test
     fun freshOpenStartsAtSeedScale() {
@@ -48,6 +48,15 @@ class DialogEnterScaleTest {
         assertNext(1.3f, progress = 0f, entering = true)
         assertNext(1.3f, progress = 1f, entering = false)
         assertNext(1f, progress = 1f, entering = true)
+    }
+
+    @Test
+    fun hiddenScaleBelowOneGrowsAndHoldsOnExit() {
+        val growing = EnterScale(0.9f)
+        assertEquals(0.9f, growing.next(0f, entering = true), 0.0001f)
+        assertEquals(0.95f, growing.next(0.5f, entering = true), 0.0001f)
+        assertEquals(1f, growing.next(1f, entering = true), 0.0001f)
+        assertEquals(1f, growing.next(0.5f, entering = false), 0.0001f)
     }
 
     private fun closeHalfway() {
