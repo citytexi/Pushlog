@@ -203,8 +203,9 @@ internal class SheetDragState(
         if (!isMeasured || !isVisible()) return
         if (settling.isReturningToSnap) deferredDrag = 0f
         // 아직 올리지 않은 시트에서 재면 닫는 거리가 0에 가까워 조금만 내려도 닫힌다. 다 올라간 시트와 같은 거리를 쓴다.
-        val raisedHeight = if (isKeyboardVisible && deferredDrag != null) releaseOffsets.first() else 0f
-        val target = sheetReleaseTarget(offset, velocity, releaseOffsets, visibleHeight + raisedHeight, velocityThreshold)
+        // sheetReleaseTarget은 보이는 높이에서 첫 자리의 오프셋을 뺀다. 미리 더해 상쇄한다.
+        val firstSnapOffset = if (isKeyboardVisible && deferredDrag != null) releaseOffsets.first() else 0f
+        val target = sheetReleaseTarget(offset, velocity, releaseOffsets, visibleHeight + firstSnapOffset, velocityThreshold)
         val closes = target == SHEET_CLOSED && mayDismiss && canDismiss()
         val returnsToSnap = !closes && abs(velocity) <= velocityThreshold && keepsRememberedSnap
         when {

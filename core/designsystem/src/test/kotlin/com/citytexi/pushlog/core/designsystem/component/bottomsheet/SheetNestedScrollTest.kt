@@ -389,6 +389,21 @@ class SheetNestedScrollTest {
             assertReturnsAfterTouch(snapped, connection)
         }
 
+    // 한 이벤트의 거리를 시트와 본문이 나눠 쓴다.
+    @Test
+    fun distanceUsedByBodyKeepsRememberedSnap() =
+        testScope.runTest {
+            val snapped = heldAtTop(offset = 5f)
+            val connection = connect(snapped)
+            connection.onTouchStart()
+
+            assertEquals("the body gets the rest", Offset(0f, -5f), connection.onPreScroll(Offset(0f, -40f), UserInput))
+            connection.onPostScroll(Offset(0f, -35f), Offset.Zero, UserInput)
+
+            assertEquals("the body keeps the fling", Velocity.Zero, connection.onPreFling(Velocity(0f, -900f)))
+            assertReturnsAfterTouch(snapped, connection)
+        }
+
     /** 기억한 자리는 320이고, 손가락이 닿은 채 키보드가 사라져 [offset]에 있는 시트. */
     private fun TestScope.heldAtTop(offset: Float = 0f): SheetDragState {
         val snapped = snappedDrag()

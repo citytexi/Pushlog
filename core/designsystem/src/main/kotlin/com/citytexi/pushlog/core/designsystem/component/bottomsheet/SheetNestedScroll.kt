@@ -64,7 +64,10 @@ internal class SheetNestedScroll(
         val goesDown = source == NestedScrollSource.UserInput && available.y < 0f
         return when {
             goesDown && !isTouchActive && expansion.absorb() -> available
-            goesDown && isTouchActive && drag.offset > 0f && canDrag() -> moveSheet(available.y)
+            goesDown && isTouchActive && drag.offset > 0f && canDrag() -> {
+                // 남은 거리는 본문이 쓴다. 다 넘기면 조금 끈 시트도 분명히 끈 것으로 센다.
+                moveSheet(available.y.coerceAtLeast(-drag.offset))
+            }
             else -> Offset.Zero
         }
     }
