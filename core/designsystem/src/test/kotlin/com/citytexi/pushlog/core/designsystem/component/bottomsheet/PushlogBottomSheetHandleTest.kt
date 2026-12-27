@@ -168,6 +168,19 @@ class PushlogBottomSheetHandleTest {
         assertEquals(NONE, reasons)
     }
 
+    // 끌기를 탭으로도 처리하면 낮은 자리에 놓은 시트가 한 칸 올라간다.
+    @Test
+    fun slowHandleDragDownStaysAtLowerSnap() {
+        setSheet()
+        expand()
+        assertEquals(MIDDLE, top)
+        composeRule.dragAndHold(Offset(HANDLE_X, top + 8f), 150f)
+        assertEquals("the handle drags the sheet", MIDDLE + 150f, top, 1f)
+        composeRule.releaseStill()
+        assertEquals(LOW, top)
+        assertEquals(NONE, reasons)
+    }
+
     @Test
     fun keyboardWaitsForFingerOnHandle() {
         setSheet()
@@ -194,19 +207,6 @@ class PushlogBottomSheetHandleTest {
         composeRule.dispatchSheetInsets()
         composeRule.releaseStill()
         assertEquals("expands one snap", HIGH, top)
-    }
-
-    // 끌기를 탭으로도 처리하면 낮은 자리에 놓은 시트가 한 칸 올라간다.
-    @Test
-    fun slowHandleDragDownStaysAtLowerSnap() {
-        setSheet()
-        expand()
-        assertEquals(MIDDLE, top)
-        composeRule.dragAndHold(Offset(HANDLE_X, top + 8f), 150f)
-        assertEquals("the handle drags the sheet", MIDDLE + 150f, top, 1f)
-        composeRule.releaseStill()
-        assertEquals(LOW, top)
-        assertEquals(NONE, reasons)
     }
 
     @Test
