@@ -1,6 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
 import android.content.pm.ApplicationInfo
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -128,6 +129,35 @@ class AnchorLayerTest {
         composeRule.waitForIdle()
         assertEquals(478.dp, pane().top)
         assertEquals(anchor.center.x.dp, (pane().left + pane().right) / 2)
+    }
+
+    /** 키보드가 창을 통째로 밀면(adjustPan) `onGloballyPositioned`가 오지 않는다. */
+    @Test
+    fun contentFollowsAnchorWhenHostWindowPans() {
+        setLayer()
+        openWithFrames()
+        assertEquals(348.dp, pane().top)
+        panHostWindow(-200f)
+        assertEquals(148.dp, pane().top)
+        panHostWindow(0f)
+        assertEquals("the keyboard hides", 348.dp, pane().top)
+    }
+
+    @Test
+    fun stillHostWindowDoesNotPlaceAgain() {
+        var placements = 0
+        setLayer(paneModifier = Modifier.height(200.dp).onGloballyPositioned { placements++ })
+        openWithFrames()
+        // 대조군: 창이 밀리면 다시 놓인다.
+        placements = 0
+        panHostWindow(-200f)
+        assertTrue("panning places again", placements > 0)
+        placements = 0
+        repeat(10) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+        }
+        assertEquals(0, placements)
     }
 
     // 화면에 보이는 부분만 앵커로 보면 가운데가 200이 되어 내용이 40에서 시작한다.
@@ -401,6 +431,17 @@ class AnchorLayerTest {
         composeRule.onNodeWithTag(ANCHOR).assertIsFocused()
     }
 
+    /** 부른 창을 [y]만큼 밀고 두 프레임을 보낸다. 시계가 저절로 가면 테스트 규칙이 매 프레임 도는 effect를 취소하므로 [openWithFrames]로 연다. */
+    private fun panHostWindow(y: Float) {
+        composeRule.runOnUiThread {
+            composeRule.activity
+                .findViewById<View>(android.R.id.content)
+                .translationY = y
+        }
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        composeRule.waitForIdle()
+    }
+
     private fun openLayer() {
         setLayer()
         open()
@@ -483,6 +524,14 @@ class AnchorLayerTest {
         composeRule.mainClock.advanceTimeBy(HALFWAY_MILLIS)
     }
 
+    /** 시계를 멈춘 채 열고 입장 모션이 끝날 때까지 보낸다. */
+    private fun openWithFrames() {
+        openHalfway()
+        composeRule.mainClock.advanceTimeBy(ENTER_END_MILLIS)
+        composeRule.waitForIdle()
+        assertEquals(1f, state.progress)
+    }
+
     private fun finishMotion() {
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
@@ -528,6 +577,7 @@ class AnchorLayerTest {
         const val ANCHOR = "anchor"
         const val CHILD = "child"
         const val HALFWAY_MILLIS = 80L
+        const val ENTER_END_MILLIS = 1000L
         val GUTTER = 8.dp
     }
 }
