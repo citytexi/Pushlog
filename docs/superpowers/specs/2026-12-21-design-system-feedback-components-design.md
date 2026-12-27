@@ -3107,7 +3107,7 @@ SM-A356N(Android 16)에서 아래 결함을 재현했다. 모두 사용자가 �
 - `onMeasured`는 `K`가 0과 양수 사이를 넘는 측정에서 아래처럼 한다. `snapPoints`가 있고, 시트가 보이고, 닫기 답을 기다리지 않을 때만이다.
   - 닿은 영역이 없고 멈춰 있거나 옮기는 중이면 지금처럼 이동을 시작한다.
   - 그 밖에는 `deferredDrag`를 0으로 하고 오프셋을 그대로 둔다. 옮기는 중이었으면 이동을 멈춘다. 멈추지 않으면 이동이 새 목표를 따라 손가락 밑에서 이어진다. 닿은 채 `K`가 다시 바뀌어도 같다.
-- `K`가 0이 되어 시작한 이동(미뤘다가 시작한 것도 든다. 뜻은 이 항목 끝에 있다)이 끝나기 전에 `dragBy`가 멈추면 `deferredDrag`를 0으로 한 뒤 그 `delta`부터 더한다. `K`가 나타나 시작한 이동, `step`, `expandFully`, 놓은 뒤의 이동을 잡은 때는 하지 않는다. "미뤘다가 시작한 이동"은 `keepsFocusVisible = true`로 시작한 이동이다. `K`가 0이 된 측정에서 시작한 이동, `K = 0`에서 시작한 미룬 이동, 아래 `settle` 3의 이동이 여기에 든다. 거부된 닫기 뒤의 이동과 `settle` 4의 이동은 들지 않는다.
+- `K`가 0이 되어 시작한 이동(미뤘다가 시작한 것도 든다. 뜻은 이 항목 끝에 있다)이 끝나기 전에 `dragBy`가 멈추면 `deferredDrag`를 0으로 한 뒤 그 `delta`부터 더한다. `K`가 나타나 시작한 이동, `step`, `expandFully`, 놓은 뒤의 이동을 잡은 때는 하지 않는다. "미뤘다가 시작한 이동"은 `returnsToSnap = true`로 시작한 이동이다. `K`가 0이 된 측정에서 시작한 이동, `K = 0`에서 시작한 미룬 이동, 아래 `settle` 3의 이동이 여기에 든다. 거부된 닫기 뒤의 이동과 `settle` 4의 이동은 들지 않는다.
 - 그 이동이 끝나기 전에 `dragBy` 없이 `settle`이 불려도 `deferredDrag`를 0으로 하고 정한다. 마우스는 닿은 영역에 세지 않으므로, 끌고 있어도 오프셋이 멈춰 있을 자리와 같으면 `K = 0`에서 이동이 시작된다. 더 움직이지 않고 놓으면 `settle`만 불리고, 이 규칙이 없으면 이동 중의 위치에서 가까운 자리가 번호를 덮어쓴다.
 - `u`는 `dragBy`에 들어온 거리의 합이다. 실제로 움직인 거리가 아니며, 아래가 +이고 되돌아오면 줄어든다. 이미 맨 위인 시트를 위로 분명히 끈 사용자는 맨 위를 고른 것으로 본다.
 - `onTouchEnd()`로 수가 0이 되면 `scope`에서 두 프레임을 기다린 뒤 미룬 이동을 시작한다. 자식의 마지막 이동과 `onDragStopped`, 손잡이의 탭이 `onTouchEnd`보다 늦게 오기 때문이다. 미룬 것이 있는지는 기다린 뒤에 본다. 다음 `onTouchStart()`가 이 기다림을 취소한다. 그때 `deferredDrag`는 남고 `u`도 이어서 잰다.
@@ -3118,7 +3118,7 @@ SM-A356N(Android 16)에서 아래 결함을 재현했다. 모두 사용자가 �
   - `K > 0`이거나 `|u|`가 `D` 이하다. 넘었으면 `settle`이나 `release`가 정한다.
 - 두 프레임을 기다린 뒤에는 이동을 시작하지 않아도 `deferredDrag`를 지운다. 두 프레임 안에 다시 닿아 기다림이 취소된 때만 남는다. `isResting`으로 끝난 `release`는 지우지 않으므로, 여기서 지우지 않으면 `u`가 다음 터치로 넘어간다.
 - 이동을 시작하는 곳(`startMove`), 닫기를 요청하는 `settle`, `adoptTop()`은 `deferredDrag`를 지운다. 그래서 `step`, `expandFully`, `reset`도 지운다.
-- 시작하는 이동은 지금의 `startMove`다. `K = 0`이면 `keepsFocusVisible = true`로 시작해 `hidesFocus`를 묻는다.
+- 시작하는 이동은 지금의 `startMove`다. `K = 0`이면 `returnsToSnap = true`로 시작해 `hidesFocus`를 묻는다.
 
 **시트: 놓을 때**
 
@@ -3159,9 +3159,9 @@ SM-A356N(Android 16)에서 아래 결함을 재현했다. 모두 사용자가 �
 
 **callout의 링크: 번역을 직접 맡기**
 
-- `PushlogLinkText.kt`에 `private class LinkTranslation`을 둔다. 번역문 `AnnotatedString?`과 켜짐 `Boolean`을 스냅샷 상태로 갖는다. `remember`의 키는 원문의 글자(`linkedText.text`)다. 글자가 바뀌면 번역을 버리고, 스타일이나 콜백만 바뀌면 지킨다.
+- `LinkTranslation.kt`에 `internal class LinkTranslation`을 둔다. 파일마다 최상위 타입은 하나라는 Konsist 규칙 때문에 `PushlogLinkText.kt`와 나눈다. 번역문 `AnnotatedString?`과 켜짐 `Boolean`을 스냅샷 상태로 갖는다. `remember`의 키는 원문의 글자(`linkedText.text`)다. 글자가 바뀌면 번역을 버리고, 스타일이나 콜백만 바뀌면 지킨다.
 - `Text`에는 켜져 있으면 번역문, 아니면 `linkedText`를 넘긴다. `color`, `style`, `onTextLayout`은 그대로다.
-- `private fun Modifier.translatable(original: AnnotatedString, translation: LinkTranslation)`이 `semantics`로 아래를 준다. `Text`에 넘기는 `modifier`에 단다. 같은 레이아웃 노드에서는 바깥의 값과 동작이 안쪽을 덮으므로 안쪽 글 노드의 번역 동작은 불리지 않는다. `mergeDescendants`나 `clearAndSetSemantics`는 쓰지 않는다.
+- 같은 파일의 `internal fun Modifier.translatable(original: AnnotatedString, translation: LinkTranslation)`이 `semantics`로 아래를 준다. `Text`에 넘기는 `modifier`에 단다. 같은 레이아웃 노드에서는 바깥의 값과 동작이 안쪽을 덮으므로 안쪽 글 노드의 번역 동작은 불리지 않는다. `mergeDescendants`나 `clearAndSetSemantics`는 쓰지 않는다.
 
   | 의미 정보 | 값이나 동작 |
   |---|---|
@@ -3190,7 +3190,8 @@ SM-A356N(Android 16)에서 아래 결함을 재현했다. 모두 사용자가 �
 | 닿은 채 시트가 닫힘 | 미룬 이동을 시작하지 않는다. 퇴장 중 다시 열리면 `reset`이 지우고 지금 자리로 간다 |
 | 닿은 채 `snapPoints`가 `null`이 됨 | 자리가 하나라 오프셋 0으로 간다 |
 | 끈 거리가 정확히 `D` | 기억한 자리로 간다 |
-| `K`가 0이 된 뒤 본문을 스크롤함 | 본문이 쓴 거리는 `u`에 들지 않는다. 튕긴 속도는 본문이 쓰고 시트는 기억한 자리로 간다 |
+| 손잡이에 댄 손가락을 전혀 움직이지 않고 뗌 | 탭이다. `step`이 미룬 이동을 지우고 한 칸 펼친다 |
+| `K`가 0이 된 뒤 본문을 스크롤함 | 본문이 쓴 거리는 `u`에 들지 않는다. 한 이벤트를 시트와 본문이 나눠 쓰면 시트가 쓴 만큼만 센다. 튕긴 속도는 본문이 쓰고 시트는 기억한 자리로 간다 |
 | 맨 위인 시트를 위로 끎 | 헤더나 손잡이에서 `D`를 넘기면 맨 위에 남는다. 본문에서 끌면 스크롤이라 기억한 자리로 간다 |
 | 기억한 자리에서 포커스를 받은 입력이 가려짐 | 미룬 이동도 `hidesFocus`를 물어 최대 자리에 남는다 |
 | 부른 창이 모션 없이 밀림 | popover가 다음 프레임에 따라간다(추정) |
