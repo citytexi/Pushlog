@@ -36,8 +36,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,7 @@ class PushlogLinkTextTest {
     private var windowInputMode: InputModeManager? = null
     private val clicks = mutableListOf<String>()
     private var onLinkClick by mutableStateOf({ clicks += "first" })
+    private var text by mutableStateOf(AnnotatedString("본문  "))
     private var linkText by mutableStateOf("링크")
 
     // Compose가 링크의 interactionSource를 내지 않아 고리는 이 동작에 기댄다.
@@ -259,6 +262,16 @@ class PushlogLinkTextTest {
     }
 
     @Test
+    fun changedStyleKeepsTranslation() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { text = AnnotatedString("본문  ", SpanStyle(fontWeight = FontWeight.Bold)) }
+        assertEquals("translated text", shownText())
+        assertTrue(isShowingTranslation())
+    }
+
+    @Test
     fun focusDoesNotReturnWithLink() {
         assertTranslationHidesRing("translated text")
         hideTranslation()
@@ -273,7 +286,7 @@ class PushlogLinkTextTest {
     @Composable
     private fun LinkText(modifier: Modifier) =
         PushlogLinkText(
-            text = AnnotatedString("본문  "),
+            text = text,
             linkText = linkText,
             onLinkClick = onLinkClick,
             color = TEXT_COLOR,

@@ -304,8 +304,9 @@ class SheetDragStateKeyboardTest : SheetDragStateTestBase() {
     @Test
     fun flickAfterKeyboardGoneMovesOneSnap() =
         testScope.runTest {
-            listOf(-1000f to 0f, 1000f to 320f).forEach { (velocity, snap) ->
-                val state = keyboardGoneAt(100f)
+            // 두 경우 모두 기억한 자리(320)와 다른 답이다.
+            listOf(Triple(100f, -1000f, 0f), Triple(400f, 1000f, 640f)).forEach { (offset, velocity, snap) ->
+                val state = keyboardGoneAt(offset)
                 settle(state, velocity)
                 frames(ENOUGH_FRAMES)
                 assertEquals("velocity $velocity", snap, state.offset)

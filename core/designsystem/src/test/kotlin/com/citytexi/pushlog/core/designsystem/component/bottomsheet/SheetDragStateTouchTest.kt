@@ -68,6 +68,23 @@ class SheetDragStateTouchTest : SheetDragStateTestBase() {
         }
 
     @Test
+    fun removedSnapPointsDuringTouchReturnToTop() =
+        testScope.runTest {
+            listOf(0f, 100f).forEach { dragged ->
+                val state = heldState()
+                state.dragBy(dragged)
+                measure(state, SheetSnaps(listOf(0f)))
+                assertEquals(dragged, state.offset)
+
+                state.onTouchEnd()
+                settle(state)
+                frames(ENOUGH_FRAMES)
+                assertEquals("dragged $dragged", 0f, state.offset)
+            }
+            assertEquals(0, requests)
+        }
+
+    @Test
     fun secondTouchKeepsHolding() =
         testScope.runTest {
             val state = heldState()

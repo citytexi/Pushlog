@@ -183,6 +183,19 @@ class PushlogBottomSheetHandleTest {
         assertEquals("returns to the remembered snap", MIDDLE, top)
     }
 
+    // 움직이지 않은 손가락은 키보드가 사라져도 탭이다. 탭은 미룬 이동을 대신한다.
+    @Test
+    fun stillFingerOnHandleIsTapAfterKeyboardGone() {
+        setSheet()
+        expand()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        val outsideSheet = Offset(HANDLE_X, top - 8f)
+        composeRule.sheetWindow().performTouchInput { down(outsideSheet) }
+        composeRule.dispatchSheetInsets()
+        composeRule.releaseStill()
+        assertEquals("expands one snap", HIGH, top)
+    }
+
     // 끌기를 탭으로도 처리하면 낮은 자리에 놓은 시트가 한 칸 올라간다.
     @Test
     fun slowHandleDragDownStaysAtLowerSnap() {
