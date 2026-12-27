@@ -99,6 +99,8 @@ internal class SheetNestedScroll(
                 drag.dragBy(drag.restingOffset - drag.offset)
                 false
             }
+            // 키보드가 사라진 뒤 분명히 끌지 않았다. 최대 자리를 고른 것이 아니라 미룬 이동이 기억한 자리로 돌린다.
+            drag.offset <= 0f && drag.keepsRememberedSnap -> false
             drag.offset <= 0f -> {
                 // 다 펼치고 이어서 튕긴 속도는 본문이 쓴다.
                 drag.adoptTop()

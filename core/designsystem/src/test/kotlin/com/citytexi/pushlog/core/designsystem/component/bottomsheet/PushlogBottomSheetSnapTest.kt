@@ -333,6 +333,63 @@ class PushlogBottomSheetSnapTest {
     }
 
     @Test
+    fun keyboardDoesNotMoveSheetUnderStillFinger() {
+        setSheet()
+        flickUp()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        composeRule.sheetWindow().performTouchInput { down(header) }
+        composeRule.dispatchSheetInsets()
+        // 키보드만큼 늘었던 높이가 줄어 56 내려간다. 다른 자리로 가지는 않는다.
+        assertEquals("only the height changes", HIGH, top)
+        composeRule.releaseStill()
+        assertEquals("returns to the remembered snap", MIDDLE, top)
+    }
+
+    @Test
+    fun cancelledTouchReturnsToRememberedSnap() {
+        setSheet()
+        flickUp()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        composeRule.sheetWindow().performTouchInput { down(header) }
+        composeRule.dispatchSheetInsets()
+        assertEquals(HIGH, top)
+        composeRule.sheetWindow().performTouchInput { cancel() }
+        composeRule.waitForIdle()
+        assertEquals(MIDDLE, top)
+    }
+
+    @Test
+    fun smallDragWhileKeyboardHidesReturnsToSnap() {
+        dismissOnDrag = false
+        setSheet()
+        flickUp()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        composeRule.dragAndHold(header, 40f)
+        assertEquals("the keyboard leaves one snap", STATUS_BAR, top)
+        composeRule.dispatchSheetInsets()
+        assertEquals("only the height changes", HIGH, top)
+        composeRule.sheetWindow().performTouchInput { moveBy(Offset(0f, 5f)) }
+        composeRule.waitForIdle()
+        assertEquals("the finger moves the sheet", HIGH + 5f, top, 1f)
+        composeRule.releaseStill()
+        assertEquals(MIDDLE, top)
+    }
+
+    @Test
+    fun draggingTopSheetUpStaysAtTop() {
+        setSheet()
+        flickUp()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        composeRule.sheetWindow().performTouchInput { down(header) }
+        composeRule.dispatchSheetInsets()
+        composeRule.sheetWindow().performTouchInput { repeat(4) { moveBy(Offset(0f, -10f)) } }
+        composeRule.waitForIdle()
+        assertEquals(HIGH, top)
+        composeRule.releaseStill()
+        assertEquals(HIGH, top)
+    }
+
+    @Test
     fun snapPointsWithoutHandleThrow() {
         assertThrows(IllegalArgumentException::class.java) {
             composeRule.setContent { PushlogBottomSheet(true, {}, title = title, snapPoints = THREE_SNAPS) {} }
@@ -430,6 +487,28 @@ class PushlogBottomSheetSnapTest {
                 assertEquals("keyboard $keyboard", maxOf(HIGH - keyboard, STATUS_BAR), top)
             }
             composeRule.dispatchSheetInsets()
+            assertEquals(LOW, top)
+            assertEquals("designsystem compositions", 0, tracer.compositions)
+            assertEquals("content compositions", 0, contentCompositions)
+        } finally {
+            Composer.setTracer(null)
+        }
+    }
+
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    fun keyboardUnderFingerDoesNotRecompose() {
+        setSheet()
+        val tracer = CountingTracer()
+        Composer.setTracer(tracer)
+        try {
+            assertCountersWork(tracer)
+            composeRule.sheetWindow().performTouchInput { down(header) }
+            listOf(20, 160, 300, 160, 0).forEach { keyboard ->
+                composeRule.dispatchSheetInsets(keyboard)
+                assertEquals("keyboard $keyboard", maxOf(LOW - keyboard, LOW - HIGH + STATUS_BAR), top)
+            }
+            composeRule.releaseStill()
             assertEquals(LOW, top)
             assertEquals("designsystem compositions", 0, tracer.compositions)
             assertEquals("content compositions", 0, contentCompositions)

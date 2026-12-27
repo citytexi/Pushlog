@@ -163,6 +163,7 @@ class SheetNestedScrollGestureTest {
                 spec = { tween(100) },
                 isVisible = { true },
                 canDismiss = { dismissOnDrag },
+                touchSlop = { 8f },
             ).apply { onMeasured(height = 1000f, visibleHeight = 1000f) }
         return SheetNestedScroll(
             drag,

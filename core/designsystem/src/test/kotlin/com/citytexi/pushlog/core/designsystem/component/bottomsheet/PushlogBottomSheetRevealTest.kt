@@ -41,6 +41,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
@@ -337,6 +338,18 @@ class PushlogBottomSheetRevealTest {
 
         composeRule.dispatchSheetInsets()
 
+        assertEquals(HIGH, top)
+    }
+
+    @Test
+    fun heldKeyboardMoveKeepsFocusVisible() {
+        setSheet { Field(below = 230) }
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        focus(FIELD)
+        composeRule.sheetWindow().performTouchInput { down(Offset(SAMPLE_X, top + 40f)) }
+        composeRule.dispatchSheetInsets()
+        assertEquals("stays under the finger", HIGH, top)
+        composeRule.releaseStill()
         assertEquals(HIGH, top)
     }
 

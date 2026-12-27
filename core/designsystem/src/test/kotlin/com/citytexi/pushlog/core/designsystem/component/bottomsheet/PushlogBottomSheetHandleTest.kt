@@ -168,6 +168,21 @@ class PushlogBottomSheetHandleTest {
         assertEquals(NONE, reasons)
     }
 
+    @Test
+    fun keyboardWaitsForFingerOnHandle() {
+        setSheet()
+        expand()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        val outsideSheet = Offset(HANDLE_X, top - 8f)
+        composeRule.sheetWindow().performTouchInput { down(outsideSheet) }
+        composeRule.dispatchSheetInsets()
+        assertEquals("only the height changes", HIGH, top)
+        // 손잡이가 손가락보다 56 아래로 내려갔다. 조금이라도 움직이면 영역 밖이라 탭이 취소된다. 그대로 떼면 탭이라 한 칸 펼친다.
+        composeRule.sheetWindow().performTouchInput { moveBy(Offset(1f, 0f)) }
+        composeRule.releaseStill()
+        assertEquals("returns to the remembered snap", MIDDLE, top)
+    }
+
     // 끌기를 탭으로도 처리하면 낮은 자리에 놓은 시트가 한 칸 올라간다.
     @Test
     fun slowHandleDragDownStaysAtLowerSnap() {
@@ -210,7 +225,7 @@ class PushlogBottomSheetHandleTest {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
                 val scope = rememberCoroutineScope()
-                val drag = remember { SheetDragState(scope, mutableIntStateOf(0), { error("not moved") }, { true }, { true }) }
+                val drag = remember { SheetDragState(scope, mutableIntStateOf(0), { error("not moved") }, { true }, { true }, { 8f }) }
                 BottomSheetHandle(drag, { true }, Modifier, Modifier.testTag(HANDLE), touchBottom)
             }
         }
