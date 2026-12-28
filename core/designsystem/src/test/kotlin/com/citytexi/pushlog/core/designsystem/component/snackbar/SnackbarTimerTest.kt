@@ -265,6 +265,23 @@ class SnackbarTimerTest {
         assertTimesOutAround(4_000, second)
     }
 
+    // 끝난 항목은 만료돼도 아무 일이 없어 결과로는 알 수 없다. 타이머는 멈출 때만 남은 시간을 줄이므로 그 값을 본다.
+    @Test
+    fun timerStopsWhenExitStarts() {
+        setHost()
+        show()
+        val item = checkNotNull(state.current)
+        advanceTo(1_000)
+        assertEquals("control: still running", 4_000L, item.remainingMillis)
+        scope.async { state.show(QUEUED_MESSAGE) }
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        assertTrue("still exiting", composeRule.isMessageDrawn(MESSAGE))
+        val remaining = checkNotNull(item.remainingMillis)
+        assertEquals(3_000f, remaining.toFloat(), 50f)
+        advanceUntilDrawn(QUEUED_MESSAGE)
+        assertEquals("after the exit", remaining, item.remainingMillis)
+    }
+
     @Test
     fun themeChangeDoesNotRestartTimer() {
         setHost()

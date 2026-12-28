@@ -235,7 +235,21 @@ class SnackbarHostMotionTest {
                 composeRule.mainClock.advanceTimeByFrame()
                 assertTrue("frame $it moved", composeRule.barScale() > before)
             }
-            assertEquals(0, tracer.compositions)
+            assertEquals("enter", 0, tracer.compositions)
+
+            composeRule.settle()
+            tracer.compositions = 0
+            show(SECOND)
+            advanceIntoExit()
+            // 대조군: 퇴장이 시작될 때는 센다.
+            assertTrue("tracer counted ${tracer.compositions}", tracer.compositions > 0)
+            tracer.compositions = 0
+            repeat(MID_FRAMES) {
+                val before = composeRule.barScale()
+                composeRule.mainClock.advanceTimeByFrame()
+                assertTrue("frame $it moved", composeRule.barScale() < before)
+            }
+            assertEquals("exit", 0, tracer.compositions)
         } finally {
             Composer.setTracer(null)
         }
