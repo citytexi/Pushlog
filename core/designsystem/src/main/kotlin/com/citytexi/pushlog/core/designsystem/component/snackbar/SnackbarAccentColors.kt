@@ -3,9 +3,9 @@ package com.citytexi.pushlog.core.designsystem.component.snackbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 
 /** 막대 바탕(`bg.neutralSolid`) 위에 얹는 버튼과 아이콘의 색. */
 @Immutable

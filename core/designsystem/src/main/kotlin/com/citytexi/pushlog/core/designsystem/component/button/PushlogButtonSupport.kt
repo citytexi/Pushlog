@@ -8,7 +8,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.citytexi.pushlog.core.designsystem.component.loading.ProgressCircleSpinner
-import com.citytexi.pushlog.core.designsystem.theme.LocalPushlogDarkTheme
 
 /** 눌림 부품에 넘길 평상시 표면색. 비활성은 눌려도 같은 색이고, 로딩은 눌림 색을 쓴다. */
 internal fun buttonSurfaceColor(
@@ -47,10 +46,3 @@ internal fun PushlogLoadingContent(
         }
     }
 }
-
-/** 팔레트 색은 테마를 따라가지 않으므로 라이트·다크 값을 받아 현재 테마에 맞는 쪽을 고른다. */
-@Composable
-internal fun pushlogThemedColor(
-    light: Color,
-    dark: Color,
-): Color = if (LocalPushlogDarkTheme.current) dark else light

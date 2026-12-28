@@ -34,12 +34,12 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
 import com.citytexi.pushlog.core.designsystem.component.pressable.ReduceMotion
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTapPositionArea
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch

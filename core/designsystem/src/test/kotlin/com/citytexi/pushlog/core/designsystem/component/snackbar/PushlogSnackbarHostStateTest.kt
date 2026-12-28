@@ -1,5 +1,6 @@
 package com.citytexi.pushlog.core.designsystem.component.snackbar
 
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -216,6 +217,32 @@ class PushlogSnackbarHostStateTest {
             assertNull(state.current)
         }
 
+    // 모두 대기시키므로 취소하지 않은 호출은 하나도 빠짐없이 제 차례에 끝나야 한다.
+    @Test
+    fun concurrentCancellationsDropOnlyTheirOwnItems() =
+        runTest {
+            withContext(Dispatchers.Default) {
+                withTimeout(CONCURRENT_TIMEOUT_MILLIS) {
+                    repeat(CANCEL_ROUNDS) { round ->
+                        val calls =
+                            List(CANCEL_CALLS) { index ->
+                                async(
+                                    start = CoroutineStart.UNDISPATCHED,
+                                ) { state.show("$index", strategy = PushlogSnackbarStrategy.QUEUED) }
+                            }
+                        val (cancelled, kept) = calls.withIndex().partition { it.index % 2 == 0 }
+                        cancelled.forEach { launch { it.value.cancel() } }
+                        while (calls.any { !it.isCompleted }) {
+                            state.current?.let { state.finish(it, PushlogSnackbarResult.TIMED_OUT) }
+                            yield()
+                        }
+                        assertEquals("round $round", List(kept.size) { PushlogSnackbarResult.TIMED_OUT }, kept.map { it.value.await() })
+                        assertNull("round $round", state.current)
+                    }
+                }
+            }
+        }
+
     @Test
     fun currentCarriesActionLabelAndVariant() =
         runTest {
@@ -264,6 +291,8 @@ class PushlogSnackbarHostStateTest {
     private companion object {
         const val CONCURRENT_CALLS = 200
         const val CONCURRENT_TIMEOUT_MILLIS = 30_000L
+        const val CANCEL_ROUNDS = 200
+        const val CANCEL_CALLS = 40
 
         // 즉시 교체가 드물어야 대기열이 쌓인 채로 경쟁한다.
         const val IMMEDIATE_EVERY = 5

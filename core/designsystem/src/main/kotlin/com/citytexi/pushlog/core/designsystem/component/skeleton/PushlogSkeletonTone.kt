@@ -2,11 +2,11 @@ package com.citytexi.pushlog.core.designsystem.component.skeleton
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.PushlogGradient
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 
 /** skeleton의 색 계열. */
 enum class PushlogSkeletonTone {

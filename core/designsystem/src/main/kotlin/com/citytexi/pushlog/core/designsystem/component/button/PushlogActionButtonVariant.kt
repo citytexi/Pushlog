@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 
 enum class PushlogActionButtonVariant {
     BRAND_SOLID,

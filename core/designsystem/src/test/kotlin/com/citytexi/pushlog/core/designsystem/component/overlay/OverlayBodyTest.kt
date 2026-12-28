@@ -140,13 +140,8 @@ class OverlayBodyTest {
                 Box(Modifier.fillMaxWidth().height(contentHeight.dp).background(CONTENT))
             }
         }
+        composeRule.waitForIdle()
         repeat(5) { round ->
-            contentHeight = BODY_SIZE
-            composeRule.waitForIdle()
-            assertEquals("round $round", BODY_SIZE.dp, bodyBottom())
-            assertEquals("round $round", 0f, maxScroll())
-            assertColor(CONTENT, composeRule.bodyImage(BODY).fromBottom(1, BODY_SIZE))
-
             measures = 0
             contentHeight = BODY_SIZE + 1
             composeRule.waitForIdle()
@@ -154,7 +149,16 @@ class OverlayBodyTest {
             assertEquals("round $round", with(composeRule.density) { (1 + OVERFLOW_PADDING).dp.toPx() }, maxScroll())
             assertColor(FOG, composeRule.bodyImage(BODY).fromBottom(1, BODY_SIZE))
             composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
-            assertEquals("measured once in round $round", 1, measures)
+            assertEquals("overflowing measured once in round $round", 1, measures)
+
+            measures = 0
+            contentHeight = BODY_SIZE
+            composeRule.waitForIdle()
+            assertEquals("round $round", BODY_SIZE.dp, bodyBottom())
+            assertEquals("round $round", 0f, maxScroll())
+            assertColor(CONTENT, composeRule.bodyImage(BODY).fromBottom(1, BODY_SIZE))
+            composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
+            assertEquals("fitting measured once in round $round", 1, measures)
         }
     }
 

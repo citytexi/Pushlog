@@ -22,12 +22,12 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.R
-import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressIndication
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTapPositionArea
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 
 // SEED bottom-sheet-handle 정의의 targetSize. 토큰이 없다.
 private val TouchSize = 44.dp

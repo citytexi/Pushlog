@@ -2142,7 +2142,7 @@ enum class PushlogProgressCircleTone { NEUTRAL, BRAND, STATIC_WHITE }
 
 팔레트 색은 `pushlogThemedColor`로 라이트·다크를 고른다. SEED의 `inherit` 톤은 만들지 않는다.
 
-`pushlogThemedColor`는 `component.button`에 그대로 두고 `loading`과 `skeleton`이 가져다 쓴다. `button`과 `loading`이 서로 참조하게 되는 것은 받아들인다. 옮기면 동시에 진행되는 다른 PR의 import가 깨질 수 있다.
+`pushlogThemedColor`는 `theme.color`에 둔다(#88). 처음에는 동시에 진행되는 다른 PR의 import가 깨지지 않게 `component.button`에 뒀다.
 
 **크기와 `modifier`:** `modifier`와 접근성 정보는 바깥 상자가 갖고, 원은 그 안 가운데에 둔다. 원의 지름은 `requiredSize`로 고정한다. `fillMaxSize`를 주거나 상자가 지름보다 작아도 원은 `size`가 정한 지름 그대로다.
 
@@ -2367,6 +2367,7 @@ data class PushlogResultSectionAction(
 - 버린 안: B. 이슈 범위 밖인 버튼의 동작을 바꾼다. 버튼과 quantity-picker에 트랙만 남는 문제는 고치지 않은 지적으로 PR 본문에 적는다. C. 로딩인지 알 수 없다.
 - 결정: 팀 (2026-12-24)
 - 다시 볼 조건: 버튼 쪽을 고치는 작업이 생기거나 SEED에 모션을 줄인 모습이 정의된다.
+- 바뀐 결정: B. 버튼과 quantity-picker도 같은 90도 호를 멈춘 채로 그린다(#88). 트랙만 남으면 불러오는 중인지 알 수 없다. 결정: 사용자 (2026-12-27)
 
 ##### 7. `null` 뒤의 첫 값
 

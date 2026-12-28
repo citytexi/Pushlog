@@ -16,6 +16,9 @@ internal const val FULL_TURN = 360f
 /** 12시 방향. */
 internal const val START_ANGLE = -90f
 
+/** "애니메이션 삭제"일 때 멈춰 있는 호의 길이. SEED에 모션을 줄인 모습이 없어 Pushlog가 정했다. */
+internal const val STILL_SWEEP_ANGLE = 90f
+
 /**
  * 진행 원의 트랙과 호를 그린다. [startAngle]과 [sweepAngle]은 도 단위로 오른쪽이 0, 위쪽이 -90이다.
  * 두 람다는 그리기 단계에서만 읽는다. 프레임마다 바뀌는 값을 넘겨도 recomposition이 일어나지 않게 하려는 것이다.

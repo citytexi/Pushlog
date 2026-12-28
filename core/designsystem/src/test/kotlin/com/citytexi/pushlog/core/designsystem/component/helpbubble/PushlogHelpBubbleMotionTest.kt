@@ -19,6 +19,7 @@ import com.citytexi.pushlog.core.designsystem.component.overlay.popupWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +44,18 @@ class PushlogHelpBubbleMotionTest {
         assertEquals("first frame", WIDTH * 0.9f, composeRule.popupBody().width, TOLERANCE)
         advance(MOTION_MILLIS + FRAME_SLACK_MILLIS)
         assertEquals("last frame", WIDTH.toFloat(), composeRule.popupBody().width, TOLERANCE)
+    }
+
+    @Test
+    fun enterTakesSeedDuration() {
+        composeRule.setContent { host.Page(modifier = Modifier.width(WIDTH.dp)) }
+        composeRule.waitForIdle()
+        composeRule.changePaused(millis = 0) { host.visible = true }
+        advance(MOTION_MILLIS - 1)
+        val before = composeRule.popupBody().width
+        assertTrue("just before the end: $before", before < WIDTH)
+        advance(FRAME_SLACK_MILLIS)
+        assertEquals("just after the end", WIDTH.toFloat(), composeRule.popupBody().width)
     }
 
     @Test

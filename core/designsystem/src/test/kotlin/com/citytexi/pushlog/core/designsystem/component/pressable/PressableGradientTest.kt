@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.assertColor
 import com.citytexi.pushlog.core.designsystem.component.overlay.bodyImage
+import com.citytexi.pushlog.core.designsystem.component.overlay.changeNow
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -49,6 +50,7 @@ class PressableGradientTest {
     private var pressedColor by mutableStateOf(Color.Transparent)
     private var drawOnApply = false
     private var drawnOnApply: Color? = null
+    private var onSolidApplied: () -> Unit = {}
 
     @Test
     fun gradientSwitchesOnPress() {
@@ -108,6 +110,27 @@ class PressableGradientTest {
         assertColor(IDLE_SOLID, checkNotNull(drawnOnApply))
         assertTrue("reaches the solid color: $frames", isClose(frames.last(), IDLE_SOLID))
         frames.forEach { assertTrue("only the old or the new background: $frames", isClose(it, IDLE_BRUSH) || isClose(it, IDLE_SOLID)) }
+    }
+
+    // 앞선 전환이 도는 중에 snap하면 그 전환이 멈추기를 기다린다. 그 사이에 온 눌림도 마지막 목표가 되어야 한다.
+    @Test
+    fun pressWhileSnappingEndsPressed() {
+        useSolid()
+        setSurface()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.changeNow { useGradient() }
+        repeat(3) { composeRule.mainClock.advanceTimeByFrame() }
+        val press = PressInteraction.Press(Offset.Zero)
+        onSolidApplied = {
+            onSolidApplied = {}
+            assertTrue(source.tryEmit(press))
+        }
+        composeRule.changeNow { useSolid() }
+        val frames = nextFrames()
+        assertTrue("only a background or its press: $frames", frames.all { isClose(it, IDLE_BRUSH) || isClose(it, PRESSED_SOLID) })
+        assertColor(PRESSED_SOLID, frames.last())
+        emit(PressInteraction.Release(press))
+        assertColor(IDLE_SOLID, nextFrames().last())
     }
 
     // snap이 끝난 뒤에도 애니메이션 값을 다시 읽어야 눌림이 보인다.
@@ -222,7 +245,10 @@ class PressableGradientTest {
             val view = LocalView.current
             val solid = gradient == null
             // launch한 snap보다 먼저 그려지는 프레임을 만든다.
-            SideEffect { if (drawOnApply && solid && drawnOnApply == null) drawnOnApply = drawNow(view) }
+            SideEffect {
+                if (drawOnApply && solid && drawnOnApply == null) drawnOnApply = drawNow(view)
+                if (solid) onSolidApplied()
+            }
             PushlogTheme(darkTheme = false) {
                 Box(Modifier.testTag(TAG).background(BEHIND)) {
                     Surface(selected, readOnly)
