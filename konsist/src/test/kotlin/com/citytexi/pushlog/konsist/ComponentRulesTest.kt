@@ -79,6 +79,8 @@ class ComponentRulesTest {
                 "androidx.compose.ui.input.pointer.pointerInput",
                 "androidx.compose.foundation.gestures.detectTapGestures",
                 "androidx.compose.ui.semantics.onClick",
+                "androidx.compose.ui.text.LinkAnnotation",
+                "androidx.compose.ui.text.withLink",
             )
         val MATERIAL_ALLOWED =
             setOf(
