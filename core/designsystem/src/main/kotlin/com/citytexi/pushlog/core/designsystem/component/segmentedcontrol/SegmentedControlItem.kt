@@ -13,13 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressScaleScope
 import com.citytexi.pushlog.core.designsystem.component.pressable.PressableSelectionMode
 import com.citytexi.pushlog.core.designsystem.component.pressable.PushlogPressableSurface
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import com.citytexi.pushlog.core.designsystem.theme.color.DarkPalette
 import com.citytexi.pushlog.core.designsystem.theme.color.LightPalette
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 
 // SEED segmented-control-item.yaml: minHeight 34px. 같은 크기의 토큰이 없다.
 private val ItemMinHeight = 34.dp

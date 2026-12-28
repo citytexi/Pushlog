@@ -2,7 +2,7 @@ package com.citytexi.pushlog.core.designsystem.component.mannertemp
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.citytexi.pushlog.core.designsystem.component.button.pushlogThemedColor
+import com.citytexi.pushlog.core.designsystem.theme.color.pushlogThemedColor
 
 // SEED docs/registry/react/lib/manner-temp-level.ts: 단계가 시작하는 온도. 그 값을 포함한다.
 private const val L2_FROM = 30.0

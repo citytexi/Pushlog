@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import com.citytexi.pushlog.core.designsystem.component.button.PushlogActionButton
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogPlacement
 import com.citytexi.pushlog.core.designsystem.component.popover.PushlogPopover
@@ -58,8 +59,8 @@ private fun PushlogPopoverFlippedAbovePreview() {
     OnAnchor(Alignment.BottomCenter) { PushlogPopover(true, {}, title = "Title") { SheetText("Body") } }
 }
 
-// The canvas is narrower than an anchor plus the minimum width, so the popover covers its anchor.
-@PushlogPreview
+// The default canvas is narrower than an anchor plus the minimum width, where the popover covers its anchor.
+@Preview(name = "Light", showBackground = true, widthDp = 600)
 @Composable
 private fun PushlogPopoverEndTopPreview() {
     OnAnchor { PushlogPopover(true, {}, placement = PushlogPlacement.END_TOP, title = "Title") { SheetText("Body") } }
