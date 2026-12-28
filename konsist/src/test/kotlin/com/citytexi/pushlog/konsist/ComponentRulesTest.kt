@@ -65,6 +65,9 @@ class ComponentRulesTest {
                 "ripple",
                 "pointerInput",
                 "detectTapGestures",
+                "withLink",
+                "addLink",
+                "pushLink",
             )
         val TAP_IMPORTS =
             setOf(
