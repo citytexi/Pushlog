@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.ModalLayerState
 import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogTouchObserver
@@ -51,7 +52,9 @@ internal class SheetDragInput(
 
     /** 시트 밖으로 나간 자식에 닿은 입력은 [surfaceModifier]까지 오지 않는다. 그런 자식에 따로 단다. */
     fun dragModifier(): Modifier =
-        Modifier.draggable(draggableState, Orientation.Vertical, enabled = canDrag(), onDragStopped = onDragStopped)
+        Modifier
+            .pushlogTouchObserver(drag::onTouchStart, drag::onTouchEnd)
+            .draggable(draggableState, Orientation.Vertical, enabled = canDrag(), onDragStopped = onDragStopped)
 }
 
 /**
@@ -69,6 +72,7 @@ internal fun rememberSheetDragInput(
 ): SheetDragInput {
     val scope = rememberCoroutineScope()
     val closeVelocity by rememberUpdatedState(with(LocalDensity.current) { CloseVelocity.toPx() })
+    val currentTouchSlop by rememberUpdatedState(LocalViewConfiguration.current.touchSlop)
     val currentCanDrag by rememberUpdatedState(canDrag)
     val currentCanDismiss by rememberUpdatedState(canDismiss)
     val currentSpec by rememberUpdatedState(moveSpec)
@@ -78,7 +82,7 @@ internal fun rememberSheetDragInput(
         remember(layer) {
             // visible이 아니라 레이어에 묻는다. 부모가 닫혀 함께 닫히는 시트는 visible이 true로 남는다.
             val isVisible = { layer.acceptsInput }
-            val drag = SheetDragState(scope, current, { currentSpec }, isVisible, { currentCanDismiss })
+            val drag = SheetDragState(scope, current, { currentSpec }, isVisible, { currentCanDismiss }, { currentTouchSlop })
             SheetDragInput(
                 drag = drag,
                 isVisible = isVisible,

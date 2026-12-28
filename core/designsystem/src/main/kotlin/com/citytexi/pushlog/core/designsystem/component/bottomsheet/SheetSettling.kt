@@ -17,9 +17,18 @@ internal class SheetSettling(
     var isAwaitingAnswer = false
         private set
 
+    private var returnsToSnap = false
+
+    /** 키보드가 사라져 기억한 자리로 돌아가는 작업이 돌고 있으면 true. */
+    val isReturningToSnap: Boolean get() = isActive && returnsToSnap
+
     /** 앞의 작업을 멈추고 시작한다. 멈춘 작업을 join으로 기다리던 쪽은 취소되지 않고 정상으로 끝난다. */
-    fun start(block: suspend CoroutineScope.() -> Unit): Job {
+    fun start(
+        returnsToSnap: Boolean = false,
+        block: suspend CoroutineScope.() -> Unit,
+    ): Job {
         stop()
+        this.returnsToSnap = returnsToSnap
         return scope.launch(start = CoroutineStart.UNDISPATCHED, block = block).also { job = it }
     }
 
@@ -27,6 +36,7 @@ internal class SheetSettling(
         job?.cancel()
         job = null
         isAwaitingAnswer = false
+        returnsToSnap = false
     }
 
     /** [start]의 블록 안에서 부른다. 돌아온 뒤에는 닫기 요청으로 바뀐 visible을 읽을 수 있다. */

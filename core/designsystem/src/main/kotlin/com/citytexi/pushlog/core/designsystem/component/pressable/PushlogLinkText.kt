@@ -51,12 +51,13 @@ internal fun PushlogLinkText(
     // 콜백이 바뀔 때 글을 다시 만들면 Compose가 링크의 상태도 새로 만든다.
     val currentOnLinkClick by rememberUpdatedState(onLinkClick)
     val linkedText = remember(text, linkText) { text.withTrailingLink(linkText) { currentOnLinkClick() } }
+    val translation = remember(linkedText.text) { LinkTranslation() }
     val interactionSource = remember { MutableInteractionSource() }
     var hasFocus by remember { mutableStateOf(false) }
     var linkBounds by remember { mutableStateOf(Rect.Zero) }
     if (hasFocus) FocusInteractionEffect(interactionSource)
     Text(
-        text = linkedText,
+        text = translation.shown ?: linkedText,
         // 링크의 interactionSource는 밖으로 나오지 않는다. 글 안에서 포커스를 받는 것은 링크 하나뿐이라 글의 hasFocus가 링크의 포커스다.
         modifier =
             modifier
@@ -66,7 +67,7 @@ internal fun PushlogLinkText(
                     shape = LinkBoundsShape(linkBounds, PushlogTheme.radius.r1),
                     // 빈 상자도 넓혀 그리므로 글의 모서리에 점이 남는다.
                     color = if (linkBounds.isEmpty) Color.Transparent else Color.Unspecified,
-                ),
+                ).translatable(linkedText, translation),
         color = color,
         style = style,
         onTextLayout = { linkBounds = it.trailingLinkBounds(linkedText, text.length) },

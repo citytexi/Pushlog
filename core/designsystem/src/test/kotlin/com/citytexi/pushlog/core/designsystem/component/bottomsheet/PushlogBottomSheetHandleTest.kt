@@ -218,6 +218,34 @@ class PushlogBottomSheetHandleTest {
     }
 
     @Test
+    fun keyboardWaitsForFingerOnHandle() {
+        setSheet()
+        expand()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        val outsideSheet = Offset(HANDLE_X, top - 8f)
+        composeRule.sheetWindow().performTouchInput { down(outsideSheet) }
+        composeRule.dispatchSheetInsets()
+        assertEquals("only the height changes", HIGH, top)
+        // 손잡이가 손가락보다 56 아래로 내려갔다. 조금이라도 움직이면 영역 밖이라 탭이 취소된다. 그대로 떼면 탭이라 한 칸 펼친다.
+        composeRule.sheetWindow().performTouchInput { moveBy(Offset(1f, 0f)) }
+        composeRule.releaseStill()
+        assertEquals("returns to the remembered snap", MIDDLE, top)
+    }
+
+    // 움직이지 않은 손가락은 키보드가 사라져도 탭이다. 탭은 미룬 이동을 대신한다.
+    @Test
+    fun stillFingerOnHandleIsTapAfterKeyboardGone() {
+        setSheet()
+        expand()
+        composeRule.dispatchSheetInsets(KEYBOARD)
+        val outsideSheet = Offset(HANDLE_X, top - 8f)
+        composeRule.sheetWindow().performTouchInput { down(outsideSheet) }
+        composeRule.dispatchSheetInsets()
+        composeRule.releaseStill()
+        assertEquals("expands one snap", HIGH, top)
+    }
+
+    @Test
     fun tapWithoutSnapPointsDoesNothing() {
         snapPoints = null
         setSheet()
@@ -246,7 +274,7 @@ class PushlogBottomSheetHandleTest {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
                 val scope = rememberCoroutineScope()
-                val drag = remember { SheetDragState(scope, mutableIntStateOf(0), { error("not moved") }, { true }, { true }) }
+                val drag = remember { SheetDragState(scope, mutableIntStateOf(0), { error("not moved") }, { true }, { true }, { 8f }) }
                 BottomSheetHandle(drag, { true }, Modifier, Modifier.testTag(HANDLE), touchBottom)
             }
         }

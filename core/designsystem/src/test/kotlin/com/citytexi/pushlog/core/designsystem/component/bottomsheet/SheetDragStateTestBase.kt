@@ -31,7 +31,7 @@ abstract class SheetDragStateTestBase {
     internal fun newState(
         current: Int = 0,
         scope: CoroutineScope = sheetScope,
-    ) = SheetDragState(scope, mutableIntStateOf(current), { spec }, { visible }, { canDismiss })
+    ) = SheetDragState(scope, mutableIntStateOf(current), { spec }, { visible }, { canDismiss }, { TOUCH_SLOP })
 
     internal fun openState() = newState().apply { onMeasured(HEIGHT, HEIGHT) }
 
@@ -78,6 +78,7 @@ abstract class SheetDragStateTestBase {
         const val HEIGHT = 1000f
         const val SNAP_HEIGHT = 720f
         const val RETURN_MILLIS = 160
+        const val TOUCH_SLOP = 8f
 
         // 모션 길이보다 넉넉한 프레임 수.
         const val ENOUGH_FRAMES = 20

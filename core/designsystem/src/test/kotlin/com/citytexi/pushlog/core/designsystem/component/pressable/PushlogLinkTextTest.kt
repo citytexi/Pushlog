@@ -24,6 +24,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
@@ -35,8 +36,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,7 @@ class PushlogLinkTextTest {
     private var windowInputMode: InputModeManager? = null
     private val clicks = mutableListOf<String>()
     private var onLinkClick by mutableStateOf({ clicks += "first" })
+    private var text by mutableStateOf(AnnotatedString("본문  "))
     private var linkText by mutableStateOf("링크")
 
     // Compose가 링크의 interactionSource를 내지 않아 고리는 이 동작에 기댄다.
@@ -184,12 +188,105 @@ class PushlogLinkTextTest {
         assertRingAround(linkBounds())
     }
 
+    // Compose 1.12.0은 번역을 끌 때 번역문을 원문 자리에 남긴다.
+    @Test
+    fun linkWorksAfterTranslationIsHidden() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        assertTrue(isShowingTranslation())
+        hideTranslation()
+        assertOriginalWithWorkingLink()
+    }
+
+    @Test
+    fun linkWorksAfterTranslationIsCleared() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(TEXT).performSemanticsAction(SemanticsActions.ClearTextSubstitution) { it() }
+        composeRule.waitForIdle()
+        assertFalse(SemanticsProperties.IsShowingTextSubstitution in textConfig())
+        assertOriginalWithWorkingLink()
+    }
+
+    @Test
+    fun translationCanBeShownAgain() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        hideTranslation()
+        assertFalse(isShowingTranslation())
+        assertTrue(requestTranslation(true))
+        assertEquals("translated text", shownText())
+        assertTrue(isShowingTranslation())
+    }
+
+    @Test
+    fun semanticsTextStaysOriginalWhileTranslated() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        assertEquals("translated text", shownText())
+        assertEquals(listOf("본문  링크"), textConfig()[SemanticsProperties.Text].map { it.text })
+    }
+
+    @Test
+    fun showingWithoutTranslationIsRejected() {
+        showLinkText()
+        assertFalse(requestTranslation(true))
+        assertFalse(requestTranslation(false))
+        assertFalse(SemanticsProperties.IsShowingTextSubstitution in textConfig())
+        assertOriginalWithWorkingLink()
+    }
+
+    @Test
+    fun newTranslationReplacesShownOne() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        setTranslation("newer translation")
+        composeRule.waitForIdle()
+        assertEquals("newer translation", shownText())
+        assertTrue(isShowingTranslation())
+    }
+
+    @Test
+    fun changedTextDropsTranslation() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { linkText = "새 링크" }
+        assertFalse(SemanticsProperties.TextSubstitution in textConfig())
+        assertOriginalWithWorkingLink("본문  새 링크")
+    }
+
+    @Test
+    fun changedStyleKeepsTranslation() {
+        showLinkText()
+        showTranslation("translated text")
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { text = AnnotatedString("본문  ", SpanStyle(fontWeight = FontWeight.Bold)) }
+        assertEquals("translated text", shownText())
+        assertTrue(isShowingTranslation())
+    }
+
+    @Test
+    fun focusDoesNotReturnWithLink() {
+        assertTranslationHidesRing("translated text")
+        hideTranslation()
+        assertEquals("본문  링크", shownText())
+        assertEquals("focus does not come back", emptyList<Any>(), ringPoints())
+        link().requestFocus()
+        assertRingAround(linkBounds())
+    }
+
     private fun showLinkText(width: Int = 260) = show { LinkText(Modifier.width(width.dp)) }
 
     @Composable
     private fun LinkText(modifier: Modifier) =
         PushlogLinkText(
-            text = AnnotatedString("본문  "),
+            text = text,
             linkText = linkText,
             onLinkClick = onLinkClick,
             color = TEXT_COLOR,
@@ -231,14 +328,38 @@ class PushlogLinkTextTest {
         assertEquals(emptyList<Any>(), ringPoints())
     }
 
-    private fun showTranslation(text: String) {
-        val node = composeRule.onNodeWithTag(TEXT)
-        node.performSemanticsAction(SemanticsActions.SetTextSubstitution) { it(AnnotatedString(text)) }
-        node.performSemanticsAction(SemanticsActions.ShowTextSubstitution) { it(true) }
+    private fun assertOriginalWithWorkingLink(original: String = "본문  링크") {
+        assertEquals(original, shownText())
+        link().performTouchInput { click() }
+        composeRule.runOnIdle { assertEquals(listOf("first"), clicks) }
     }
 
-    private fun isShowingTranslation(): Boolean =
-        composeRule.onNodeWithTag(TEXT).fetchSemanticsNode().config[SemanticsProperties.IsShowingTextSubstitution]
+    private fun hideTranslation() {
+        assertTrue(requestTranslation(false))
+    }
+
+    private fun showTranslation(text: String) {
+        setTranslation(text)
+        assertTrue(requestTranslation(true))
+    }
+
+    private fun setTranslation(text: String) {
+        composeRule.onNodeWithTag(TEXT).performSemanticsAction(SemanticsActions.SetTextSubstitution) { it(AnnotatedString(text)) }
+    }
+
+    /** 화면 번역을 켜거나 끄고 받아들였는지 돌려준다. */
+    private fun requestTranslation(shown: Boolean): Boolean {
+        var accepted = false
+        composeRule.onNodeWithTag(TEXT).performSemanticsAction(SemanticsActions.ShowTextSubstitution) { accepted = it(shown) }
+        composeRule.waitForIdle()
+        return accepted
+    }
+
+    private fun isShowingTranslation(): Boolean = textConfig()[SemanticsProperties.IsShowingTextSubstitution]
+
+    private fun textConfig(): SemanticsConfiguration = composeRule.onNodeWithTag(TEXT).fetchSemanticsNode().config
+
+    private fun shownText(): String = layout().layoutInput.text.text
 
     private fun link() = composeRule.onNode(hasClickAction())
 

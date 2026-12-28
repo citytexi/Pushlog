@@ -1,5 +1,7 @@
 package com.citytexi.pushlog.core.designsystem.component.overlay
 
+import android.view.View
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -10,18 +12,19 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
@@ -110,18 +113,30 @@ internal fun AnchorLayer(
 /** 부모 레이아웃의 자리를 화면 좌표로 알린다. 크기가 0이라 부모의 크기를 바꾸지 않는다. */
 @Composable
 private fun AnchorProbe(state: AnchorLayerState) {
+    val hostView = LocalView.current
     // 이 노드는 창과 함께 사라진다.
     DisposableEffect(state) { onDispose { state.forget() } }
+    LaunchedEffect(state, hostView) { state.followHostWindow(hostView) }
     Layout(
-        Modifier.onGloballyPositioned { probe -> probe.parentLayoutCoordinates?.let { state.onAnchorPositioned(it.boundsOnScreen()) } },
+        Modifier.onGloballyPositioned { probe -> probe.parentLayoutCoordinates?.let(state::onAnchorPositioned) },
     ) { _, _ -> layout(0, 0) {} }
 }
 
-/**
- * 잘린 부분까지 포함한 자리. 스크롤로 일부만 보여도 앵커의 크기는 그대로다.
- * 뒤집거나 돌린 앵커는 네 모서리가 서로 자리를 바꾸므로 모두 감싸는 사각형을 쓴다.
- */
-private fun LayoutCoordinates.boundsOnScreen(): Rect = enclosingBounds { localToScreen(it) }
+/** 창이 모션 없이 밀리면 알려 주는 콜백이 없어 매 프레임 창의 자리를 본다. */
+private suspend fun AnchorLayerState.followHostWindow(hostView: View) {
+    val location = IntArray(2)
+    var last: IntOffset? = null
+    while (true) {
+        withInfiniteAnimationFrameNanos {
+            hostView.getLocationOnScreen(location)
+            val current = IntOffset(location[0], location[1])
+            if (current != last) {
+                last = current
+                remeasureAnchor()
+            }
+        }
+    }
+}
 
 private fun Density.sizeLimits(
     anchor: IntRect,

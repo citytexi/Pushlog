@@ -348,6 +348,95 @@ class SheetNestedScrollTest {
             assertEquals(640f, snapped.offset)
         }
 
+    @Test
+    fun releaseAtTopKeepsRememberedSnap() =
+        testScope.runTest {
+            val snapped = heldAtTop()
+            val connection = connect(snapped)
+            connection.onTouchStart()
+            connection.onPostScroll(Offset.Zero, Offset(0f, 8f), UserInput)
+            connection.onPreScroll(Offset(0f, -8f), UserInput)
+
+            assertEquals("the body keeps the fling", Velocity.Zero, connection.onPreFling(Velocity(0f, -900f)))
+            assertReturnsAfterTouch(snapped, connection)
+        }
+
+    @Test
+    fun clearUpwardDragAdoptsTop() =
+        testScope.runTest {
+            val snapped = heldAtTop(offset = 9f)
+            val connection = connect(snapped)
+            connection.onTouchStart()
+            connection.onPreScroll(Offset(0f, -9f), UserInput)
+            assertEquals(0f, snapped.offset)
+
+            assertEquals("the body keeps the fling", Velocity.Zero, connection.onPreFling(Velocity(0f, -900f)))
+            endTouch(snapped, connection)
+
+            assertEquals(0f, snapped.restingOffset)
+            assertTrue(snapped.isResting)
+        }
+
+    @Test
+    fun scrolledBodyKeepsRememberedSnap() =
+        testScope.runTest {
+            val snapped = heldAtTop()
+            val connection = connect(snapped)
+            connection.onTouchStart()
+            connection.onPostScroll(Offset(0f, -200f), Offset.Zero, UserInput)
+
+            assertEquals("the body keeps the fling", Velocity.Zero, connection.onPreFling(Velocity(0f, -900f)))
+            assertReturnsAfterTouch(snapped, connection)
+        }
+
+    // 한 이벤트의 거리를 시트와 본문이 나눠 쓴다.
+    @Test
+    fun distanceUsedByBodyKeepsRememberedSnap() =
+        testScope.runTest {
+            val snapped = heldAtTop(offset = 5f)
+            val connection = connect(snapped)
+            connection.onTouchStart()
+
+            assertEquals("the body gets the rest", Offset(0f, -5f), connection.onPreScroll(Offset(0f, -40f), UserInput))
+            connection.onPostScroll(Offset(0f, -35f), Offset.Zero, UserInput)
+
+            assertEquals("the body keeps the fling", Velocity.Zero, connection.onPreFling(Velocity(0f, -900f)))
+            assertReturnsAfterTouch(snapped, connection)
+        }
+
+    /** 기억한 자리는 320이고, 손가락이 닿은 채 키보드가 사라져 [offset]에 있는 시트. */
+    private fun TestScope.heldAtTop(offset: Float = 0f): SheetDragState {
+        val snapped = snappedDrag()
+        snapped.step(up = true)
+        frames(MOVE_FRAMES)
+        snapped.onMeasured(1020f, 720f, SheetSnaps(listOf(940f, 620f, 300f), hasSnapPoints = true), isKeyboardVisible = true)
+        frames(MOVE_FRAMES)
+        snapped.onTouchStart()
+        snapped.dragBy(offset)
+        snapped.onMeasured(720f, 720f, SheetSnaps(listOf(640f, 320f, 0f), hasSnapPoints = true))
+        assertEquals(offset, snapped.offset)
+        return snapped
+    }
+
+    private fun TestScope.assertReturnsAfterTouch(
+        snapped: SheetDragState,
+        connection: SheetNestedScroll,
+    ) {
+        assertEquals(320f, snapped.restingOffset)
+        endTouch(snapped, connection)
+        assertEquals(emptyList<Float>(), settled)
+        assertEquals(320f, snapped.offset)
+    }
+
+    private fun TestScope.endTouch(
+        snapped: SheetDragState,
+        connection: SheetNestedScroll,
+    ) {
+        connection.onTouchEnd()
+        snapped.onTouchEnd()
+        frames(MOVE_FRAMES)
+    }
+
     private fun newDrag() =
         SheetDragState(
             scope = testScope.backgroundScope + clock,
@@ -355,6 +444,7 @@ class SheetNestedScrollTest {
             spec = { tween(durationMillis = 1000) },
             isVisible = { visible },
             canDismiss = { true },
+            touchSlop = { 8f },
         )
 
     private fun snappedDrag() = newDrag().apply { onMeasured(720f, 720f, SheetSnaps(listOf(640f, 320f, 0f), hasSnapPoints = true)) }
