@@ -28,9 +28,6 @@ import com.citytexi.pushlog.core.designsystem.component.pressable.ReduceMotion
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import kotlinx.coroutines.launch
 
-// SEED에 모션을 줄인 모습이 없어 Pushlog가 정한 길이다.
-private const val STILL_SWEEP_ANGLE = 90f
-
 /**
  * 진행 정도를 원으로 보인다.
  *
