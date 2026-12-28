@@ -22,7 +22,7 @@ class ComponentRulesTest {
         val files = componentFiles().filterNot { isInPackage(it.packagee?.name.orEmpty(), PRESSABLE_PACKAGE) }
         assertTrue(files.isNotEmpty(), "no design system components outside pressable found, scope is wrong")
         // A qualified call skips the import, so the call text is checked too.
-        val call = Regex("""\b(${TAP_CALLS.joinToString("|")})\s*[({]""")
+        val call = Regex("""\b(${TAP_CALLS.joinToString("|")})\s*[({]|\bLinkAnnotation\b""")
         val violations =
             files.flatMap { file ->
                 file.imports.filter { it.name in TAP_IMPORTS }.map { "${file.projectPath}: ${it.name}" } +
@@ -68,6 +68,7 @@ class ComponentRulesTest {
                 "withLink",
                 "addLink",
                 "pushLink",
+                "fromHtml",
             )
         val TAP_IMPORTS =
             setOf(
