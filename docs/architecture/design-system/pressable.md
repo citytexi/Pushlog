@@ -51,7 +51,7 @@ tags: [architecture, design-system]
 | `PushlogPressableSurface`의 `pressedBorder` | 눌린 동안만 테두리를 그림 | 세그먼트 항목 |
 | `PushlogPressableSurface`의 `bottomDivider` | 표면의 아래쪽 안에 구분선을 그림. 높이에 더하지 않고 내용이 줄어도 그대로임 | menu-sheet 항목. 그룹의 마지막 항목에는 주지 않음 |
 | `PushlogPressableSurface`의 `gradient` | 색 대신 `PressableGradient`를 그림. `selected`나 `readOnly`와 함께 쓰면 예외 | `PushlogActionableCallout`, `PushlogActionablePageBanner` |
-| `PushlogPressableSurface`·`pushlogFocusRing`의 `focusRingColor` | 고리 색을 바꿈. 지정하지 않으면 `stroke.focusRing` | `PushlogActionablePageBanner`, `DismissButton`(`PushlogDismissiblePageBanner`), page-banner action |
+| `PushlogPressableSurface`의 `focusRingColor`, `pushlogFocusRing`의 `color` | 고리 색을 바꿈. 지정하지 않으면 `stroke.focusRing` | `PushlogActionablePageBanner`, `DismissButton`(`PushlogDismissiblePageBanner`), page-banner action |
 | `PushlogLinkText` | 글 끝에 밑줄 친 링크를 잇고 탭, 포커스 고리, 접근성 동작을 붙임. 눌림 모양 없음 | callout의 링크 |
 | `pushlogToggleablePressable`의 `role` | 토글 역할. 기본값 `Role.Checkbox`로 칩 동작 유지 | 지금 `role`을 넘기는 곳은 없다 |
 | `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 손잡이, `PushlogPopover`·`PushlogDialog`·`PushlogAlertDialog` 겉면(빈 곳 탭 막기), `PopupLayer`의 화살표 옆 띠 |
