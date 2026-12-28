@@ -2,6 +2,7 @@ package com.citytexi.pushlog.core.designsystem.component.popover
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.overlay.PushlogDismissReason
 import com.citytexi.pushlog.core.designsystem.component.overlay.enableScreenReader
@@ -43,6 +45,7 @@ import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
 import com.citytexi.pushlog.core.designsystem.component.overlay.pressBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.sendBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.tapOutside
+import com.citytexi.pushlog.core.designsystem.component.overlay.tapScreen
 import com.citytexi.pushlog.core.designsystem.component.overlay.traversalFrom
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
@@ -125,6 +128,32 @@ class PushlogPopoverTest {
         assertEquals(List(2) { PushlogDismissReason.BACK }, reasons)
         assertTrue(latestDialog().isShowing)
         composeRule.onNodeWithText(BODY).assertIsDisplayed()
+    }
+
+    @Test
+    fun doubleTapOnAnchorKeepsPopoverOpen() {
+        visible = false
+        composeRule.setContent {
+            OnAnchor(onAnchorTap = { visible = true }) { PushlogPopover(visible, { reasons += it }, title = TITLE) { Text(BODY) } }
+        }
+        val anchor = IntOffset(200, 20)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.tapScreen(anchor)
+        assertTrue("first tap opens", visible)
+        composeRule.runOnUiThread { Snapshot.sendApplyNotifications() }
+        composeRule.mainClock.advanceTimeByFrame()
+        // 창은 프레임이 끝난 뒤 붙는다. 시계는 가지 않는다.
+        composeRule.waitForIdle()
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        val beforeTap = composeRule.mainClock.currentTime
+        composeRule.tapScreen(anchor)
+        assertEquals("tapping takes no time", beforeTap, composeRule.mainClock.currentTime)
+        assertEquals(emptyList<PushlogDismissReason>(), reasons)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(BODY).assertIsDisplayed()
+        composeRule.tapScreen(anchor)
+        assertEquals("the same tap closes once open", listOf(PushlogDismissReason.OUTSIDE), reasons)
     }
 
     @Test
@@ -273,10 +302,13 @@ class PushlogPopoverTest {
 
     /** 화면 왼쪽 위에 앵커를 두고 그 아래에 popover를 연다. */
     @Composable
-    private fun OnAnchor(popover: @Composable () -> Unit) {
+    private fun OnAnchor(
+        onAnchorTap: () -> Unit = {},
+        popover: @Composable () -> Unit,
+    ) {
         PushlogTheme(darkTheme = false) {
             Box {
-                Box(Modifier.fillMaxWidth().height(40.dp))
+                Box(Modifier.fillMaxWidth().height(40.dp).clickable(onClick = onAnchorTap))
                 popover()
             }
         }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -17,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -168,6 +170,40 @@ class PushlogBottomSheetHandleTest {
         assertEquals(NONE, reasons)
     }
 
+    // 터치 영역은 시트 위쪽 끝 위로도 나가 있다.
+    @Test
+    fun handleAboveSheetIsBlockedDuringEnter() {
+        setSheet()
+        val gestures =
+            mapOf<String, TouchInjectionScope.() -> Unit>(
+                "tap" to { up() },
+                "drag up" to {
+                    repeat(DRAG_MOVES) { moveBy(Offset(0f, -30f), delayMillis = 0) }
+                    up()
+                },
+            )
+        val tops =
+            gestures.mapValues { (name, finish) ->
+                reopenPaused()
+                composeRule.mainClock.advanceTimeBy(ALMOST_OPEN_MILLIS)
+                // 입력 범위 안에서 top을 부르면 시트가 아니라 창의 위쪽 끝이 나온다.
+                val aboveSheet = Offset(HANDLE_X, top - 10f)
+                assertTrue("$name while opening: $top", top > LOW)
+                composeRule.sheetWindow().performTouchInput {
+                    down(aboveSheet)
+                    finish()
+                }
+                composeRule.mainClock.autoAdvance = true
+                composeRule.waitForIdle()
+                top
+            }
+        assertEquals(gestures.mapValues { LOW }, tops)
+        // 대조군: 다 열린 뒤에는 같은 자리의 탭이 한 칸 올린다.
+        composeRule.sheetWindow().performTouchInput { click(Offset(HANDLE_X, LOW - 10f)) }
+        composeRule.waitForIdle()
+        assertEquals(MIDDLE, top)
+    }
+
     // 끌기를 탭으로도 처리하면 낮은 자리에 놓은 시트가 한 칸 올라간다.
     @Test
     fun slowHandleDragDownStaysAtLowerSnap() {
@@ -260,6 +296,20 @@ class PushlogBottomSheetHandleTest {
         if (composeRule.mainClock.autoAdvance) composeRule.waitForIdle()
     }
 
+    /** 닫았다가 다시 열고 새 창이 붙은 프레임에서 멈춘다. */
+    private fun reopenPaused() {
+        visible = false
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread {
+            visible = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+        composeRule.dispatchSheetInsets()
+    }
+
     private fun setSheet() {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
@@ -283,6 +333,10 @@ class PushlogBottomSheetHandleTest {
         // 너비 400인 창의 가운데.
         const val HANDLE_X = 200f
         const val KEYBOARD = 300
+        const val DRAG_MOVES = 7
+
+        // SEED bottom-sheet 정의의 입장 시간 d6(300ms)이 끝나기 전이다.
+        const val ALMOST_OPEN_MILLIS = 200L
         const val LOW = 560f
         const val MIDDLE = 320f
         const val HIGH = 80f

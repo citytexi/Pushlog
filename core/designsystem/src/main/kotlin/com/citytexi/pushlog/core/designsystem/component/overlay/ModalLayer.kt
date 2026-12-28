@@ -19,6 +19,9 @@ import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
  * 바꾸지 않으면 거부한 것으로 보고 열린 채 남는다. 단, [PushlogDismissReason.PARENT_CLOSED]는 거부할 수 없다.
  * 이때도 [visible]을 `false`로 바꾼다. 바꾸지 않으면 감싼 오버레이를 다시 열 때 함께 열린다.
  *
+ * 연 뒤 입장 모션의 끝과 300ms 가운데 늦은 쪽까지 포인터 입력을 받지 않는다. 여는 버튼을 두 번 눌렀을 때 두 번째 탭이 막 열린 내용이나 바깥에 닿지 않게 한다.
+ * 처음부터 열린 상태로 조합돼도 300ms 동안 막는다. 이때도 뒤로 가기, 키, 접근성 조작은 받는다.
+ *
  * 퇴장 중에도 [content]는 조합되지만 입력을 받지 않고 의미 정보 트리에서 빠진다. 보여 주던 내용은 [visible]과 함께 비우지 말고 [onExited]에서 비운다.
  * [onExited]는 창이 사라진 뒤 한 번 불린다. 호출하는 화면이 조합에서 빠져 창이 사라지면 불리지 않는다.
  *
@@ -70,7 +73,12 @@ private fun ModalWindow(
     Dialog(onDismissRequest = { onRequest(PushlogDismissReason.BACK) }, properties = FullScreenProperties) {
         OverlayWindowEffect(hostWindow)
         OverlayWindowContent(state, visible, motion, locals) {
-            Box(Modifier.fillMaxSize().ignoreInputUnless(state.acceptsInput).leaveCloseKeysToDialog(LocalView.current)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .ignoreInputUnless(state.acceptsInput, blocksPointer = { !state.acceptsInput || !state.isEntered })
+                    .leaveCloseKeysToDialog(LocalView.current),
+            ) {
                 val scrimColor = PushlogTheme.color.bg.overlay
                 Box(
                     Modifier

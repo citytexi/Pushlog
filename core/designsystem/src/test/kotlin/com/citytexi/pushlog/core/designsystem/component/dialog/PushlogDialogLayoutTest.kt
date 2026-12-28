@@ -254,7 +254,6 @@ class PushlogDialogLayoutTest {
         assertEquals("outside the touch area", emptyList<PushlogDismissReason>(), reasons)
     }
 
-    /** `Dialog`는 inset이 바뀌기 전까지 내용을 창보다 1px 크게 잰다. 처음부터 0을 보내면 바뀐 것이 없어 다시 재지 않는다. */
     private fun show(
         footer: (@Composable ColumnScope.() -> Unit)? = null,
         content: @Composable ColumnScope.() -> Unit = { Box(bodyModifier.testTag(BODY)) },
@@ -277,7 +276,6 @@ class PushlogDialogLayoutTest {
                 }
             }
         }
-        composeRule.dispatchInsets(statusBar = 24, navigationBar = 24)
         composeRule.dispatchInsets(statusBar = 0, navigationBar = 0)
     }
 

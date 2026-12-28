@@ -68,7 +68,7 @@ internal fun ComposeTestRule.flick(
     waitForIdle()
 }
 
-/** Dialog는 inset을 받기 전까지 내용을 창보다 1px 크게 잰다. 시트의 처음 자리를 재기 전에 부른다. */
+/** 시트의 처음 자리를 재기 전에 부른다. 창보다 1px 크게 재어 둔 내용이 바뀐 inset을 받아 다시 재진다([dispatchInsets] 참고). */
 internal fun ComposeTestRule.dispatchSheetInsets(
     keyboard: Int = 0,
     navigationBar: Int = 0,
