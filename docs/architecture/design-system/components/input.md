@@ -16,7 +16,7 @@ tags: [architecture, design-system]
 
 `field`(라벨·설명·오류 틀), `PushlogTextInput`, `PushlogTextArea`, `PushlogSearchInput`, `PushlogInputButton`, `PushlogResidentNumberInput`, `PushlogCardNumberInput`과 목록에서 값을 고르는 [`PushlogSelect`, `PushlogMultiSelect`](#pushlogselect와-pushlogmultiselect)를 다룬다. 결정 배경은 [글자 입력 스펙](../../../superpowers/specs/2026-11-17-design-system-text-inputs-design.md)과 [select 스펙](../../../superpowers/specs/2026-12-29-design-system-select-design.md)에 있다. 입력 상태를 화면 어디에 둘지는 [미결 항목](../../../synthesis/open-questions.md)에 있다.
 
-- 패키지는 `field`(`PushlogField`, `PushlogFieldLabel`), `textinput`(`PushlogTextInput`, `PushlogTextArea`), `searchinput`(`PushlogSearchInput`), `inputbutton`(`PushlogInputButton`), `clearbutton`(둘이 같이 쓰는 `internal ClearButton`), `segmentedtextinput`(`PushlogResidentNumberInput`, `PushlogCardNumberInput`과 각 상태 홀더)이다. 한 줄·여러 줄 입력은 `internal PushlogTextInputBase`를 같이 쓴다.
+- 패키지는 `field`(`PushlogField`, `PushlogFieldLabel`), `textinput`(`PushlogTextInput`, `PushlogTextArea`), `searchinput`(`PushlogSearchInput`), `inputbutton`(`PushlogInputButton`), `clearbutton`(둘이 같이 쓰는 `internal ClearButton`), `segmentedtextinput`(`PushlogResidentNumberInput`, `PushlogCardNumberInput`과 각 상태 홀더), `select`(`PushlogSelect`, `PushlogMultiSelect`)이다. 한 줄·여러 줄 입력은 `internal PushlogTextInputBase`를 같이 쓴다.
 - field 상태(`invalid`, `enabled`, `readOnly`, 접근성용 라벨·설명·오류 문구)는 `internal LocalPushlogFieldState`(`compositionLocalOf`)로 내려간다. 입력마다 같은 값을 두 번 넘기다 한쪽만 고치는 일을 막으려는 것이다. 받는 쪽(text-input, textarea, #35 그룹 세 개)은 읽은 뒤 `ResetPushlogFieldState`로 자기 아래를 기본값으로 되돌린다. 위에서 끊지 않고 받는 쪽에서 끊는 이유는, field가 어떤 자손이 상태를 받는지 알 수 없고 받는 쪽만 "내가 소비했다"를 알기 때문이다. 이렇게 해서 select-box footer 안의 글자 입력이나 field 안의 field가 바깥 라벨·오류·`enabled`를 물려받지 않는다. 다만 footer에 바로 둔 `PushlogCheckbox`·`PushlogRadio`는 field 상태가 아니라 그룹이 준 `LocalSelectionGroupEnabled`를 읽으므로 그룹 `enabled`를 물려받는다([미결](../../../synthesis/open-questions.md)).
 - 그룹은 `enabled`를 `LocalSelectionGroupEnabled`(`component.selection`)로 안쪽 컨트롤에 준다. field 안에 바로 둔 `PushlogCheckbox`·`PushlogRadio`는 field 상태를 읽지 않는다. 공개 기본값 `enabled = true`를 바꾸지 않으려는 것이다. 마크 그리기는 바뀌지 않는다.
 - 접근성 노드는 입력(또는 그룹) 하나로 모은다. field 머리·꼬리는 `clearAndSetSemantics {}`로 숨기고, 거기 있던 라벨·필수 표시·보조 글자·설명·글자 수는 받는 쪽이 읽는다. 오류는 어느 쪽이든 받는 노드에 `error`로 붙는다. 글자 입력은 이 문구를 상자 뒤에 깐 의미 전용 자식(`PushlogFieldSpokenText`)의 `text`로 두고, `BasicTextField`가 자손 의미를 합쳐 M3 라벨처럼 입력의 자식으로 읽힌다. 입력 노드에 `contentDescription`·`stateDescription`을 쓰지 않는다. Compose 1.12는 편집 글자가 있는 노드의 상태 설명을 빈 입력 안내로 덮고, 자식이 있는 합침 노드의 `contentDescription`은 노드 정보에 넣지 않으며, `contentDescription`이 있으면 글자·단어 이동을 끈다. 의미 전용 자식은 크기가 있어야 하고(크기 0이면 트리에서 빠진다) 다른 자식에 다 덮이면 안 되므로 상자 크기로 맨 아래에 깐다. 그룹은 편집 글자가 없어 `pushlogFieldSemantics`가 이름을 `contentDescription`, 나머지를 상태 설명으로 넣는다. 머리·꼬리와 입력이 각자 읽히면 같은 글이 두 번 읽히고, 입력은 자기 라벨을 몰라 이름 없는 노드가 된다. 오류일 때 화면에서 감춘 설명도 이 노드에 남는다.
@@ -66,11 +66,11 @@ tags: [architecture, design-system]
 
 ### 목록의 배치와 스크롤
 
-- 목록은 중첩된 `Column`이 아니라 라벨, 항목, 구분선을 한 층에 놓는 `Layout` 하나다. 목록의 크기와 순번을 노드 하나에서 알리고, 재는 동안 모든 항목의 자리를 알아야 하기 때문이다. 지연 목록이 아니라서 항목을 모두 조합한다.
+- 목록은 중첩된 `Column`이 아니라 라벨, 항목, 구분선을 한 층에 놓는 `Layout` 하나다. 목록 전체의 크기를 노드 하나에서 알리고, 재는 동안 모든 항목의 자리를 알아야 하기 때문이다. 순번은 항목 줄마다 알린다. 지연 목록이 아니라서 항목을 모두 조합한다.
 - 순번은 직접 주고 `selectableGroup`을 붙이지 않는다. 붙이면 Compose가 보이는 자리로 가로 목록인지 세로 목록인지 짐작해 직접 준 순번을 덮는다. 낮고 넓은 창에서는 세로 목록을 가로로 판단해 행 번호가 모두 0이 된다.
-- 고른 항목은 목록을 잰 직후, 놓기 전에 보이게 한다. 창의 내용은 앵커의 자리를 알기 전에 조합되어 effect가 측정보다 먼저 돌 수 있다. 첫 프레임부터 맞는 자리에 그리려면 배치 단계에서 옮겨야 한다.
-- 맞추는 일은 열 때 한 번이다. 그 뒤에는 창이 낮아져 보이던 항목이 가려질 때만 다시 맞춘다. 화면을 다시 만들면 고른 항목이 아니라 사용자가 보던 자리를 지킨다.
-- 스크롤은 `SelectListScroll`만 옮긴다. Compose의 포커스 스크롤은 끈다. 이유는 [overlay.md](overlay.md#다음-컴포넌트가-이어-쓸-자리)에 있다.
+- 열 때 강조된 항목을 보이게 하고, 강조가 없으면 목록 순서로 첫 번째 고른 항목을 보이게 한다. 시점은 목록을 잰 직후, 놓기 전이다. 창의 내용은 앵커의 자리를 알기 전에 조합되어 effect가 측정보다 먼저 돌 수 있다. 첫 프레임부터 맞는 자리에 그리려면 배치 단계에서 옮겨야 한다.
+- 이렇게 맞추는 일은 열 때 한 번이다. 항목이 아직 없으면 미루고, 항목이 온 뒤 처음 잴 때 맞춘다. 그 뒤에는 목록이 낮아져 보이던 항목이 가려질 때만 다시 맞춘다. 화면을 다시 만들면 맞출 항목이 가려져 있어도 사용자가 보던 자리를 지킨다.
+- 항목을 보이게 하는 스크롤은 `SelectListScroll`만 한다. 끌기와 Page 키의 스크롤은 다른 목록처럼 `verticalScroll`과 `overlayKeyScroll`이 한다. Compose의 포커스 스크롤은 끈다. 이유는 [overlay.md](overlay.md#다음-컴포넌트가-이어-쓸-자리)에 있다.
 
 ### 강조와 포커스
 
