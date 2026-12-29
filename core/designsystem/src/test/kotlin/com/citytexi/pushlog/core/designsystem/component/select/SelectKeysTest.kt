@@ -28,14 +28,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.citytexi.pushlog.core.designsystem.component.button.PushlogActionButton
+import com.citytexi.pushlog.core.designsystem.component.overlay.changeNow
 import com.citytexi.pushlog.core.designsystem.component.overlay.latestDialog
 import com.citytexi.pushlog.core.designsystem.component.overlay.pressBack
+import com.citytexi.pushlog.core.designsystem.component.overlay.sendBack
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -418,6 +421,73 @@ class SelectKeysTest {
         assertNoHighlight()
     }
 
+    // 닫힘이 조합되기 전에 온 키로 다시 열리면 고른 뒤에도 목록이 남는다.
+    @Test
+    fun arrowAfterCloseRequestDoesNotReopen() {
+        show()
+        openWith(Key.Enter)
+        val pick = composeRule.selectOption(1).clickAction()
+        closeThenPressDownOnTrigger { pick() }
+        assertClosedWith(listOf(1))
+
+        changes.clear()
+        openWith(Key.Enter)
+        closeThenPressDownOnTrigger { sendBack() }
+        assertClosedWith()
+    }
+
+    // 퇴장 중에 뗀 키를 계속 누른 것으로 알면, 다시 연 목록에서 새로 누르지 않은 키의 뗌이 목록을 닫는다.
+    @Test
+    fun keyReleasedWhileClosingIsForgotten() {
+        show()
+        val reopen = composeRule.selectTrigger().clickAction()
+        openWith(Key.Enter)
+        val down = android.view.KeyEvent(ACTION_DOWN, KEYCODE_ENTER)
+        val up = android.view.KeyEvent(ACTION_UP, KEYCODE_ENTER)
+        composeRule.runOnUiThread { latestDialog().dispatchKeyEvent(down) }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.changeNow { sendBack() }
+        composeRule.mainClock.advanceTimeBy(EXITING_MILLIS)
+        composeRule.assertSelectWindows(1)
+        composeRule.runOnUiThread { latestDialog().dispatchKeyEvent(up) }
+        composeRule.changeNow { reopen() }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        // Compose는 누름을 보지 못한 뗌을 버린다. 창 밖에서 누르기 시작한 키의 반복을 먼저 보낸다.
+        composeRule.runOnUiThread {
+            latestDialog().dispatchKeyEvent(android.view.KeyEvent(0, 0, ACTION_DOWN, KEYCODE_ENTER, 1))
+            latestDialog().dispatchKeyEvent(up)
+        }
+        composeRule.waitForIdle()
+        composeRule.assertSelectWindows(1)
+        assertEquals(emptyList<List<Int>>(), changes)
+    }
+
+    @Test
+    fun arrowContinuesFromMouseHighlight() {
+        items = numberedItems(5, disabled = setOf(3))
+        show()
+        openWithPointer()
+        // 처음 본 자리는 이동으로 세지 않는다.
+        listOf(0, 2).forEach { index ->
+            composeRule.selectOption(index).performMouseInput { moveTo(center) }
+            composeRule.waitForIdle()
+        }
+        composeRule.selectOption(2).assertIsNotFocused()
+        composeRule.selectPane().press(Key.DirectionDown)
+        assertHighlighted(4)
+    }
+
+    /** [close]와 트리거의 아래 키를 같은 프레임에 보낸다. */
+    private fun closeThenPressDownOnTrigger(close: () -> Unit) {
+        val root = checkNotNull(composeRule.selectTrigger().fetchSemanticsNode().root)
+        composeRule.runOnUiThread {
+            close()
+            root.sendKeyEvent(KeyEvent(android.view.KeyEvent(ACTION_DOWN, KEYCODE_DPAD_DOWN)))
+            root.sendKeyEvent(KeyEvent(android.view.KeyEvent(ACTION_UP, KEYCODE_DPAD_DOWN)))
+        }
+    }
+
     private fun assertHighlighted(index: Int) = composeRule.selectOption(index).assertIsFocused()
 
     private fun assertNoHighlight() = items.indices.forEach { composeRule.selectOption(it).assertIsNotFocused() }
@@ -484,5 +554,8 @@ class SelectKeysTest {
 
         // 키 반복이 시작되는 500ms보다 길다.
         const val HOLD_MILLIS = 1000L
+
+        // 퇴장 모션의 중간.
+        const val EXITING_MILLIS = 48L
     }
 }

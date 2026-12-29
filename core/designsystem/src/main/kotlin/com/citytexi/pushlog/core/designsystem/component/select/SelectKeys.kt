@@ -99,7 +99,11 @@ internal fun <T : Any> selectListKeys(
     val pressed = remember { mutableStateOf<Key?>(null) }
     return Modifier.onPreviewKeyEvent { event ->
         when {
-            !state.acceptsInput -> false
+            !state.acceptsInput -> {
+                // 퇴장 중에 뗀 키를 기억하면, 같은 창이 다시 열렸을 때 새로 누르지 않은 키의 뗌이 실행된다.
+                pressed.value = null
+                false
+            }
             event.key in PickKeys -> {
                 if (pressed.isReleasedBy(event)) {
                     val index = highlight.indexIn(items)

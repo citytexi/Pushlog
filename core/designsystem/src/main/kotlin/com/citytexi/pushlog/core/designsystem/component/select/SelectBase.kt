@@ -88,7 +88,7 @@ internal fun <T : Any> SelectBase(
                 modifier =
                     Modifier.selectTriggerKeys(
                         openKey = openKey,
-                        isOpen = { openState.expanded },
+                        isOpen = { openState.isOpenOrClosing },
                         opensWithArrow = { currentInteractive && isLetterKeyboard(it) },
                         onOpen = { open(true) },
                         onMove = { highlight.moveByKey(it, items, selection.values) },
@@ -150,6 +150,9 @@ private class SelectOpenState(
 
     // 직전에 적용된 조합에서 목록이 떠 있었는지. 바뀌어도 다시 조합하지 않게 상태로 두지 않는다.
     private var shown = false
+
+    /** 열려 있거나, 닫기 요청이 아직 조합되지 않았는지. 이때 온 키가 닫히는 목록을 다시 열지 않게 한다. */
+    val isOpenOrClosing: Boolean get() = expanded || shown
 
     /** 떠 있던 목록은 비활성이 되어도 남긴다. 고를 때마다 저장하느라 잠깐 비활성이 되는 화면에서 닫히지 않게 한다. */
     fun isVisible(interactive: Boolean): Boolean = expanded && (interactive || shown)
