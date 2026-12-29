@@ -449,8 +449,12 @@ class SelectTriggerTest {
     /** [columns]에서 가장 넓게 칠해진 글자색. 글자의 가장자리에는 다른 색과 비슷한 중간색이 섞여 있다. 위아래 테두리는 빼고 센다. */
     private fun PixelMap.contentColor(columns: IntRange): Color {
         val rows = height / 4 until height * 3 / 4
-        return listOf(colors.neutral, colors.neutralMuted, colors.placeholder, colors.fgDisabled)
-            .maxBy { color -> pixelsOf(color).count { it.first in columns && it.second in rows } }
+        val counts =
+            listOf(colors.neutral, colors.neutralMuted, colors.placeholder, colors.fgDisabled)
+                .associateWith { color -> pixelsOf(color).count { it.first in columns && it.second in rows } }
+        val (color, count) = counts.maxBy { it.value }
+        assertTrue("no pixel has an expected content color", count > 0)
+        return color
     }
 
     /** 오른쪽 끝의 화살표가 위를 향하는지 본다. 꺾쇠는 두 팔이 벌어진 쪽의 가로 폭이 꼭짓점 쪽보다 넓다. */

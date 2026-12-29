@@ -305,10 +305,15 @@ class SelectListTest {
     }
 
     /** [columns]에서 가장 넓게 칠해진 글자색. 가장자리에는 다른 색과 비슷한 중간색이 섞여 있다. */
-    private fun PixelMap.contentColor(columns: IntRange): Color =
-        listOf(neutral, neutralSubtle, disabled).maxBy { color ->
-            columns.sumOf { x -> (0 until height).count { y -> this[x, y].near(color) } }
-        }
+    private fun PixelMap.contentColor(columns: IntRange): Color {
+        val counts =
+            listOf(neutral, neutralSubtle, disabled).associateWith { color ->
+                columns.sumOf { x -> (0 until height).count { y -> this[x, y].near(color) } }
+            }
+        val (color, count) = counts.maxBy { it.value }
+        assertTrue("no pixel has an expected content color", count > 0)
+        return color
+    }
 
     private fun PixelMap.columnsOf(color: Color): List<Int> =
         (0 until width).filter { x -> (0 until height).any { y -> this[x, y].near(color) } }
