@@ -356,6 +356,7 @@ M 6.294 9.291 C 6.686 8.902 7.319 8.903 7.709 9.294 L 11.985 13.588 L 16.297 9.3
 
 ```kotlin
 Modifier
+    .semantics { collectionItemInfo = ... } // §8.2
     .focusRequester(requester)
     .onFocusChanged { ... }              // §9.1
     .pushlogOptionArea(selected, source, enabled, onClick)
@@ -665,7 +666,7 @@ internal class SelectHighlight {
 - Enter와 Space는 누를 때 어떤 키인지 기억하고 뗄 때 실행한다. 두 이벤트를 모두 소비해 포커스가 있는 줄의 클릭이 함께 돌지 않게 한다. 누름을 받지 못한 뗌과 반복 이벤트는 실행하지 않는다. Compose의 클릭도 뗄 때 실행한다. 누를 때 닫으면 누른 채 오는 반복 이벤트가 트리거로 가서 목록이 다시 열릴 수도 있다(추정).
 - 떠 있는 채 `interactive`가 거짓이 되어도 이 표는 그대로다. 위, 아래, Home, End와 마우스는 강조를 옮긴다. 강조가 없을 때의 Enter와 Space는 닫는다. 강조된 항목이 있으면 Enter와 Space는 고르지도 닫지도 않는다(§7.3의 1번). SEED의 `handleOpenKeyDown`은 `interactive`를 확인하지 않고, 값을 바꾸는 `selectValue`만 확인한다.
 - 강조가 없을 때 닫기는 `state.request`를 거친다.
-- 강조가 옮겨 갈 때마다 `SelectListScroll.reveal`로 그 줄을 보이게 한다. 아직 한 번도 재지 않았으면 첫 측정이 맞춘다.
+- 키보드가 강조를 옮길 때마다 `SelectListScroll.reveal`로 그 줄을 보이게 한다. 포커스를 옮기는 줄의 effect(§9.1)가 함께 부른다. 스크롤은 목록 창의 조합에 있어 트리거의 키 처리에서는 부를 수 없기 때문이다. 아직 한 번도 재지 않았으면 첫 측정이 맞춘다.
 - 다중 선택에서 항목을 고르거나 해제해도 강조는 그 자리에 남는다.
 
 ## 10. 접근성
