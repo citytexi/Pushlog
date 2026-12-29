@@ -17,6 +17,7 @@ import com.citytexi.pushlog.core.designsystem.component.overlay.sendBack
 import com.citytexi.pushlog.core.designsystem.component.overlay.tapOutside
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +34,7 @@ class SelectOpenStateTest {
     private var value by mutableStateOf<Int?>(null)
     private var enabled by mutableStateOf(true)
     private var readOnly by mutableStateOf(false)
+    private var itemCount = 3
     private var sheetVisible by mutableStateOf(false)
     private val changes = mutableListOf<Int>()
 
@@ -107,6 +109,39 @@ class SelectOpenStateTest {
 
     @Test
     fun restoreWhenReadOnly() = assertNotRestored { readOnly = it }
+
+    @Test
+    fun openAfterBlockedRestoreStartsOverWhenDisabled() = assertStartsOverAfterBlockedRestore { enabled = !it }
+
+    @Test
+    fun openAfterBlockedRestoreStartsOverWhenReadOnly() = assertStartsOverAfterBlockedRestore { readOnly = it }
+
+    @Test
+    fun restoreAfterReopeningKeepsScroll() {
+        showLongSelect()
+        open()
+        composeRule.pressBack()
+        open()
+        scrollToTop()
+        recreate()
+        composeRule.assertSelectWindows(1)
+        assertEquals(0f, composeRule.scrollValue())
+    }
+
+    @Test
+    fun reopeningDuringExitKeepsScroll() {
+        showLongSelect()
+        val click = composeRule.selectTrigger().clickAction()
+        open()
+        scrollToTop()
+        composeRule.mainClock.autoAdvance = false
+        beginExit()
+        composeRule.changeNow { click() }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        composeRule.assertSelectWindows(1)
+        assertEquals(0f, composeRule.scrollValue())
+    }
 
     @Test
     fun closesWithParentSheet() {
@@ -206,6 +241,35 @@ class SelectOpenStateTest {
         composeRule.assertSelectWindows(0)
     }
 
+    /** 막혀서 쓰이지 않은 복원값이 나중에 새로 연 목록에 들어가면 고른 항목이 보이지 않는다. */
+    private fun assertStartsOverAfterBlockedRestore(block: (Boolean) -> Unit) {
+        showLongSelect()
+        open()
+        val revealed = composeRule.scrollValue()
+        assertTrue("selection needs no scroll", revealed > 0f)
+        scrollToTop()
+        block(true)
+        composeRule.waitForIdle()
+        recreate()
+        composeRule.assertSelectWindows(0)
+        block(false)
+        composeRule.waitForIdle()
+        open()
+        assertEquals(revealed, composeRule.scrollValue())
+    }
+
+    private fun showLongSelect() {
+        itemCount = 50
+        value = 40
+        showSelect()
+    }
+
+    private fun scrollToTop() {
+        composeRule.selectListScroller().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -10_000f) }
+        composeRule.waitForIdle()
+        assertEquals(0f, composeRule.scrollValue())
+    }
+
     /** 뒤로 가기를 보내고 퇴장 모션의 중간까지 간다. 시계가 멈춰 있어야 한다. */
     private fun beginExit() {
         composeRule.changeNow { sendBack() }
@@ -235,7 +299,7 @@ class SelectOpenStateTest {
                 changes += it
                 value = it
             },
-            groups = listOf(PushlogSelectGroup(numberedItems(3))),
+            groups = listOf(PushlogSelectGroup(numberedItems(itemCount))),
             contentDescription = SELECT_NAME,
             enabled = enabled,
             readOnly = readOnly,

@@ -105,6 +105,7 @@ internal fun <T : Any> SelectBase(
                     paneTitle = paneTitle,
                     onPick = onPick,
                     onDismiss = openState::close,
+                    restoresScroll = openState.isRestored,
                     modifier = selectListKeys(state, items, selection, highlight, onPick, openState::close),
                 )
             }
@@ -148,6 +149,13 @@ private class SelectOpenState(
     var expanded by expanded
         private set
 
+    /**
+     * 열린 채 복원되어 한 번도 새로 열지 않았으면 true.
+     * 비활성이라 복원이 막히면 저장된 스크롤 자리가 쓰이지 않고 남는다. 나중에 새로 연 목록이 그것을 이어받지 않게 한다.
+     */
+    var isRestored = expanded.value
+        private set
+
     // 직전에 적용된 조합에서 목록이 떠 있었는지. 바뀌어도 다시 조합하지 않게 상태로 두지 않는다.
     private var shown = false
 
@@ -168,6 +176,7 @@ private class SelectOpenState(
     fun open(start: Int?) {
         if (expanded) return
         expanded = true
+        isRestored = false
         start?.let(highlight::moveByKeyboard)
     }
 

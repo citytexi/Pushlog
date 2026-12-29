@@ -53,6 +53,7 @@ internal fun TestSelectList(
         paneTitle = "목록",
         onPick = onPick,
         onDismiss = {},
+        restoresScroll = true,
         modifier = Modifier.testTag(SELECT_LIST),
     )
 }

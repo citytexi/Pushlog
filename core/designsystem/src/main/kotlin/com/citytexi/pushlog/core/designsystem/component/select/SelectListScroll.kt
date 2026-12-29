@@ -1,7 +1,6 @@
 package com.citytexi.pushlog.core.designsystem.component.select
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.saveable.Saver
@@ -76,14 +75,17 @@ internal class SelectListScroll(
     )
 }
 
+/** [restoresScroll]이 거짓이면 저장된 자리가 있어도 버리고 처음부터 시작한다. 처음 조합할 때의 값만 본다. */
 @Composable
-internal fun rememberSelectListScroll(): SelectListScroll {
-    val state = rememberScrollState()
-    return rememberSaveable(
-        state,
-        saver = Saver(save = { it.revealed }, restore = { SelectListScroll(state, it) }),
-    ) { SelectListScroll(state, revealed = false) }
-}
+internal fun rememberSelectListScroll(restoresScroll: Boolean): SelectListScroll =
+    rememberSaveable(saver = selectListScrollSaver(restoresScroll)) { SelectListScroll(ScrollState(0), revealed = false) }
+
+/** 아직 맞추지 않은 목록은 항목이 없어 스크롤도 0이다. 저장하지 않으면 처음 상태로 돌아온다. */
+private fun selectListScrollSaver(restoresScroll: Boolean): Saver<SelectListScroll, Int> =
+    Saver(
+        save = { scroll -> scroll.state.value.takeIf { scroll.revealed } },
+        restore = { value -> if (restoresScroll) SelectListScroll(ScrollState(value), revealed = true) else null },
+    )
 
 /**
  * 맞출 항목 [target]이 보이게 [scroll]의 값을 옮긴다. `verticalScroll` 바로 바깥에 둔다.

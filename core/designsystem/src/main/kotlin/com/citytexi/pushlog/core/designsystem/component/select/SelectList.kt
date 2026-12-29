@@ -38,6 +38,7 @@ private val DividerHeight = 1.dp
 
 /**
  * 목록 창의 내용. 창 없이도 조합할 수 있다. [modifier]는 겉면에 붙고, 목록이 받을 키를 여기서 처리한다.
+ * [restoresScroll]은 화면을 다시 만들기 전에 저장한 스크롤 자리를 이어 쓸지다.
  * 항목을 누르면 [onPick]을 부르기만 한다. 고를 수 있는 때인지는 부르는 쪽이 확인한다.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -51,9 +52,10 @@ internal fun <T : Any> SelectList(
     paneTitle: String,
     onPick: (PushlogSelectItem<T>) -> Unit,
     onDismiss: () -> Unit,
+    restoresScroll: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = rememberSelectListScroll()
+    val scroll = rememberSelectListScroll(restoresScroll)
     val items = entries.items()
     val paddingY = PushlogTheme.dimension.x2
     ClearHighlightOnTouch(highlight)
