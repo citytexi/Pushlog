@@ -224,6 +224,8 @@ internal fun <T : Any> SelectList(
     paneTitle: String,
     onPick: (PushlogSelectItem<T>) -> Unit,
     onDismiss: () -> Unit,
+    restoresScroll: Boolean, // §8.3
+    modifier: Modifier = Modifier, // 목록의 키 처리(§9.3)
 )
 
 internal sealed interface SelectEntry<out T : Any> {
@@ -383,19 +385,33 @@ Modifier
 
 `SelectBase`의 바깥은 `Box(modifier, propagateMinConstraints = true)`이고 그 안에 트리거와 `AnchorLayer`를 둔다. 앵커는 이 `Box`다. 호출하는 쪽이 `modifier`로 준 padding은 앵커의 너비에 들어가지 않는다.
 
-열림은 값 둘로 정한다. 둘 다 `SelectBase`가 갖는다.
+열림은 값 둘로 정한다. 둘 다 `SelectBase`가 `remember`로 가진 `SelectOpenState`에 있다.
 
 ```kotlin
-var expanded by rememberSaveable { mutableStateOf(false) }
-val shown = remember { ShownFlag() }            // var value = false 하나를 가진 일반 클래스. 상태가 아니고 저장하지 않는다
-val visible = expanded && (interactive || shown.value)
-SideEffect {
-    if (expanded && !visible) {
-        expanded = false
-        highlight.clear()
+@Stable
+private class SelectOpenState(expanded: MutableState<Boolean>) { // rememberSaveable { mutableStateOf(false) }
+    val highlight = SelectHighlight(isOpen = { expanded.value })
+
+    var expanded by expanded
+        private set
+    var isRestored = expanded.value // §8.3
+        private set
+    private var shown = false // 상태가 아니고 저장하지 않는다
+
+    fun isVisible(interactive: Boolean): Boolean = expanded && (interactive || shown)
+
+    fun onComposed(visible: Boolean) {
+        if (expanded && !visible) close()
+        shown = visible
     }
-    shown.value = visible
+
+    fun open(start: Int?)
+    fun close() // expanded를 false로 바꾸고 강조를 지운다
 }
+
+// SelectBase
+val visible = openState.isVisible(interactive)
+SideEffect { openState.onComposed(visible) }
 ```
 
 - `expanded`는 열어 달라는 요청이다. 여는 동작은 불린 순간에 마지막 조합의 `interactive`가 참일 때만 이것을 `true`로 바꾼다.
@@ -521,7 +537,7 @@ OverlayListPanel(modifier = 키 처리)
       그룹 라벨, 항목 줄, 구분선
 ```
 
-- 그룹 라벨, 항목 줄, 구분선은 각각 `Layout`의 자식 하나다. 목록의 칸은 `SelectEntry` 목록으로 만들고 칸마다 노드 하나를 낸다. 이 목록은 §4의 문구처럼 `remember`하지 않고 `SelectBase`의 조합에서 `groups`로 만든다. `groups`를 키로 `remember`하면 그룹이나 항목의 목록을 제자리에서 바꿀 때 옛 칸이 남는다. 키 처리는 마지막 조합의 칸을 `rememberUpdatedState`로 읽는다.
+- 그룹 라벨, 항목 줄, 구분선은 각각 `Layout`의 자식 하나다. 목록의 칸은 `SelectEntry` 목록으로 만들고 칸마다 노드 하나를 낸다. 이 목록은 §4의 문구처럼 `remember`하지 않고 `SelectBase`의 조합에서 `groups`로 만든다. `groups`를 키로 `remember`하면 그룹이나 항목의 목록을 제자리에서 바꿀 때 옛 칸이 남는다. 키 처리는 조합마다 새 항목 목록을 modifier로 받는다.
 - `MeasurePolicy`는 자식을 부모의 너비로 재고 위에서부터 이어 붙인다. 재면서 항목마다 위쪽과 아래쪽 자리를 `SelectListScroll`에 적는다.
 - 순번은 직접 준다. 이 `Layout`에 `collectionInfo = CollectionInfo(rowCount = 항목 수, columnCount = 1)`을, 항목 줄의 가장 바깥에 `collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)`을 준다. 항목 수와 순번에 그룹 라벨과 구분선은 넣지 않고 비활성 항목은 넣는다.
 - `selectableGroup()`은 붙이지 않는다. Compose는 이것이 있으면 보이는 자리로 가로 묶음인지 세로 묶음인지 짐작해, 직접 준 순번까지 덮는다. 가려진 줄의 자리는 (0, 0)으로 계산되므로, 가로 화면처럼 목록이 낮고 넓으면 세로 목록을 가로로 판단해 행 번호가 모두 0이 된다(`CollectionInfo.android.kt`, 1.11.2 소스).
@@ -538,10 +554,14 @@ internal class SelectListScroll(
     fun recordItem(index: Int, top: Int, bottom: Int)
     fun itemAt(viewportY: Float): Int?
     fun reveal(index: Int)
+
+    /** 돌고 있는 스크롤을 멈춘다. */
+    suspend fun stop()
 }
 
+/** [restoresScroll]이 거짓이면 저장된 자리를 버린다. */
 @Composable
-internal fun rememberSelectListScroll(): SelectListScroll
+internal fun rememberSelectListScroll(restoresScroll: Boolean): SelectListScroll
 
 /** 이미 보이면 [scroll] 그대로다. 아니면 가까운 쪽 끝에 [margin]을 두고 맞춘 값이다. */
 internal fun revealedScroll(
@@ -573,11 +593,13 @@ internal fun revealedScroll(
 
 직전에 보였는지는 안쪽을 재기 전의 스크롤 값과 직전 뷰포트 높이로 판단한다. 직전 뷰포트 높이는 저장하지 않는다.
 
-**회전 복원:** `revealed`는 `rememberSaveable`로 저장하고 스크롤 값은 `rememberScrollState`가 저장한다. 화면을 다시 만들면 `revealed`가 참으로 돌아오고 직전 뷰포트를 모르므로, 첫 측정은 복원된 자리를 덮지 않는다. 창이 낮아져 고른 항목이 보이지 않아도 사용자가 보던 자리를 지킨다. 그 뒤에 뷰포트가 더 낮아지면 위 표를 따른다. 닫으면 창의 조합이 사라지므로 다음에 열 때는 `revealed`가 거짓에서 시작한다.
+**회전 복원:** `rememberSelectListScroll`이 스크롤 값을 저장하고, 저장된 값이 있으면 `revealed`를 참으로 본다. `revealed`가 거짓이면 저장하지 않는다. 이때는 항목이 없어 스크롤도 0이다. 화면을 다시 만들면 `revealed`가 참으로 돌아오고 직전 뷰포트를 모르므로, 첫 측정은 복원된 자리를 덮지 않는다. 창이 낮아져 고른 항목이 보이지 않아도 사용자가 보던 자리를 지킨다. 그 뒤에 뷰포트가 더 낮아지면 위 표를 따른다. 닫으면 창의 조합이 사라지므로 다음에 열 때는 `revealed`가 거짓에서 시작한다.
+
+저장된 자리는 열린 채 복원된 목록이 그대로 이어질 때만 쓴다. 비활성이나 읽기 전용이라 복원이 막히면(§7.1) 창이 만들어지지 않아 저장된 자리가 쓰이지 않고 남는다. 이것을 나중에 새로 연 목록이 이어받으면 고른 항목이 보이지 않는다. 그래서 `SelectOpenState.isRestored`가 복원된 뒤 `open()`이 불렸는지를 기억하고, 불렸으면 목록이 저장된 자리를 버린다. 이 값은 창의 내용을 처음 조합할 때만 본다. 퇴장 중에 다시 연 같은 창은 스크롤 자리를 지킨다.
 
 **한계:** 프로세스가 죽었다 돌아온 뒤 항목이 늦게 오면 스크롤이 맨 위로 간다. `ScrollState`는 내용이 줄면 값을 낮추고 되돌리지 않는다. 받아들인다.
 
-키보드로 강조가 옮겨 갈 때는 `reveal(index)`이 같은 계산을 바로 한다. 모션은 없다. SEED도 모션 없이 옮긴다.
+키보드로 강조가 옮겨 갈 때는 돌고 있는 스크롤을 `stop()`으로 멈춘 뒤 `reveal(index)`이 같은 계산을 바로 한다. 멈추지 않으면 남은 관성이 강조된 줄을 다시 밀어낸다. 끌기와 휠도 멈추도록 `MutatePriority.PreventUserInput`으로 부른다. 그보다 낮으면 끄는 동안 줄의 effect가 취소되어 포커스도 옮기지 못한다. 측정 중에 맞추는 경로에서는 멈추지 않는다. 모션은 없다. SEED도 모션 없이 옮긴다.
 
 **Compose의 포커스 스크롤을 끈다.** 줄이 실제 포커스를 받거나, 포커스된 줄이 뷰포트가 줄어 잘리면 `verticalScroll` 안의 `ContentInViewNode`도 스크롤 애니메이션을 시작한다. 이 애니메이션은 우리가 옮기기 전의 자리로 거리를 구할 수 있어, 겹치면 최종 자리가 `revealedScroll`의 결과와 달라질 수 있다. 그래서 이동을 `SelectListScroll` 한 곳에 모은다. `SelectList`가 목록을 `LocalBringIntoViewSpec`으로 감싸고, `calculateScrollDistance`가 늘 0을 돌려주는 `BringIntoViewSpec`을 준다. `ContentInViewNode`는 보이는지도 이 함수로 판단하므로 애니메이션을 시작하지 않는다. Tab으로 옮긴 줄은 강조가 따라가면서 `reveal`이 보이게 한다(§9.1). 스크린 리더의 "화면에 보이기"는 의미 정보의 스크롤 동작을 쓰므로 그대로다.
 
@@ -621,7 +643,7 @@ internal class SelectHighlight(
 - 강조가 기준이고 포커스는 따라간다. 키 처리와 그림은 `index`만 본다. 포커스를 옮기지 못해도 조작은 된다.
 - 키보드가 강조를 옮기면 그 줄에 `requestFocus()`를 부른다. SEED는 `aria-activedescendant`로 강조된 항목을 스크린 리더에 알리지만 Android에는 이것이 없어, 포커스를 실제로 옮겨야 알릴 수 있다. 줄이 `highlighted && byKeyboard`가 된 조합의 `LaunchedEffect`에서 부른다. 열 때 강조가 이미 있으면 첫 조합의 effect가 부르고, 묶음(`overlayPane`)은 안의 요소가 잡은 포커스를 뺏지 않는다. 실패하면 포커스는 묶음에 남는다.
 - 마우스가 강조를 옮길 때는 포커스를 옮기지 않는다. 다음 방향키는 강조된 줄에서 이어진다.
-- Tab으로 포커스가 다른 줄로 가면 강조가 따라간다. 줄이 포커스를 받으면 `onFocusChanged`가 `moveByKeyboard`를 부르고 그 줄을 보이게 한다. 같은 순번이면 아무 일도 하지 않는다. 터치 방식에서는 줄이 포커스를 받지 않는다.
+- Tab으로 포커스가 다른 줄로 가면 강조가 따라간다. 줄이 포커스를 받으면 `onFocusChanged`가 `moveByKeyboard`를 부르고 그 줄을 보이게 한다. 키보드가 이미 강조한 줄이면 아무 일도 하지 않는다. 마우스가 강조한 줄이면 순번이 같아도 부른다. 휠로 가려져 있을 수 있기 때문이다. 마우스로 줄을 눌러도 포커스는 오지 않으므로 마우스의 강조는 그대로다. 터치 방식에서는 줄이 포커스를 받지 않는다.
 - 입력 방식이 `Touch`로 바뀌면 키보드가 만든 강조를 지운다. 목록 창 안에서 읽은 `LocalInputModeManager`를 본다. 처음 값에는 반응하지 않고 바뀔 때만 반응한다.
 - 마우스가 만든 강조는 남긴다. 마우스를 눌렀을 때의 입력 방식은 Android 버전마다 다르다. API 26~29의 `ViewRootImpl`은 터치스크린에서 온 이벤트만 터치로 보므로 마우스를 누르면 `Keyboard`가 된다. API 30부터는 누른 도구와 상관없이 `Touch`가 된다. 그래서 키보드로 옮긴 뒤 항목이 아닌 자리를 마우스로 누르면, API 30부터는 강조가 지워지고 그 전에는 남는다. SEED는 남긴다.
 
