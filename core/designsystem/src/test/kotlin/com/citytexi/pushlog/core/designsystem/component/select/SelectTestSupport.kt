@@ -1,5 +1,8 @@
 package com.citytexi.pushlog.core.designsystem.component.select
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,4 +33,14 @@ internal fun ComposeTestRule.assertSelectWindows(count: Int) = onAllNodes(isDial
 internal fun SemanticsNodeInteraction.clickAction(): () -> Unit {
     val action = checkNotNull(fetchSemanticsNode().config[SemanticsActions.OnClick].action)
     return { action() }
+}
+
+/** 그려졌는지만 적는 아이콘. */
+internal class RecordingPainter : Painter() {
+    var drawn = false
+    override val intrinsicSize = Size.Unspecified
+
+    override fun DrawScope.onDraw() {
+        drawn = true
+    }
 }

@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** 밀도가 1이라 dp와 px가 같다. */
 @RunWith(RobolectricTestRunner::class)
@@ -153,6 +156,37 @@ class PushlogSelectTest {
         assertListPlace(anchorTop = 480.dp, listTop = 8.dp, height = 464.dp)
     }
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun prefixIconRule() {
+        val own = RecordingPainter()
+        val fallback = RecordingPainter()
+        groups =
+            listOf(PushlogSelectGroup(listOf(PushlogSelectItem(0, itemLabel(0), prefixIcon = own), PushlogSelectItem(1, itemLabel(1)))))
+        show(prefixIcon = fallback)
+        // 같은 모습이 이어지면 다시 그리지 않아 셀 수 없다. 앞뒤의 문구가 다르게 늘어놓는다.
+        listOf(0 to own, null to fallback, 1 to fallback, MISSING to fallback).forEach { (selected, expected) ->
+            value = selected
+            composeRule.waitForIdle()
+            listOf(own, fallback).forEach { it.drawn = false }
+            composeRule.selectTrigger().captureToImage()
+            assertEquals("own icon for $selected", expected === own, own.drawn)
+            assertEquals("prefixIcon for $selected", expected === fallback, fallback.drawn)
+        }
+    }
+
+    @Test
+    fun missingValueShowsPlaceholder() {
+        value = MISSING
+        show()
+        assertEquals("$SELECT_NAME, $PLACEHOLDER", composeRule.selectTriggerName())
+        assertEquals(emptyList<Int>(), changes)
+
+        groups = listOf(PushlogSelectGroup(numberedItems(MISSING + 1)))
+        composeRule.waitForIdle()
+        assertEquals("$SELECT_NAME, ${itemLabel(MISSING)}", composeRule.selectTriggerName())
+    }
+
     private fun assertListPlace(
         anchorTop: Dp,
         listTop: Dp,
@@ -192,7 +226,7 @@ class PushlogSelectTest {
         composeRule.assertSelectWindows(1)
     }
 
-    private fun show() {
+    private fun show(prefixIcon: Painter? = null) {
         composeRule.setContent {
             PushlogTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
@@ -204,6 +238,8 @@ class PushlogSelectTest {
                         },
                         groups = groups,
                         modifier = Modifier.offset(y = top).width(width).padding(horizontal = 20.dp),
+                        placeholder = PLACEHOLDER,
+                        prefixIcon = prefixIcon,
                         contentDescription = SELECT_NAME,
                     )
                 }
@@ -215,5 +251,7 @@ class PushlogSelectTest {
     private companion object {
         const val GROUP = "묶음"
         const val LAST = 3
+        const val MISSING = 9
+        const val PLACEHOLDER = "고르세요"
     }
 }

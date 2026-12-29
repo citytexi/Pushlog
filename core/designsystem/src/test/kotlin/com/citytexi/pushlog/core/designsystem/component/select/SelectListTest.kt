@@ -174,6 +174,22 @@ class SelectListTest {
         assertTrue("measure was not counted", measures > 0)
     }
 
+    // 누른 채 목록 밖으로 끌면 이런 자리가 온다.
+    @Test
+    fun itemAtIgnoresPlacesOutsideViewport() {
+        val scroll = SelectListScroll(ScrollState(0), revealed = false)
+        scroll.recordItem(0, 0, 100)
+        scroll.recordItem(1, 100, 1000)
+        composeRule.setContent {
+            Box(Modifier.height(100.dp).verticalScroll(scroll.state)) { Box(Modifier.size(100.dp, 1000.dp)) }
+        }
+        composeRule.runOnIdle { scroll.state.dispatchRawDelta(50f) }
+        composeRule.runOnIdle {
+            assertEquals(listOf(0, 1), listOf(0f, 99f).map(scroll::itemAt))
+            assertEquals(listOf(null, null), listOf(-1f, 100f).map(scroll::itemAt))
+        }
+    }
+
     @OptIn(InternalComposeTracingApi::class)
     private fun countRowCompositions(change: () -> Unit): Int {
         val tracer = RowTracer()
