@@ -91,7 +91,8 @@ internal fun <T : Any> SelectBase(
                         isOpen = { openState.isOpenOrClosing },
                         opensWithArrow = { currentInteractive && isLetterKeyboard(it) },
                         onOpen = { open(true) },
-                        onMove = { highlight.moveByKey(it, items, selection.values) },
+                        // 닫기를 요청한 뒤에 옮기면 지운 강조가 닫히는 목록에 다시 생긴다.
+                        onMove = { if (openState.expanded) highlight.moveByKey(it, items, selection.values) },
                     ),
             )
             SelectLayer(visible = visible, onDismiss = openState::close) { state ->

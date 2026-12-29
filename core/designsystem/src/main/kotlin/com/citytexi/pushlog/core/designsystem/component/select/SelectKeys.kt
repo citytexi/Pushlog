@@ -54,19 +54,22 @@ internal class TriggerOpenKey {
 
 /**
  * 트리거가 받을 키. 닫혀 있으면 [opensWithArrow]인 위아래 방향키로 [onOpen]을 부른다. Enter와 Space는 표면의 클릭에 맡긴다.
- * 열려 있으면 [onMove]로 강조를 옮기고 나머지 키도 소비한다. 목록 창이 포커스를 받기 전에 온 키가 뒤 화면을 움직이거나, 연 키의 반복이 항목을 고르지 않게 한다.
+ * 열려 있으면 [onMove]에 넘기고, 강조를 옮기는 키와 Enter, Space를 소비한다. 목록 창이 포커스를 받기 전에 온 키가 뒤 화면을 움직이거나, 연 키의 반복이 항목을 고르지 않게 한다.
  */
 internal fun Modifier.selectTriggerKeys(
     openKey: TriggerOpenKey,
     isOpen: () -> Boolean,
     opensWithArrow: (KeyEvent) -> Boolean,
     onOpen: () -> Unit,
-    onMove: (KeyEvent) -> Boolean,
+    onMove: (KeyEvent) -> Unit,
 ): Modifier =
     onFocusChanged { if (!it.hasFocus) openKey.clear() }
         .onPreviewKeyEvent { event ->
             when {
-                isOpen() -> onMove(event) || event.key in PickKeys
+                isOpen() -> {
+                    onMove(event)
+                    event.key in MoveKeys || event.key in PickKeys
+                }
                 event.key in ArrowKeys && event.type == KeyEventType.KeyDown && opensWithArrow(event) -> {
                     openKey.clear()
                     onOpen()

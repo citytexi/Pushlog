@@ -4,6 +4,7 @@ import android.view.KeyEvent.ACTION_DOWN
 import android.view.KeyEvent.ACTION_UP
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_ENTER
+import android.view.KeyEvent.KEYCODE_MOVE_END
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -162,7 +163,7 @@ class SelectKeysTest {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         composeRule.setContent {
             Column {
-                Box(Modifier.selectTriggerKeys(openKey, { false }, { false }, {}, { false })) {
+                Box(Modifier.selectTriggerKeys(openKey, { false }, { false }, {}, {})) {
                     Box(Modifier.testTag(TARGET).size(10.dp).focusable())
                 }
                 Box(Modifier.testTag(NEXT).size(10.dp).focusable())
@@ -423,17 +424,42 @@ class SelectKeysTest {
 
     // 닫힘이 조합되기 전에 온 키로 다시 열리면 고른 뒤에도 목록이 남는다.
     @Test
-    fun arrowAfterCloseRequestDoesNotReopen() {
+    fun arrowAfterPickDoesNotReopen() {
         show()
         openWith(Key.Enter)
         val pick = composeRule.selectOption(1).clickAction()
-        closeThenPressDownOnTrigger { pick() }
+        composeRule.runOnUiThread(closeThenPressOnTrigger(KEYCODE_DPAD_DOWN) { pick() })
         assertClosedWith(listOf(1))
+    }
 
-        changes.clear()
+    @Test
+    fun arrowAfterBackDoesNotReopen() {
+        show()
         openWith(Key.Enter)
-        closeThenPressDownOnTrigger { sendBack() }
+        composeRule.runOnUiThread(closeThenPressOnTrigger(KEYCODE_DPAD_DOWN) { sendBack() })
         assertClosedWith()
+    }
+
+    // 퇴장 중에는 강조를 직접 볼 수 없다. 강조가 생기면 그 줄로 스크롤하므로, 같은 창을 다시 열어 스크롤 자리로 본다.
+    @Test
+    fun keyAfterCloseRequestDoesNotMoveHighlight() {
+        items = numberedItems(LONG_LIST)
+        show()
+        val reopen = composeRule.selectTrigger().clickAction()
+        openWith(Key.Enter)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.changeNow(closeThenPressOnTrigger(KEYCODE_MOVE_END) { sendBack() })
+        composeRule.mainClock.advanceTimeBy(EXITING_MILLIS)
+        composeRule.assertSelectWindows(1)
+        composeRule.changeNow { reopen() }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(0f, composeRule.scrollValue())
+
+        // 대조군: 닫기를 요청하지 않았으면 같은 키가 끝까지 스크롤한다.
+        composeRule.runOnUiThread(closeThenPressOnTrigger(KEYCODE_MOVE_END) {})
+        composeRule.waitForIdle()
+        assertTrue(composeRule.scrollValue() > 0f)
     }
 
     // 퇴장 중에 뗀 키를 계속 누른 것으로 알면, 다시 연 목록에서 새로 누르지 않은 키의 뗌이 목록을 닫는다.
@@ -478,13 +504,16 @@ class SelectKeysTest {
         assertHighlighted(4)
     }
 
-    /** [close]와 트리거의 아래 키를 같은 프레임에 보낸다. */
-    private fun closeThenPressDownOnTrigger(close: () -> Unit) {
+    /** [close]와 트리거의 키 [code]를 잇달아 보내는 동작. 메인 스레드에서 한 번에 불러야 같은 프레임이 된다. */
+    private fun closeThenPressOnTrigger(
+        code: Int,
+        close: () -> Unit,
+    ): () -> Unit {
         val root = checkNotNull(composeRule.selectTrigger().fetchSemanticsNode().root)
-        composeRule.runOnUiThread {
+        return {
             close()
-            root.sendKeyEvent(KeyEvent(android.view.KeyEvent(ACTION_DOWN, KEYCODE_DPAD_DOWN)))
-            root.sendKeyEvent(KeyEvent(android.view.KeyEvent(ACTION_UP, KEYCODE_DPAD_DOWN)))
+            root.sendKeyEvent(KeyEvent(android.view.KeyEvent(ACTION_DOWN, code)))
+            root.sendKeyEvent(KeyEvent(android.view.KeyEvent(ACTION_UP, code)))
         }
     }
 
@@ -557,5 +586,8 @@ class SelectKeysTest {
 
         // 퇴장 모션의 중간.
         const val EXITING_MILLIS = 48L
+
+        // 한 화면에 다 들어가지 않는 수.
+        const val LONG_LIST = 40
     }
 }
