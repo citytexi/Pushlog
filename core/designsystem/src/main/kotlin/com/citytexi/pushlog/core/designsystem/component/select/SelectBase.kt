@@ -91,8 +91,7 @@ internal fun <T : Any> SelectBase(
                         isOpen = { openState.isOpenOrClosing },
                         opensWithArrow = { currentInteractive && isLetterKeyboard(it) },
                         onOpen = { open(true) },
-                        // 닫기를 요청한 뒤에 옮기면 지운 강조가 닫히는 목록에 다시 생긴다.
-                        onMove = { if (openState.expanded) highlight.moveByKey(it, items, selection.values) },
+                        onMove = { highlight.moveByKey(it, items, selection.values) },
                     ),
             )
             SelectLayer(visible = visible, onDismiss = openState::close) { state ->
@@ -143,7 +142,7 @@ private fun SelectLayer(
 private class SelectOpenState(
     expanded: MutableState<Boolean>,
 ) {
-    val highlight = SelectHighlight()
+    val highlight = SelectHighlight(isOpen = { expanded.value })
 
     /** 열어 달라는 요청. */
     var expanded by expanded
@@ -169,8 +168,6 @@ private class SelectOpenState(
     fun open(start: Int?) {
         if (expanded) return
         expanded = true
-        // 닫는 동안 온 키나 마우스가 옮긴 강조가 남아 있을 수 있다.
-        highlight.clear()
         start?.let(highlight::moveByKeyboard)
     }
 

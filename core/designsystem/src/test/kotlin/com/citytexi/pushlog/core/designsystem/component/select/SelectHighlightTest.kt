@@ -73,7 +73,7 @@ class SelectHighlightTest {
 
     @Test
     fun mouseMoveReplacesKeyboard() {
-        val highlight = SelectHighlight()
+        val highlight = SelectHighlight { true }
 
         highlight.moveByKeyboard(1)
         assertTrue(highlight.byKeyboard)
@@ -85,7 +85,7 @@ class SelectHighlightTest {
 
     @Test
     fun keyboardMovesCountRepeatedMoves() {
-        val highlight = SelectHighlight()
+        val highlight = SelectHighlight { true }
 
         repeat(2) { highlight.moveByKeyboard(1) }
         assertEquals(2, highlight.keyboardMoves)
@@ -95,7 +95,7 @@ class SelectHighlightTest {
 
     @Test
     fun clearRemovesHighlight() {
-        val highlight = SelectHighlight()
+        val highlight = SelectHighlight { true }
         highlight.moveByKeyboard(1)
 
         highlight.clear()

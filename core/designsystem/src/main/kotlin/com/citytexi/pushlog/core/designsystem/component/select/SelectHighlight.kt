@@ -8,10 +8,13 @@ import androidx.compose.runtime.setValue
 
 /**
  * 목록 전체에 하나뿐인 강조. [index]는 비활성 항목도 넣어 센 항목의 순번이다.
+ * [isOpen]이 거짓이면 옮기지 않는다. 닫기를 요청한 뒤 조합되기 전에는 키, 마우스, 포커스가 아직 목록으로 와서, 지운 강조가 닫히는 목록에 다시 생긴다.
  * 항목이 줄면 [index]가 범위를 벗어날 수 있다. 항목을 찾을 때는 [indexIn]으로 읽는다.
  */
 @Stable
-internal class SelectHighlight {
+internal class SelectHighlight(
+    private val isOpen: () -> Boolean,
+) {
     var index: Int? by mutableStateOf(null)
         private set
     var byKeyboard: Boolean by mutableStateOf(false)
@@ -25,12 +28,14 @@ internal class SelectHighlight {
     fun indexIn(items: List<*>): Int? = index?.takeIf { it in items.indices }
 
     fun moveByKeyboard(index: Int) {
+        if (!isOpen()) return
         this.index = index
         byKeyboard = true
         keyboardMoves++
     }
 
     fun moveByMouse(index: Int) {
+        if (!isOpen()) return
         this.index = index
         byKeyboard = false
     }

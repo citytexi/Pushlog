@@ -43,7 +43,7 @@ class SelectListScrollTest {
     val composeRule = createEmptyComposeRule()
 
     private val scenario = ActivityScenario.launch(ComponentActivity::class.java)
-    private val highlight = SelectHighlight()
+    private val highlight = SelectHighlight { true }
     private var visible by mutableStateOf(true)
     private var groups by mutableStateOf(listOf(PushlogSelectGroup(numberedItems(COUNT))))
     private var selected = listOf(TARGET)

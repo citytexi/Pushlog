@@ -32,7 +32,7 @@ class SelectListPointerTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val highlight = SelectHighlight()
+    private val highlight = SelectHighlight { true }
     private val inputMode = FakeInputModeManager(InputMode.Keyboard)
     private var visible by mutableStateOf(true)
     private var anchorTop by mutableStateOf(100.dp)

@@ -62,7 +62,7 @@ class SelectListTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private var values by mutableStateOf(emptyList<Int>())
-    private val highlight = SelectHighlight()
+    private val highlight = SelectHighlight { true }
     private val picked = mutableListOf<Int>()
     private var neutral = Color.Unspecified
 
