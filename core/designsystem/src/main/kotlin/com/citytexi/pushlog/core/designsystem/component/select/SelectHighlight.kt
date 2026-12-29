@@ -2,12 +2,13 @@ package com.citytexi.pushlog.core.designsystem.component.select
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
  * 목록 전체에 하나뿐인 강조. [index]는 비활성 항목도 넣어 센 항목의 순번이다.
- * 항목이 줄어 범위를 벗어난 [index]는 읽는 쪽이 강조가 없는 것으로 본다.
+ * 항목이 줄면 [index]가 범위를 벗어날 수 있다. 항목을 찾을 때는 [indexIn]으로 읽는다.
  */
 @Stable
 internal class SelectHighlight {
@@ -16,9 +17,17 @@ internal class SelectHighlight {
     var byKeyboard: Boolean by mutableStateOf(false)
         private set
 
+    /** 키보드로 옮긴 횟수. 같은 항목으로 다시 옮겨도 늘어 줄의 effect가 다시 돈다. */
+    var keyboardMoves: Int by mutableIntStateOf(0)
+        private set
+
+    /** 강조된 순번. [items]의 범위를 벗어났으면 강조가 없는 것으로 본다. */
+    fun indexIn(items: List<*>): Int? = index?.takeIf { it in items.indices }
+
     fun moveByKeyboard(index: Int) {
         this.index = index
         byKeyboard = true
+        keyboardMoves++
     }
 
     fun moveByMouse(index: Int) {

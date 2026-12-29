@@ -27,8 +27,9 @@ import com.citytexi.pushlog.core.designsystem.component.pressable.pushlogPressSc
 import com.citytexi.pushlog.core.designsystem.theme.PushlogTheme
 
 /**
- * 항목 한 줄. [highlighted]와 [highlightedByKeyboard]는 [highlight]에서 목록이 읽어 준다. 줄이 직접 읽으면 강조가 옮겨 갈 때 모든 줄이 다시 조합된다.
- * 키보드가 이 줄을 강조하면 줄이 보이게 스크롤하고 포커스를 받는다. 반대로 포커스를 먼저 받으면 강조가 따라온다.
+ * 항목 한 줄. [highlighted]와 [keyboardMove]는 [highlight]에서 목록이 읽어 준다. 줄이 직접 읽으면 강조가 옮겨 갈 때 모든 줄이 다시 조합된다.
+ * [keyboardMove]는 키보드가 이 줄을 강조한 횟수 번호이고, 키보드 강조가 아니면 null이다.
+ * 바뀔 때마다 줄이 보이게 스크롤하고 포커스를 받는다. 반대로 포커스를 먼저 받으면 강조가 따라온다.
  */
 @Composable
 internal fun <T : Any> SelectItemRow(
@@ -36,7 +37,7 @@ internal fun <T : Any> SelectItemRow(
     item: PushlogSelectItem<T>,
     selected: Boolean,
     highlighted: Boolean,
-    highlightedByKeyboard: Boolean,
+    keyboardMove: Int?,
     size: PushlogSelectSize,
     highlight: SelectHighlight,
     scroll: SelectListScroll,
@@ -46,8 +47,9 @@ internal fun <T : Any> SelectItemRow(
     val dimension = PushlogTheme.dimension
     val source = remember { MutableInteractionSource() }
     val requester = remember { FocusRequester() }
-    LaunchedEffect(highlightedByKeyboard, index) {
-        if (highlightedByKeyboard) {
+    LaunchedEffect(keyboardMove, index) {
+        // effect는 조합보다 늦게 돈다. 그사이 옮겨 간 강조를 이 줄의 포커스가 되돌리지 않게 다시 확인한다.
+        if (keyboardMove != null && highlight.byKeyboard && highlight.index == index) {
             scroll.reveal(index)
             requester.requestFocus()
         }

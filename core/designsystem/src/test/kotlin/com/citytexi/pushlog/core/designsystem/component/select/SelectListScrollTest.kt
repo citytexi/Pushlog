@@ -2,6 +2,7 @@ package com.citytexi.pushlog.core.designsystem.component.select
 
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,7 @@ class SelectListScrollTest {
     private var visible by mutableStateOf(true)
     private var groups by mutableStateOf(listOf(PushlogSelectGroup(numberedItems(COUNT))))
     private var selected = listOf(TARGET)
+    private var beforeRowEffects = {}
     private lateinit var inputModeManager: InputModeManager
 
     @After
@@ -160,6 +162,19 @@ class SelectListScrollTest {
         composeRule.onNodeWithText(itemLabel(0)).assertIsFocused()
     }
 
+    // 줄의 effect가 조합보다 늦게 돌아, 그사이에 온 키가 옮긴 강조를 되돌릴 수 있다.
+    @Test
+    fun lateEffectKeepsNewerHighlight() {
+        selected = emptyList()
+        show()
+        useKeyboard()
+        beforeRowEffects = { if (highlight.index == 1) highlight.moveByKeyboard(2) }
+        composeRule.runOnIdle { highlight.moveByKeyboard(1) }
+        composeRule.waitForIdle()
+        assertEquals(2, highlight.index)
+        composeRule.onNodeWithText(itemLabel(2)).assertIsFocused()
+    }
+
     @Test
     fun openingWithKeyboardHighlightFocusesRow() {
         visible = false
@@ -215,6 +230,8 @@ class SelectListScrollTest {
                 TestSelectWindow(visible) { state ->
                     inputModeManager = LocalInputModeManager.current
                     val selection = remember { SelectSelection(selected, multiple = false, onChange = {}) }
+                    // 먼저 조합된 effect가 먼저 돈다.
+                    LaunchedEffect(highlight.index) { beforeRowEffects() }
                     TestSelectList(state, groups, selection, highlight)
                 }
             }

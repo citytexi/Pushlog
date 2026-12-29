@@ -54,7 +54,7 @@ internal fun <T : Any> SelectList(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberSelectListScroll()
-    val items = entries.mapNotNull { (it as? SelectEntry.Item)?.item }
+    val items = entries.items()
     val paddingY = PushlogTheme.dimension.x2
     ClearHighlightOnTouch(highlight)
     OverlayListPanel(state, paneTitle, onDismiss, modifier) {
@@ -100,7 +100,7 @@ private fun <T : Any> SelectEntries(
                     item = entry.item,
                     selected = entry.item.value in selection.values,
                     highlighted = highlighted,
-                    highlightedByKeyboard = highlighted && highlight.byKeyboard,
+                    keyboardMove = if (highlighted && highlight.byKeyboard) highlight.keyboardMoves else null,
                     size = size,
                     highlight = highlight,
                     scroll = scroll,
@@ -177,7 +177,7 @@ private fun selectListPolicy(
 private fun <T : Any> List<PushlogSelectItem<T>>.revealTarget(
     selection: SelectSelection<T>,
     highlight: SelectHighlight,
-): Int? = highlight.index?.takeIf { it in indices } ?: indexOfFirst { it.value in selection.values }.takeIf { it >= 0 }
+): Int? = highlight.indexIn(this) ?: indexOfFirst { it.value in selection.values }.takeIf { it >= 0 }
 
 /** 늘 이미 보인다고 답해 스크롤을 시작하지 않게 한다. */
 @OptIn(ExperimentalFoundationApi::class)

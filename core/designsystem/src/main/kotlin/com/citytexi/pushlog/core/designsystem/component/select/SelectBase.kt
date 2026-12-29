@@ -4,7 +4,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.dp
 import com.citytexi.pushlog.core.designsystem.component.field.LocalPushlogFieldState
 import com.citytexi.pushlog.core.designsystem.component.field.ResetPushlogFieldState
@@ -32,6 +35,7 @@ private const val HIDDEN_SCALE = 0.95f
 /**
  * 두 select의 본체. 트리거와 목록을 잇고 열림 상태를 갖는다.
  * [shownText]는 트리거에 보일 문구이고, `null`이면 [placeholder]를 보인다.
+ * 방향키는 [isLetterKeyboard]일 때만 목록을 연다. 공개 함수는 기본값을 쓰고 테스트만 바꾼다.
  * 이름이 없으면 닫혀 있어도 예외를 던진다. 처음 누를 때가 아니라 화면을 만들 때 드러나게 한다.
  */
 @Composable
@@ -48,28 +52,22 @@ internal fun <T : Any> SelectBase(
     enabled: Boolean,
     readOnly: Boolean,
     interactionSource: MutableInteractionSource?,
+    isLetterKeyboard: (KeyEvent) -> Boolean = ::isFromLetterKeyboard,
 ) {
     val field = LocalPushlogFieldState.current
     val name = requireNotNull(contentDescription ?: field.label) { "PushlogField label or contentDescription is required" }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val interactive = enabled && !readOnly
     val currentInteractive by rememberUpdatedState(interactive)
-    val highlight = remember { SelectHighlight() }
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val shown = remember { ShownFlag() }
-    // 떠 있던 목록은 비활성이 되어도 남긴다. 고를 때마다 저장하느라 잠깐 비활성이 되는 화면에서 닫히지 않게 한다.
-    val visible = expanded && (interactive || shown.value)
-    SideEffect {
-        // 막힌 요청을 남기면 나중에 활성이 될 때 저절로 열린다.
-        if (expanded && !visible) {
-            expanded = false
-            highlight.clear()
-        }
-        shown.value = visible
-    }
-    val close = {
-        expanded = false
-        highlight.clear()
+    val openState = rememberSelectOpenState()
+    val highlight = openState.highlight
+    val visible = openState.isVisible(interactive)
+    SideEffect { openState.onComposed(visible) }
+    val entries = selectEntries(groups)
+    val items = entries.items()
+    val openKey = remember { TriggerOpenKey() }
+    val open = { byKeyboard: Boolean ->
+        if (currentInteractive) openState.open(if (byKeyboard) items.startIndex(selection.values) else null)
     }
     val paneTitle = overlayPaneTitle(visible, name)
     ResetPushlogFieldState {
@@ -86,18 +84,28 @@ internal fun <T : Any> SelectBase(
                 enabled = enabled,
                 readOnly = readOnly,
                 interactionSource = source,
-                onClick = { if (currentInteractive) expanded = true },
+                onClick = { open(openKey.takeClick()) },
+                modifier =
+                    Modifier.selectTriggerKeys(
+                        openKey = openKey,
+                        isOpen = { openState.expanded },
+                        opensWithArrow = { currentInteractive && isLetterKeyboard(it) },
+                        onOpen = { open(true) },
+                        onMove = { highlight.moveByKey(it, items, selection.values) },
+                    ),
             )
-            SelectLayer(visible = visible, onDismiss = close) { state ->
+            SelectLayer(visible = visible, onDismiss = openState::close) { state ->
+                val onPick = { item: PushlogSelectItem<T> -> if (currentInteractive) state.pick(item, selection, openState::close) }
                 SelectList(
                     state = state,
-                    entries = selectEntries(groups),
+                    entries = entries,
                     selection = selection,
                     highlight = highlight,
                     size = size,
                     paneTitle = paneTitle,
-                    onPick = { item -> if (currentInteractive) state.pick(item, selection, close) },
-                    onDismiss = close,
+                    onPick = onPick,
+                    onDismiss = openState::close,
+                    modifier = selectListKeys(state, items, selection, highlight, onPick, openState::close),
                 )
             }
         }
@@ -129,9 +137,49 @@ private fun SelectLayer(
     )
 }
 
-/** 직전에 적용된 조합에서 목록이 떠 있었는지. 조합이 적용된 뒤에만 바꾸고, 바뀌어도 다시 조합하지 않는다. */
-private class ShownFlag {
-    var value = false
+/** 열림과 강조. 강조는 열려 있는 동안만 남으므로 여닫을 때 함께 바꾼다. */
+@Stable
+private class SelectOpenState(
+    expanded: MutableState<Boolean>,
+) {
+    val highlight = SelectHighlight()
+
+    /** 열어 달라는 요청. */
+    var expanded by expanded
+        private set
+
+    // 직전에 적용된 조합에서 목록이 떠 있었는지. 바뀌어도 다시 조합하지 않게 상태로 두지 않는다.
+    private var shown = false
+
+    /** 떠 있던 목록은 비활성이 되어도 남긴다. 고를 때마다 저장하느라 잠깐 비활성이 되는 화면에서 닫히지 않게 한다. */
+    fun isVisible(interactive: Boolean): Boolean = expanded && (interactive || shown)
+
+    /** 조합이 적용된 뒤에 부른다. */
+    fun onComposed(visible: Boolean) {
+        // 막힌 요청을 남기면 나중에 활성이 될 때 저절로 열린다.
+        if (expanded && !visible) close()
+        shown = visible
+    }
+
+    /** [start]는 처음 강조할 순번이다. 키보드로 열 때만 준다. */
+    fun open(start: Int?) {
+        if (expanded) return
+        expanded = true
+        // 닫는 동안 온 키나 마우스가 옮긴 강조가 남아 있을 수 있다.
+        highlight.clear()
+        start?.let(highlight::moveByKeyboard)
+    }
+
+    fun close() {
+        expanded = false
+        highlight.clear()
+    }
+}
+
+@Composable
+private fun rememberSelectOpenState(): SelectOpenState {
+    val expanded = rememberSaveable { mutableStateOf(false) }
+    return remember { SelectOpenState(expanded) }
 }
 
 /** 목록에서 [value]를 가진 첫 항목. */

@@ -139,6 +139,9 @@ class SelectListTest {
         highlight.moveByMouse(1)
         show(listOf(PushlogSelectGroup(numberedItems(8))))
         assertEquals(2, countRowCompositions { composeRule.runOnIdle { highlight.moveByMouse(5) } })
+        assertEquals(2, countRowCompositions { composeRule.runOnIdle { highlight.moveByKeyboard(3) } })
+        assertEquals(2, countRowCompositions { composeRule.runOnIdle { highlight.moveByKeyboard(4) } })
+        assertEquals("same row", 1, countRowCompositions { composeRule.runOnIdle { highlight.moveByKeyboard(4) } })
     }
 
     @Test

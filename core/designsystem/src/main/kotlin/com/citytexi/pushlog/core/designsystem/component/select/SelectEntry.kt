@@ -24,3 +24,6 @@ internal fun <T : Any> selectEntries(groups: List<PushlogSelectGroup<T>>): List<
             group.items.forEach { add(SelectEntry.Item(index++, it)) }
         }
     }
+
+/** 칸 가운데 항목만. 순번이 [SelectEntry.Item.index]와 같다. */
+internal fun <T : Any> List<SelectEntry<T>>.items(): List<PushlogSelectItem<T>> = mapNotNull { (it as? SelectEntry.Item)?.item }
