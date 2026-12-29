@@ -599,7 +599,7 @@ internal fun revealedScroll(
 
 **한계:** 프로세스가 죽었다 돌아온 뒤 항목이 늦게 오면 스크롤이 맨 위로 간다. `ScrollState`는 내용이 줄면 값을 낮추고 되돌리지 않는다. 받아들인다.
 
-키보드로 강조가 옮겨 갈 때는 돌고 있는 스크롤을 `stop()`으로 멈춘 뒤 `reveal(index)`이 같은 계산을 바로 한다. 멈추지 않으면 남은 관성이 강조된 줄을 다시 밀어낸다. 끌기와 휠도 멈추도록 `MutatePriority.PreventUserInput`으로 부른다. 그보다 낮으면 끄는 동안 줄의 effect가 취소되어 포커스도 옮기지 못한다. 측정 중에 맞추는 경로에서는 멈추지 않는다. 모션은 없다. SEED도 모션 없이 옮긴다.
+키보드로 강조가 옮겨 갈 때는 돌고 있는 스크롤을 `stop()`으로 멈춘 뒤 `reveal(index)`이 같은 계산을 바로 한다. 멈추지 않으면 남은 관성이 강조된 줄을 다시 밀어낸다. 끌기와 휠도 멈추도록 `MutatePriority.PreventUserInput`으로 부른다. 끌기의 우선순위(`UserInput`)보다 낮으면 끄는 동안 줄의 effect가 취소되어 포커스도 옮기지 못한다. 측정 중에 맞추는 경로에서는 멈추지 않는다. 모션은 없다. SEED도 모션 없이 옮긴다.
 
 **Compose의 포커스 스크롤을 끈다.** 줄이 실제 포커스를 받거나, 포커스된 줄이 뷰포트가 줄어 잘리면 `verticalScroll` 안의 `ContentInViewNode`도 스크롤 애니메이션을 시작한다. 이 애니메이션은 우리가 옮기기 전의 자리로 거리를 구할 수 있어, 겹치면 최종 자리가 `revealedScroll`의 결과와 달라질 수 있다. 그래서 이동을 `SelectListScroll` 한 곳에 모은다. `SelectList`가 목록을 `LocalBringIntoViewSpec`으로 감싸고, `calculateScrollDistance`가 늘 0을 돌려주는 `BringIntoViewSpec`을 준다. `ContentInViewNode`는 보이는지도 이 함수로 판단하므로 애니메이션을 시작하지 않는다. Tab으로 옮긴 줄은 강조가 따라가면서 `reveal`이 보이게 한다(§9.1). 스크린 리더의 "화면에 보이기"는 의미 정보의 스크롤 동작을 쓰므로 그대로다.
 
