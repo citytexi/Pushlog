@@ -61,8 +61,10 @@ internal fun <T : Any> SelectItemRow(
             Modifier
                 .semantics { collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1) }
                 .focusRequester(requester)
-                .onFocusChanged { if (it.isFocused && highlight.index != index) highlight.moveByKeyboard(index) }
-                .pushlogOptionArea(selected, source, item.enabled) { onPick(item) }
+                .onFocusChanged {
+                    // 마우스가 이미 강조한 줄이어도 휠로 가려져 있을 수 있어 키보드로 옮긴 것으로 바꾼다.
+                    if (it.isFocused && (highlight.index != index || !highlight.byKeyboard)) highlight.moveByKeyboard(index)
+                }.pushlogOptionArea(selected, source, item.enabled) { onPick(item) }
                 .pushlogPressInsetBackground(
                     interactionSource = source,
                     pressedColor = PushlogTheme.color.bg.transparentPressed,

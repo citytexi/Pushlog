@@ -9,14 +9,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -36,6 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /** 창 안의 목록. 밀도가 1이라 dp와 px가 같다. */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h800dp-mdpi")
 class SelectListScrollTest {
@@ -199,15 +207,39 @@ class SelectListScrollTest {
         assertRowAtEnd(TARGET)
     }
 
+    // 마우스가 강조한 줄을 휠로 가린 뒤 Tab으로 가는 경우다. 순번이 같아도 보이게 해야 한다.
     @Test
-    fun focusKeepsMouseHighlightOnSameRow() {
+    fun focusRevealsRowHighlightedByMouse() {
+        selected = emptyList()
         show()
         useKeyboard()
-        composeRule.runOnIdle { highlight.moveByMouse(TARGET) }
-        composeRule.onNodeWithText(itemLabel(TARGET)).requestFocus()
+        composeRule.runOnIdle { highlight.moveByKeyboard(4) }
         composeRule.waitForIdle()
-        assertEquals(TARGET, highlight.index)
+        composeRule.runOnIdle { highlight.moveByMouse(5) }
+        scrollBy(500f)
+        assertTrue("row is visible", composeRule.rowBounds(5).bottom <= composeRule.selectListBounds().top)
+        composeRule.selectList().performKeyInput { pressKey(Key.Tab) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(itemLabel(5)).assertIsFocused()
+        assertEquals(5, highlight.index)
+        assertTrue(highlight.byKeyboard)
+        assertEquals((composeRule.selectListBounds().top + MARGIN).value, composeRule.rowBounds(5).top.value, 0.01f)
+    }
+
+    @Test
+    fun mousePressKeepsMouseHighlight() {
+        selected = emptyList()
+        show()
+        useKeyboard()
+        composeRule.onNodeWithText(itemLabel(0)).performMouseInput { moveTo(center) }
+        composeRule.onNodeWithText(itemLabel(2)).performMouseInput {
+            moveTo(center)
+            click()
+        }
+        composeRule.waitForIdle()
+        assertEquals(2, highlight.index)
         assertEquals(false, highlight.byKeyboard)
+        composeRule.onNodeWithText(itemLabel(2)).assertIsNotFocused()
     }
 
     // Compose가 포커스된 줄을 따라가는 스크롤을 함께 하면 자리가 달라진다.
