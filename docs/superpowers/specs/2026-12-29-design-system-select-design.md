@@ -22,8 +22,6 @@
 | 동작 | `packages/react-headless/select/src`의 `useSelect.ts`, `useSelectHighlight.ts`, `useSelectFloating.ts`, `useSelectOptions.ts`, `dom.ts`와 `useSelect.test.tsx` |
 | 사용 지침 | `docs/content/components/select.mdx` |
 
-SEED의 글자 찾기는 `@floating-ui/react` 0.27.16의 `useTypeahead`가 맡는다. 이 라이브러리의 소스는 SEED 체크아웃에 없다. SEED의 테스트로 확인되지 않는 세부는 이 문서에 "추정"이라고 적었다.
-
 Compose의 동작은 1.11.2 소스를 읽고 일부를 1.12.1 바이트코드로 확인한 것이다. 바이트코드로 확인하지 않은 것은 1.12.1에서도 같다고 추정한다. 이 스펙의 테스트가 그 동작을 지킨다.
 
 ## 2. 목표와 비목표
@@ -33,20 +31,21 @@ Compose의 동작은 1.11.2 소스를 읽고 일부를 1.12.1 바이트코드로
 - 단일 선택과 다중 선택을 만든다. 그룹, 구분선, 설명, 앞 아이콘, 비활성 항목을 지원한다.
 - `PushlogField` 안에서 라벨, 필수 표시, 설명, 오류가 트리거의 의미 정보에 들어간다.
 - 목록의 너비가 트리거와 같고, 고른 항목이 보이는 자리에서 열린다.
-- SEED의 키보드 조작을 모두 옮긴다. 위아래 이동과 끝에서 이어지기, Home, End, Enter, Space, 열린 목록의 글자 찾기, 닫힌 단일 트리거의 글자 찾기다.
+- SEED의 키보드 조작 가운데 위아래 이동과 끝에서 이어지기, Home, End, Enter, Space를 옮긴다.
 - 기존 컴포넌트의 모습과 공개 API가 그대로다.
 
 비목표
 
 - 웹 전용 기능: 숨은 `<select>`, `name`, `form`, `size = responsive`.
 - 열림 상태를 밖에서 갖는 인자, `placement`와 `gutter`를 바꾸는 인자, 화살표를 바꾸는 인자. 모두 나중에 기본값이 있는 인자로 더할 수 있다.
-- 라벨에 임의의 내용을 넣는 것과 글자 찾기용 문구를 따로 받는 것(SEED의 `textValue`, `typeaheadLabel`).
+- 글자 찾기. SEED는 하드웨어 키보드로 친 글자로 시작하는 항목을 열린 목록과 닫힌 단일 트리거에서 찾는다. 나중에 공개 API를 바꾸지 않고 더할 수 있다. 라벨이 이미 `PushlogSelectItem`에 있기 때문이다.
+- 라벨에 임의의 내용을 넣는 것.
 - 검색형 선택(Combobox). SEED에도 없다.
 - 다른 컴포넌트의 마우스 올림 모양.
 
 실패로 보는 것
 
-- 비활성이나 읽기 전용인데 목록이 열려 있는 것.
+- 비활성이나 읽기 전용인데 목록이 새로 열리거나 값이 바뀌는 것. 열린 채 비활성이 되어 목록이 남아 있는 것은 실패가 아니다(§7.1).
 - 다중 선택에서 잇달아 누른 두 항목 가운데 하나가 사라지는 것.
 - 긴 목록을 열었는데 고른 항목이 보이지 않는 것.
 - 두 줄이 동시에 강조되는 것. 누르는 중인 줄은 강조와 별개다.
@@ -59,7 +58,7 @@ Compose의 동작은 1.11.2 소스를 읽고 일부를 1.12.1 바이트코드로
 - `pressable` 패키지 밖에서 `clickable`, `selectable`, `pointerInput`을 쓰지 않는다. `onPreviewKeyEvent`와 포커스 API는 금지 목록에 없다.
 - 공개 최상위 `@Composable`은 `PushlogSelect`와 `PushlogMultiSelect` 둘뿐이다. 나머지 부품은 `internal`이나 `private`이다.
 - 오버레이의 계약은 [피드백 컴포넌트 스펙 §6](2026-12-21-design-system-feedback-components-design.md)과 [오버레이 문서](../../architecture/design-system/components/overlay.md)를 따른다. 연 뒤 300ms 동안 포인터를 막는 동작도 그대로다.
-- 목록은 `AnchorLayer`와 `AnchorWidth.MatchAnchor`로 띄운다. `PushlogPopover`는 쓰지 않는다.
+- 목록은 `AnchorLayer`와 `AnchorWidth.MatchAnchor`로 띄운다. `PushlogPopover`는 쓰지 않는다. `AnchorLayer.kt`와 `AnchorMath.kt`는 고치지 않는다.
 - 문구를 새로 만들지 않으므로 문자열 리소스를 더하지 않는다.
 
 ## 4. 공개 API
@@ -136,7 +135,8 @@ fun <T : Any> PushlogMultiSelect(
 - 단일 선택은 고른 항목의 라벨이다.
 - 다중 선택은 고른 항목 가운데 목록에 있는 것의 라벨을 고른 순서로 `", "`로 잇는다. `formatValues`를 주면 그 결과를 쓴다. `formatValues`에는 목록에 있는 항목만 고른 순서로 넘긴다.
 - 보일 항목이 하나도 없으면 `formatValues`를 부르지 않고 `placeholder`를 보인다.
-- 문구는 `values`, `groups`, `formatValues`를 키로 `remember`한다. `formatValues`는 조합 중에 불리므로 부수 효과를 두지 않는다고 KDoc에 적는다.
+- 문구와 아이콘은 `remember`하지 않고 `PushlogSelect`와 `PushlogMultiSelect`의 조합에서 바로 만든다. 그러면 호출하는 쪽이 `mutableStateListOf`를 제자리에서 바꾸거나 `formatValues`가 다른 상태를 읽어도, 그 상태를 읽은 조합이 다시 돌아 새 문구가 보인다. `values`, `groups`, `formatValues`만 키로 `remember`하면 이 두 경우에 옛 문구가 남는다. 비용은 이 함수가 다시 조합될 때마다 고른 항목을 목록에서 찾는 것이다.
+- `formatValues`는 조합 중에 불리므로 부수 효과를 두지 않는다. 상태가 아닌 목록을 제자리에서 바꾸면 알 수 없다. 둘 다 KDoc에 적는다.
 - 고른 값이 정확히 하나이고 그 항목에 아이콘이 있으면 그 아이콘을 보인다. 그 밖에는 `prefixIcon`을 보인다. 값의 개수는 목록에 없는 값도 넣어 센다. 보일 아이콘이 없으면 자리를 만들지 않는다.
 
 ### 이름
@@ -167,10 +167,8 @@ fun <T : Any> PushlogMultiSelect(
 | `component/select/SelectItemRow.kt` | 항목 한 줄 |
 | `component/select/SelectListScroll.kt` | 줄의 자리와 스크롤(§8.3) |
 | `component/select/SelectHighlight.kt` | 강조 하나와 순번 찾기(§9.1) |
-| `component/select/SelectTypeahead.kt` | 글자 찾기(§9.4) |
-| `component/select/SelectKeys.kt` | 트리거와 목록의 키 처리 |
+| `component/select/SelectKeys.kt` | 트리거와 목록의 키 처리(§9.3) |
 | `component/overlay/OverlayListPanel.kt` | 목록 오버레이의 겉면. #22의 menu가 다시 쓴다 |
-| `component/overlay/AnchorCrampedSide.kt` | 양쪽이 모자랄 때의 규칙 |
 | `component/pressable/PushlogPressInsetBackground.kt` | 좌우 여백이 움직이는 눌림 배경 |
 | `component/pressable/PushlogOptionArea.kt` | 역할 없는 선택 탭 영역 |
 | `component/pressable/PushlogMouseMoveArea.kt` | 실제 마우스 이동을 알리는 영역 |
@@ -180,7 +178,6 @@ fun <T : Any> PushlogMultiSelect(
 
 | 파일 | 일 |
 |---|---|
-| `component/overlay/AnchorLayer.kt`, `component/overlay/AnchorMath.kt` | `crampedSide`와 그 계산(§8.1) |
 | `core/designsystem/licenses/seed-design-NOTICE` | 화살표의 출처 한 줄 |
 | `app-preview`의 `component/`, `navigation/PreviewEntryProvider.kt`, `catalog/PreviewCatalog.kt` | 두 함수의 키와 화면(§12) |
 | 디자인 시스템 문서 | §13 |
@@ -212,9 +209,29 @@ internal fun <T : Any> rememberSelectSelection(
     onChange: (List<T>) -> Unit,
 ): SelectSelection<T>
 
-// overlay
-internal enum class AnchorCrampedSide { WIDER, PREFERRED }
+/** 목록 창의 내용. 창 없이도 조합할 수 있어 입력 방식을 바꾸는 테스트가 바로 부른다. */
+@Composable
+internal fun <T : Any> SelectList(
+    state: ModalLayerState,
+    entries: List<SelectEntry<T>>,
+    selection: SelectSelection<T>,
+    highlight: SelectHighlight,
+    size: PushlogSelectSize,
+    paneTitle: String,
+    onPick: (PushlogSelectItem<T>) -> Unit,
+    onDismiss: () -> Unit,
+)
 
+internal sealed interface SelectEntry<out T : Any> {
+    data class Label(val text: String) : SelectEntry<Nothing>
+
+    /** [index]는 비활성 항목도 넣어 센 항목의 순번이다. */
+    data class Item<T : Any>(val index: Int, val item: PushlogSelectItem<T>) : SelectEntry<T>
+
+    data object Divider : SelectEntry<Nothing>
+}
+
+// overlay
 @Composable
 internal fun OverlayListPanel(
     state: ModalLayerState,
@@ -322,6 +339,7 @@ M 6.294 9.291 C 6.686 8.902 7.319 8.903 7.709 9.294 L 11.985 13.588 L 16.297 9.3
 - 항목과 그룹 라벨의 좌우 여백은 `x4`다. 그룹 라벨의 색은 `fg.neutralSubtle`이다.
 - 그룹 사이에는 위 `x2`, 1dp 선, 아래 `x2`를 둔다. 선의 좌우 여백은 `x4`이고 색은 `stroke.neutralMuted`다. 항목 사이에는 간격이 없다.
 - 항목이 없는 그룹은 라벨과 구분선까지 그리지 않는다.
+- 항목 줄은 `Row`이고 앞 아이콘, 글자 묶음, 체크 표시를 세로 가운데에 맞춘다(`Alignment.CenterVertically`). SEED의 `select-item`도 `alignItems: "center"`다. 설명이 있거나 라벨이 여러 줄이어도 같다.
 - 항목의 라벨과 설명 사이는 `x0Half`다. 라벨과 설명은 줄을 바꾸고 자르지 않는다. 글자 묶음은 `weight(1f)`다.
 - 항목의 라벨, 앞 아이콘, 체크 표시는 `fg.neutral`, 설명은 `fg.neutralSubtle`이다. 비활성이면 넷 모두 `fg.disabled`다.
 - 체크 표시는 `drawCheckIcon`으로 그리고 고른 항목에만 둔다. 고르지 않은 항목은 자리도 만들지 않는다. SEED와 같다.
@@ -342,12 +360,15 @@ Modifier
     .padding(horizontal = x4, vertical = metrics.itemPaddingY)
 ```
 
+내용의 세로 정렬은 §6.3에 있다.
+
 - 판정 영역은 줄 전체이고 움직이지 않는다. 글자도 옆으로 움직이지 않는다. 움직이는 것은 배경의 좌우 끝뿐이다.
 - `pushlogPressInsetBackground`는 배경만 그린다. 눌렸거나 `highlighted`이면 배경이 보인다. 비활성이면 둘 다 무시한다. 포커스 고리는 그리지 않는다.
   - 배경은 `pressedColor`의 둥근 사각형이다. 투명도는 0에서 1로, 좌우 여백은 0에서 `pressedInset`으로 바뀐다. 투명도의 시간은 `duration.colorTransition`, 여백의 시간은 `duration.d3`이고 곡선은 둘 다 `timingFunction.easing`이다. 두 값은 그리기에서만 읽는다.
   - 눌림은 `launchPressTracking`으로 안다. 목표값은 `PressColorNode`의 `requestedTarget`처럼 따로 기억한다. `Animatable.targetValue`와 비교하면 Press와 Release가 잇달아 올 때 눌린 모습이 남는다.
   - 노드가 다시 붙거나 `interactionSource`가 바뀌면 눌림을 지우고 구독을 새로 한다.
 - `highlighted`는 축소를 만들지 않는다. 축소는 누를 때만 한다.
+- 줄에 넘기는 `enabled`는 그 항목의 `enabled`다. 열린 채 select 전체가 비활성이나 읽기 전용이 되어도 줄의 색, 눌림, 강조는 그대로다. SEED도 항목 자신의 `disabled`만 본다. 고르는 것은 §7.3이 막는다.
 
 `pushlogOptionArea`는 `selectable(selected, interactionSource, indication = null, enabled, role = null, onClick)`이다. 역할이 `RadioButton`이면 Compose가 고른 항목의 접근성 클릭을 빼므로 역할을 주지 않는다.
 
@@ -357,9 +378,38 @@ Modifier
 
 `SelectBase`의 바깥은 `Box(modifier, propagateMinConstraints = true)`이고 그 안에 트리거와 `AnchorLayer`를 둔다. 앵커는 이 `Box`다. 호출하는 쪽이 `modifier`로 준 padding은 앵커의 너비에 들어가지 않는다.
 
-- 열림은 `SelectBase`가 `rememberSaveable { mutableStateOf(false) }`로 갖는다. 이름은 `expanded`다.
-- `AnchorLayer`의 `visible`에는 `expanded && interactive`를 넘긴다. 화살표의 방향도 이 값을 따른다.
-- `expanded`인데 `interactive`가 아니면 `SideEffect`에서 `expanded`를 `false`로 바꾸고 강조를 지운다. 바꾸지 않으면 다시 활성이 될 때 저절로 열린다. 열린 채 저장된 뒤 비활성으로 복원되어도 첫 조합부터 `visible`이 `false`이므로 창이 만들어지지 않는다.
+열림은 값 둘로 정한다. 둘 다 `SelectBase`가 갖는다.
+
+```kotlin
+var expanded by rememberSaveable { mutableStateOf(false) }
+val shown = remember { ShownFlag() }            // var value = false 하나를 가진 일반 클래스. 상태가 아니고 저장하지 않는다
+val visible = expanded && (interactive || shown.value)
+SideEffect {
+    if (expanded && !visible) {
+        expanded = false
+        highlight.clear()
+    }
+    shown.value = visible
+}
+```
+
+- `expanded`는 열어 달라는 요청이다. 여는 동작은 불린 순간에 마지막 조합의 `interactive`가 참일 때만 이것을 `true`로 바꾼다.
+- `shown`은 "직전에 적용된 조합에서 목록이 떠 있었다"는 뜻이다. 조합이 적용된 뒤 `SideEffect`에서만 바꾼다. 닫기를 시작한 조합에서 `false`가 되므로 퇴장 중인 목록은 떠 있던 것으로 보지 않는다.
+- `AnchorLayer`의 `visible`과 화살표의 방향은 `visible`을 따른다. 이 문서에서 "열려 있다"는 `visible`이 참인 것이다.
+
+이 규칙의 결과는 아래와 같다.
+
+| 상황 | `shown` | 결과 |
+|---|---|---|
+| 떠 있는 목록이 비활성이나 읽기 전용이 된다 | 참 | 그대로 떠 있다 |
+| 트리거를 누른 직후의 같은 조합에서 비활성이 된다 | 거짓 | 열리지 않고 `expanded`가 `false`로 돌아간다 |
+| 열린 채 저장된 뒤 비활성으로 복원된다 | 거짓 | 창이 만들어지지 않고 `expanded`가 `false`로 돌아간다 |
+| 퇴장 중에 다시 열면서 같은 조합에서 비활성이 된다 | 거짓 | 퇴장이 이어진다 |
+
+`expanded`가 `false`로 돌아가므로 나중에 활성이 되어도 저절로 열리지 않는다.
+
+- 떠 있는 채 비활성이나 읽기 전용이 되면 항목을 고르는 것만 막힌다(§7.3). 강조와 이동 키는 그대로 동작하고(§9.3), 바깥 탭, 뒤로 가기, Esc, 접근성 닫기로 닫힌다. 다시 활성이 되면 그 자리에서 이어 고를 수 있다. 트리거는 비활성이나 읽기 전용의 색을 보인다. 닫은 뒤에는 활성이 될 때까지 열리지 않는다.
+- 이슈의 완료 조건 "비활성이나 읽기 전용이면 열리지 않고"는 새로 여는 것을 막는 조건으로 읽는다. 고를 때마다 저장하느라 잠깐 비활성이 되는 다중 선택에서 목록이 닫히지 않게 하기 위해서다.
 - `onDismissRequest`는 이유와 상관없이 `expanded`를 `false`로 바꾸고 강조를 지운다. `PARENT_CLOSED`도 같다. 값은 바꾸지 않는다.
 - 화면을 다시 만들면 열린 채 돌아온다. 이때 입장 모션은 없고 300ms 동안 포인터를 막는다.
 - 퇴장 중에는 열려 있던 창이 포인터를 막으므로 트리거를 누를 수 없다. 접근성 동작이나 키로 다시 열면 같은 창이 이어지고 스크롤 자리도 그대로다.
@@ -373,7 +423,6 @@ Modifier
 | `width` | `AnchorWidth.MatchAnchor` |
 | `maxHeight` | 480dp |
 | `minHeightWhenCramped` | 200dp. 글자 크기에 따라 키우지 않는다 |
-| `crampedSide` | `AnchorCrampedSide.PREFERRED` |
 | `hiddenScale` | 0.95 |
 | `motion` | 입장 `duration.d3`와 `timingFunction.enter`, 퇴장 `duration.d2`와 `timingFunction.exit` |
 | `dismissOnOutsideTap` | `true` |
@@ -384,7 +433,9 @@ Modifier
 ```kotlin
 @Stable
 internal class SelectSelection<T : Any>(
+    values: List<T>,
     val multiple: Boolean,
+    onChange: (List<T>) -> Unit,
 ) {
     /** 조합으로 받은 값. 화면에 보이는 선택은 이것을 따른다. */
     var values: List<T>
@@ -392,15 +443,16 @@ internal class SelectSelection<T : Any>(
 
     fun toggle(value: T)
     fun replace(value: T)
-    fun latest(): List<T>
 }
 ```
 
-- `SelectSelection`은 `values`와 따로 기준값 `base: List<T>`를 갖는다. `base`는 상태가 아닌 일반 프로퍼티다. `latest()`가 `base`를 돌려준다.
+- `SelectSelection`은 `values`와 따로 기준값 `base: List<T>`를 갖는다. `base`는 `private`이고 상태가 아닌 일반 프로퍼티다.
 - `toggle`은 `base`에서 새 목록을 계산하고, `replace`는 `listOf(value)`를 만든다. `base`와 같으면 아무것도 하지 않는다. 다르면 `base`를 새 목록으로 바꾸고, `sentCount`를 1 늘리고, `onChange`를 부른다.
 - `sentCount`는 `mutableIntStateOf`다. `rememberSelectSelection`이 조합에서 이 값을 읽는다. 그래서 호출하는 쪽이 변경을 거부해 다른 상태가 바뀌지 않아도 다음 프레임에 조합이 한 번 일어난다.
-- `rememberSelectSelection`은 조합마다 `SideEffect`에서 `base`를 그 조합이 받은 `values`로 되돌린다. 이것이 기준값을 버리는 시점이다.
-- `values`와 `onChange`도 조합마다 최신 값으로 바꾼다. 항목의 콜백은 `SelectSelection`만 잡으므로 `values`가 바뀌어도 바뀐 줄만 다시 조합한다.
+- `rememberSelectSelection`은 조합마다 받은 목록을 `toList()`로 복사하고, 그 복사본을 `values`와 `base`에 쓴다. 받은 인스턴스를 그대로 들고 있으면 호출하는 쪽이 `mutableStateListOf`를 제자리에서 바꿀 때 `base`도 함께 바뀌어, 기준값이 조합 때의 값이라는 규칙이 깨진다. 조합 중에 복사하면 목록의 상태를 읽은 것이 되므로, 제자리에서 바꿔도 다시 조합되고 `base`가 새 값이 된다.
+- `values`는 `mutableStateOf`이고 조합 중에 쓴다. `OverlayLifecycle`이 `state.visible = visible`을 조합 중에 적는 것과 같다. 목록 창의 조합이 같은 프레임에 새 값을 읽는다. 적는 쪽인 `PushlogSelect`와 `PushlogMultiSelect`의 조합에서는 읽지 않고 받은 인자를 쓴다. 읽으면 필요 없는 조합이 한 번 더 생긴다.
+- `base`와 `onChange`는 조합이 적용된 뒤 `SideEffect`에서 함께 바꾼다. 이것이 기준값을 버리는 시점이다. 기준값과 콜백은 늘 같은 조합의 것이다. 처음 값은 생성자로 받는다.
+- 항목의 콜백은 `SelectSelection`만 잡으므로 `values`가 바뀌어도 바뀐 줄만 다시 조합한다.
 
 이 규칙의 결과는 아래와 같다.
 
@@ -424,70 +476,27 @@ internal class SelectSelection<T : Any>(
 
 통과하면 다중 선택은 `selection.toggle(value)`을 부르고 열어 둔다. `request`는 쓰지 않는다. 쓰면 다음 조합 전의 두 번째 토글이 버려진다. 단일 선택은 `state.request { selection.replace(value); 닫기 }`를 부른다. 값 알림과 닫기가 요청 하나로 묶여, 두 번째 탭이나 뒤로 가기가 겹쳐도 한 번만 나간다.
 
-호출하는 쪽이 `enabled`를 바꿨지만 아직 조합되지 않은 동안에는 바뀐 것을 알 수 없다. 1번은 바뀐 값이 조합된 뒤에 온 입력을 막는다. 접근성 서비스가 받아 둔 노드에 보내는 동작과 아직 다시 조합되지 않은 목록 창의 탭이 여기에 든다.
+1번이 어긋나면 단일 선택도 닫지 않는다. SEED의 `selectValue`와 같다.
+
+호출하는 쪽이 `enabled`를 바꿨지만 아직 조합되지 않은 동안에는 바뀐 것을 알 수 없다. 1번은 바뀐 값이 조합된 뒤에 온 입력을 막는다.
 
 ## 8. 목록의 자리와 스크롤
 
-### 8.1 양쪽이 모자랄 때의 자리
+### 8.1 목록의 자리
 
-SEED의 순서는 `useSelectFloating.ts`의 `flip({ fallbackStrategy: "initialPlacement" })`과 `size`다. 아래에 들어가면 아래, 아니면 위에 들어갈 때 위, 둘 다 아니면 아래다. 그 뒤 그쪽에 남은 높이에 맞춰 줄이되 200px보다 줄이지 않는다.
+`AnchorLayer`의 지금 규칙을 그대로 쓴다. §7.1의 값만 넘긴다. 아래에 들어가면 아래, 아니면 위에 들어갈 때 위, 둘 다 아니면 넓은 쪽에 놓고 그 높이에 맞춰 줄인다. popover와 같은 규칙이다. SEED는 둘 다 아니면 아래에 남긴다(`useSelectFloating.ts`의 `flip({ fallbackStrategy: "initialPlacement" })`).
 
-`AnchorLayer`에 아래 인자를 더한다.
+넓은 쪽도 200dp보다 낮으면 200dp로 재고 안전 영역 안으로 민다. 이때 목록이 트리거를 덮는다. SEED는 200px을 지키려고 화면 밖으로 나간다. 안전 영역이 200dp보다 낮으면 그 높이까지만 쓴다.
 
-```kotlin
-crampedSide: AnchorCrampedSide = AnchorCrampedSide.WIDER
-```
+지금 코드로 계산한 예시는 아래와 같다. 단위는 px이고 `gutter`는 8, 최대 높이는 480, 최소 높이는 200, 내용의 높이는 480이다. 경계와 앵커는 위아래만 적었다.
 
-| 값 | 내용이 어느 쪽에도 다 들어가지 않을 때 |
-|---|---|
-| `WIDER` | 넓은 쪽에 둔다. 지금의 동작이고 popover가 쓴다 |
-| `PREFERRED` | `placement` 쪽에 남기고 그 자리에 맞춰 줄인다. select가 쓴다 |
-
-`WIDER`이면 지금과 같은 계산을 그대로 탄다. 고유 높이도 묻지 않는다. popover의 본문에 `LazyColumn`이 올 수 있고, `LazyColumn`은 고유 높이를 물으면 예외를 던진다.
-
-`PREFERRED`이면 배치 블록에서 아래 순서로 계산한다. 앵커를 모르면 재지 않고 돌아가는 지금의 첫 단계는 두 값이 같다.
-
-1. 경계, 키보드 위로 올린 앵커, `limits`를 지금처럼 구한다.
-2. `anchorConstraints(...).maxWidth`로 내용의 너비를 정한다.
-3. `measurable.maxIntrinsicHeight(너비)`를 묻고 `limits.maxHeight`로 자른다. 이것이 내용의 높이다. 측정이 아니므로 `Measurable`을 한 번만 잴 수 있다는 제한에 걸리지 않고, 스크롤 상태도 바꾸지 않는다.
-4. 내용의 높이로 쪽을 정한다.
-5. 정한 쪽에 남은 높이로 제약을 만들고 한 번 잰다. 넓은 쪽의 높이로는 재지 않는다. 마지막보다 높은 자리로 재면 스크롤 상태가 낮아지고 돌아오지 않는다.
-6. 정한 쪽을 바꾸지 않고 놓는다.
-
-`AnchorMath.kt`에는 순수 함수를 하나 더하고, 두 함수에 기본값이 `false`인 인자를 더한다.
-
-```kotlin
-/** [placement] 쪽, 반대쪽 순으로 [contentHeight]가 들어가는 곳. 둘 다 아니면 [placement]다. 위아래 배치에만 쓴다. */
-internal fun placementThatFits(
-    anchor: IntRect,
-    boundary: IntRect,
-    placement: PushlogPlacement,
-    gutter: Int,
-    contentHeight: Int,
-): PushlogPlacement
-
-internal fun anchorConstraints(..., limits: AnchorSizeLimits, sideFixed: Boolean = false): Constraints
-internal fun anchorPosition(..., layoutDirection: LayoutDirection, sideFixed: Boolean = false): AnchorPosition
-```
-
-- `sideFixed`이면 `anchorConstraints`는 넓은 쪽 대신 `placement` 쪽에 남은 길이를 쓴다. 높이는 `min(maxHeight, max(그쪽에 남은 높이, min(minHeightWhenCramped, 경계 높이)))`다.
-- `sideFixed`이면 `anchorPosition`은 `chooseSide`를 부르지 않는다. 정렬을 고르고 경계 안으로 미는 계산은 그대로다.
-- `placementThatFits`는 위아래만 바꾸고 정렬은 지킨다. `PREFERRED`를 `START`나 `END` 배치와 함께 주면 `require`로 예외를 던진다.
-- 남은 자리가 200dp보다 낮으면 200dp로 재고 경계 안으로 민다. 이때 목록이 트리거를 덮는다. SEED는 200px을 지키려고 화면 밖으로 나가지만, 여기서는 `AnchorLayer`의 기존 규칙대로 안전 영역을 넘지 않는다. 안전 영역이 200dp보다 낮으면 그 높이까지만 쓴다.
-
-고유 높이를 물을 수 있는 이유는 목록이 `Column`과 같은 배치와 `verticalScroll`로만 되어 있기 때문이다. `verticalScroll`은 고유 높이를 안쪽에 그대로 묻는다(`ScrollNode.maxIntrinsicHeight`, 1.12.1 바이트코드로 확인). 목록에 `LazyColumn`이나 `BoxWithConstraints`를 넣으면 예외가 나므로 `crampedSide`의 KDoc에 적는다.
-
-비용은 재기 전에 글자의 고유 높이를 한 번 더 구하는 것이다. 항목 수에 비례한다.
-
-계산 예시는 아래와 같다. 단위는 px이고 `gutter`는 8, 최대 높이는 480, 최소 높이는 200이다. 경계는 위아래만 적었다.
-
-| 경계 | 앵커 | 내용 | 아래, 위에 남은 높이 | 결과 |
-|---|---|---|---|---|
-| 8..792 | 100..152 | 480 | 632, 84 | 아래, 높이 480, 위치 160 |
-| 8..792 | 500..552 | 480 | 232, 484 | 위, 높이 480, 위치 12 |
-| 8..792 | 480..532 | 480 | 252, 464 | 아래, 높이 252, 위치 540. `WIDER`이면 위에 464다 |
-| 8..352 | 180..232 | 480 | 112, 164 | 아래, 높이 200, 위치 152. 앵커를 덮는다 |
-| 8..152 | 60..112 | 480 | 32, 44 | 아래, 높이 144, 위치 8 |
+| 경계 | 앵커 | 아래, 위에 남은 높이 | 결과 |
+|---|---|---|---|
+| 8..792 | 100..152 | 632, 84 | 아래, 높이 480, 위치 160 |
+| 8..792 | 500..552 | 232, 484 | 위, 높이 480, 위치 12 |
+| 8..792 | 480..532 | 252, 464 | 위, 높이 464, 위치 8 |
+| 8..792 | 300..352 | 432, 284 | 아래, 높이 432, 위치 360 |
+| 8..352 | 180..232 | 112, 164 | 위, 높이 200, 위치 8. 앵커를 덮는다 |
 
 ### 8.2 목록의 배치
 
@@ -507,8 +516,8 @@ OverlayListPanel(modifier = 키 처리)
       그룹 라벨, 항목 줄, 구분선
 ```
 
-- 그룹 라벨, 항목 줄, 구분선은 각각 `Layout`의 자식 하나다. 목록의 칸은 `SelectEntry` 목록으로 미리 만들고 칸마다 노드 하나를 낸다.
-- `MeasurePolicy`는 자식을 부모의 너비로 재고 위에서부터 이어 붙인다. 재면서 항목마다 위쪽과 아래쪽 자리를 `SelectListScroll`에 적는다. `maxIntrinsicHeight`와 `minIntrinsicHeight`는 직접 구현해 자식의 값을 더한다. 기본 구현은 `measure`를 가짜 측정값으로 부르므로, 자리를 적는 코드가 고유 높이를 물을 때도 돌아 틀린 자리가 남는다.
+- 그룹 라벨, 항목 줄, 구분선은 각각 `Layout`의 자식 하나다. 목록의 칸은 `SelectEntry` 목록으로 만들고 칸마다 노드 하나를 낸다. 이 목록은 §4의 문구처럼 `remember`하지 않고 `SelectBase`의 조합에서 `groups`로 만든다. `groups`를 키로 `remember`하면 그룹이나 항목의 목록을 제자리에서 바꿀 때 옛 칸이 남는다. 키 처리는 마지막 조합의 칸을 `rememberUpdatedState`로 읽는다.
+- `MeasurePolicy`는 자식을 부모의 너비로 재고 위에서부터 이어 붙인다. 재면서 항목마다 위쪽과 아래쪽 자리를 `SelectListScroll`에 적는다.
 - `selectableGroup()`은 항목 줄의 부모인 이 `Layout`에 붙인다. Compose는 부모가 `selectableGroup`인 노드 가운데 `Selected`가 있는 것만 세어 순번을 붙인다. 그룹 라벨은 `Selected`가 없어 세지 않는다.
 
 ### 8.3 고른 항목이 보이게 열기
@@ -543,10 +552,9 @@ internal fun revealedScroll(
 
 **맞출 항목**은 강조된 항목이고, 없으면 목록 순서로 첫 번째 고른 항목이다. 다중 선택도 같다. 둘 다 없으면 맞추지 않고 맨 위에서 연다.
 
-**시점**은 배치 단계의 측정 직후이고 놓기 전이다. `verticalScroll` 바로 바깥의 `selectListReveal` 노드가 안쪽을 잰 뒤 `ScrollState.dispatchRawDelta`로 값을 바꾼다. `ScrollNode`는 재는 동안 `maxValue`를 정하고 놓을 때 값을 읽으므로, 첫 프레임부터 맞는 자리에 그려진다. 창의 내용은 앵커를 알기 전에 조합되고 재지지 않으므로 effect에서 맞추지 않는다. effect는 측정보다 먼저 돌 수 있다.
+**시점**은 배치 단계의 측정 직후이고 놓기 전이다. `verticalScroll` 바로 바깥의 `selectListReveal`이 `Modifier.layout`으로 안쪽을 잰 뒤 `ScrollState.dispatchRawDelta`로 값을 바꾼다. `ScrollNode`는 재는 동안 `maxValue`를 정하고 놓을 때 값을 읽으므로, 첫 프레임부터 맞는 자리에 그려진다. 창의 내용은 앵커를 알기 전에 조합되고 재지지 않으므로 effect에서 맞추지 않는다. effect는 측정보다 먼저 돌 수 있다.
 
-- 이 노드는 `LayoutModifierNode`로 만들고 고유 크기 함수를 모두 안쪽에 그대로 넘기도록 구현한다. 고유 높이를 물을 때 스크롤을 바꾸지 않기 위해서다.
-- 스크롤 값, 강조, 고른 값은 `Snapshot.withoutReadObservation`으로 읽는다. 관찰하면 스크롤할 때마다 목록을 다시 잰다.
+스크롤 값, 강조, 고른 값은 `Snapshot.withoutReadObservation`으로 읽는다. 관찰하면 스크롤할 때마다 목록을 다시 잰다.
 
 측정마다 아래 규칙을 따른다.
 
@@ -564,6 +572,8 @@ internal fun revealedScroll(
 **한계:** 프로세스가 죽었다 돌아온 뒤 항목이 늦게 오면 스크롤이 맨 위로 간다. `ScrollState`는 내용이 줄면 값을 낮추고 되돌리지 않는다. 받아들인다.
 
 키보드로 강조가 옮겨 갈 때는 `reveal(index)`이 같은 계산을 바로 한다. 모션은 없다. SEED도 모션 없이 옮긴다.
+
+**Compose의 포커스 스크롤을 끈다.** 줄이 실제 포커스를 받거나, 포커스된 줄이 뷰포트가 줄어 잘리면 `verticalScroll` 안의 `ContentInViewNode`도 스크롤 애니메이션을 시작한다. 이 애니메이션은 우리가 옮기기 전의 자리로 거리를 구할 수 있어, 겹치면 최종 자리가 `revealedScroll`의 결과와 달라질 수 있다. 그래서 이동을 `SelectListScroll` 한 곳에 모은다. `SelectList`가 목록을 `LocalBringIntoViewSpec`으로 감싸고, `calculateScrollDistance`가 늘 0을 돌려주는 `BringIntoViewSpec`을 준다. `ContentInViewNode`는 보이는지도 이 함수로 판단하므로 애니메이션을 시작하지 않는다. Tab으로 옮긴 줄은 강조가 따라가면서 `reveal`이 보이게 한다(§9.1). 스크린 리더의 "화면에 보이기"는 의미 정보의 스크롤 동작을 쓰므로 그대로다.
 
 ### 8.4 항목이 바뀔 때
 
@@ -589,7 +599,7 @@ internal class SelectHighlight {
 }
 ```
 
-- 강조는 목록 전체에 하나다. 키보드 이동, 글자 찾기, 마우스 이동이 모두 `index` 하나를 바꾼다. 그래서 두 줄이 동시에 강조되지 않는다. `index`는 비활성 항목도 넣어 센 항목의 순번이다.
+- 강조는 목록 전체에 하나다. 키보드 이동과 마우스 이동이 모두 `index` 하나를 바꾼다. 그래서 두 줄이 동시에 강조되지 않는다. `index`는 비활성 항목도 넣어 센 항목의 순번이다.
 - `SelectHighlight`는 `SelectBase`가 `remember`로 갖고 저장하지 않는다. 닫을 때 지운다. 다음에 열 때 남아 있으면 안 된다.
 - 비활성 항목은 `index`가 가리켜도 강조를 그리지 않는다.
 
@@ -598,8 +608,9 @@ internal class SelectHighlight {
 - 강조가 기준이고 포커스는 따라간다. 키 처리와 그림은 `index`만 본다. 포커스를 옮기지 못해도 조작은 된다.
 - 키보드가 강조를 옮기면 그 줄에 `requestFocus()`를 부른다. SEED는 `aria-activedescendant`로 강조된 항목을 스크린 리더에 알리지만 Android에는 이것이 없어, 포커스를 실제로 옮겨야 알릴 수 있다. 줄이 `highlighted && byKeyboard`가 된 조합의 `LaunchedEffect`에서 부른다. 열 때 강조가 이미 있으면 첫 조합의 effect가 부르고, 묶음(`overlayPane`)은 안의 요소가 잡은 포커스를 뺏지 않는다. 실패하면 포커스는 묶음에 남는다.
 - 마우스가 강조를 옮길 때는 포커스를 옮기지 않는다. 다음 방향키는 강조된 줄에서 이어진다.
-- Tab으로 포커스가 다른 줄로 가면 강조가 따라간다. 줄의 `onFocusChanged`가 `LocalInputModeManager`의 입력 방식이 `Keyboard`일 때 `moveByKeyboard`를 부른다. 같은 순번이면 아무 일도 하지 않는다.
-- 입력 방식이 `Touch`로 바뀌면 키보드가 만든 강조를 지운다. 마우스가 만든 강조는 남긴다. 마우스를 누를 때도 입력 방식이 `Touch`가 되기 때문이다(추정). 처음 값에는 반응하지 않고 바뀔 때만 반응한다.
+- Tab으로 포커스가 다른 줄로 가면 강조가 따라간다. 줄이 포커스를 받으면 `onFocusChanged`가 `moveByKeyboard`를 부르고 그 줄을 보이게 한다. 같은 순번이면 아무 일도 하지 않는다. 터치 방식에서는 줄이 포커스를 받지 않는다.
+- 입력 방식이 `Touch`로 바뀌면 키보드가 만든 강조를 지운다. 목록 창 안에서 읽은 `LocalInputModeManager`를 본다. 처음 값에는 반응하지 않고 바뀔 때만 반응한다.
+- 마우스가 만든 강조는 남긴다. 마우스를 눌렀을 때의 입력 방식은 Android 버전마다 다르다. API 26~29의 `ViewRootImpl`은 터치스크린에서 온 이벤트만 터치로 보므로 마우스를 누르면 `Keyboard`가 된다. API 30부터는 누른 도구와 상관없이 `Touch`가 된다. 그래서 키보드로 옮긴 뒤 항목이 아닌 자리를 마우스로 누르면, API 30부터는 강조가 지워지고 그 전에는 남는다. SEED는 남긴다.
 
 ### 9.2 마우스 올림
 
@@ -619,13 +630,17 @@ internal class SelectHighlight {
 
 | 키 | 동작 |
 |---|---|
-| Enter, Space | 표면의 클릭으로 연다. 단, 글자 찾기 도중의 Space는 찾는 글자로 쓴다 |
+| Enter, Space | 표면의 클릭으로 연다 |
 | 위, 아래 | 글자 키보드에서 온 키면 연다. 아니면 처리하지 않아 다음 입력으로 넘어간다 |
-| 글자 | 단일 선택이면 §9.4로 값을 바꾼다. 열지 않는다. 다중 선택은 처리하지 않는다 |
 
 - 글자 키보드인지는 `event.nativeKeyEvent.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC`으로 안다. 기기를 모르면 글자 키보드가 아닌 것으로 본다. D-pad만 있는 리모컨은 `KEYBOARD_TYPE_NON_ALPHABETIC`이나 `KEYBOARD_TYPE_NONE`이다. 제조사가 이 값을 다르게 줄 수 있는지는 확인하지 못했다. 키 처리 함수는 이 판단을 `isLetterKeyboard: (KeyEvent) -> Boolean` 인자로 받아 테스트에서 바꿀 수 있게 한다.
 - 위아래 방향키는 누를 때 열고 이벤트를 소비한다. 누른 채 오는 반복 이벤트는 열린 창이 받아 강조를 옮긴다.
-- 키보드로 열면 강조를 함께 둔다. 처음 자리는 목록 순서로 첫 번째 고른 항목이고, 없으면 첫 활성 항목이다. 클릭으로 열 때는 `LocalInputModeManager`의 입력 방식이 `Keyboard`이면 키보드로 연 것으로 본다. 터치와 마우스로 열면 강조하지 않는다.
+- 키보드로 열면 강조를 함께 둔다. 처음 자리는 목록 순서로 첫 번째 고른 항목이고, 없으면 첫 활성 항목이다. 터치, 마우스, 스크린 리더의 클릭으로 열면 강조하지 않는다.
+- 클릭으로 열 때 키보드로 열었는지는 입력 방식으로 판단하지 않는다. API 26~29에서는 마우스로 눌러도 입력 방식이 `Keyboard`다(§9.1). 대신 `SelectKeys.kt`의 `TriggerOpenKey`가 키를 기억한다.
+  - Enter나 Space의 `KeyDown`을 `onPreviewKeyEvent`에서 보면 그 키를 기억하고 이벤트는 넘긴다.
+  - 같은 키의 `KeyUp`을 `onPreviewKeyEvent`에서 보면 "이 키가 클릭을 만든다"고 표시하고 넘긴다. Compose의 클릭은 이 `KeyUp`을 처리하는 도중에 바로 불린다(`AbstractClickableNode.onKeyEvent`).
+  - 클릭이 불렸을 때 표시가 있으면 키보드로 연 것이다. 키를 누르고 있는 동안 손가락이나 마우스로 누른 클릭에는 표시가 없다.
+  - 표시와 기억한 키는 클릭이 불렸을 때, 클릭이 쓰지 않은 `KeyUp`이 바깥 `onKeyEvent`로 올라왔을 때, 트리거가 포커스를 잃었을 때, 어떤 방법으로든 목록이 열렸을 때 지운다.
 
 **열린 목록**
 
@@ -633,62 +648,18 @@ internal class SelectHighlight {
 |---|---|
 | 위, 아래 | 강조가 없으면 처음 자리로, 있으면 다음 활성 항목으로 옮긴다. 끝에서는 반대쪽 끝으로 이어진다 |
 | Home, End | 첫 활성 항목, 마지막 활성 항목으로 옮긴다 |
-| Enter, Space | 강조된 항목을 고른다. 강조가 없으면 값을 바꾸지 않고 닫는다. 강조된 항목이 비활성이면 아무 일도 하지 않는다. 글자 찾기 도중의 Space는 찾는 글자로 쓴다 |
-| 글자 | §9.4로 강조를 옮긴다 |
+| Enter, Space | 강조된 항목을 고른다. 강조가 없으면 값을 바꾸지 않고 닫는다. 강조된 항목이 비활성이면 아무 일도 하지 않는다 |
 | Page Up, Page Down | 처리하지 않는다. `overlayKeyScroll`이 스크롤한다. 강조는 그대로다 |
 | Tab | 처리하지 않는다. 모달 창 안에서 포커스가 돌고 강조가 따라간다 |
 | Esc, 뒤로 가기 | 처리하지 않는다. `AnchorLayer`가 닫는다 |
 
 - 항목이 모두 비활성이면 위, 아래, Home, End는 강조를 만들지 않는다. 활성 항목이 하나면 위아래 키는 그 자리에 머문다.
 - 처음 자리가 비활성인 고른 항목이면 강조가 보이지 않고, 다음 방향키가 거기서 이어진다. SEED와 같다.
-- Enter와 Space는 누를 때 어떤 키인지 기억하고 뗄 때 실행한다. 두 이벤트를 모두 소비해 포커스가 있는 줄의 클릭이 함께 돌지 않게 한다. 누름을 받지 못한 뗌과 반복 이벤트는 실행하지 않는다. 누를 때 닫으면 창이 사라진 뒤의 반복 이벤트와 뗌이 트리거로 가서 다시 열릴 수 있다. Compose의 클릭도 뗄 때 실행한다.
+- Enter와 Space는 누를 때 어떤 키인지 기억하고 뗄 때 실행한다. 두 이벤트를 모두 소비해 포커스가 있는 줄의 클릭이 함께 돌지 않게 한다. 누름을 받지 못한 뗌과 반복 이벤트는 실행하지 않는다. Compose의 클릭도 뗄 때 실행한다. 누를 때 닫으면 누른 채 오는 반복 이벤트가 트리거로 가서 목록이 다시 열릴 수도 있다(추정).
+- 떠 있는 채 `interactive`가 거짓이 되어도 이 표는 그대로다. 위, 아래, Home, End와 마우스는 강조를 옮긴다. 강조가 없을 때의 Enter와 Space는 닫는다. 강조된 항목이 있으면 Enter와 Space는 고르지도 닫지도 않는다(§7.3의 1번). SEED의 `handleOpenKeyDown`은 `interactive`를 확인하지 않고, 값을 바꾸는 `selectValue`만 확인한다.
 - 강조가 없을 때 닫기는 `state.request`를 거친다.
 - 강조가 옮겨 갈 때마다 `SelectListScroll.reveal`로 그 줄을 보이게 한다. 아직 한 번도 재지 않았으면 첫 측정이 맞춘다.
 - 다중 선택에서 항목을 고르거나 해제해도 강조는 그 자리에 남는다.
-
-### 9.4 글자 찾기
-
-```kotlin
-internal class SelectTypeahead {
-    fun isSearching(eventTime: Long): Boolean
-
-    /** 찾은 항목의 순번. 없으면 null이다. [labels]는 비활성 항목의 자리에 null을 둔다. */
-    fun type(
-        char: Char,
-        eventTime: Long,
-        labels: List<String?>,
-        selectedIndex: Int?,
-        highlightedIndex: Int?,
-    ): Int?
-
-    fun reset()
-}
-```
-
-SEED의 테스트로 확인한 규칙은 아래와 같다.
-
-- 찾는 글자는 이어서 쌓인다. 라벨이 그 글자로 시작하는 항목을 찾는다. 대소문자는 구분하지 않는다.
-- 목록의 끝까지 없으면 처음부터 이어서 찾는다. 비활성 항목은 찾지 않는다.
-- 같은 글자를 되풀이하면 그 글자로 시작하는 항목을 차례로 돈다.
-- 찾는 도중의 Space는 찾는 글자다. 항목을 고르거나 목록을 열지 않는다.
-- 닫힌 단일 트리거에서는 찾은 값을 바로 알리고 열지 않는다. 강조를 남기지 않는다. 읽기 전용과 다중 선택에서는 아무 일도 하지 않는다.
-- 이어서 치는 제한 시간은 750ms다. SEED 테스트의 주석이 이 값을 적었다.
-
-아래는 `useTypeahead`의 동작으로 알고 있지만 소스로 확인하지 못한 것이다. 모두 추정이고, 구현은 여기 적은 대로 한다.
-
-- 제한 시간은 마지막 글자부터 잰다. 구현은 타이머 대신 키 이벤트의 `eventTime`을 비교한다. 마지막 글자에서 750ms 이상 지난 글자는 새로 찾기 시작한다.
-- 새로 찾기 시작할 때 기준 자리를 정하고, 그 다음 항목부터 찾는다. 이어서 치는 동안에는 기준 자리를 바꾸지 않는다. 그래서 "n", "e", "w"를 이어 치는 동안 이미 맞은 항목이 계속 후보에 든다.
-- 기준 자리는 목록 순서로 첫 번째 고른 항목, 없으면 강조된 항목, 둘 다 없으면 목록의 맨 앞이다. 단, 강조가 직전에 찾은 항목에 그대로 있으면 그 항목이다.
-- 같은 글자의 되풀이는 지금까지 친 글자가 그 한 글자와 같을 때다. 이때 친 글자를 지우고 직전에 찾은 항목을 기준으로 다시 찾는다. 첫 두 글자가 같은 라벨이 하나라도 있으면 되풀이로 보지 않고 두 글자로 이어 찾는다. 예를 들어 "Aaron"이 있으면 "a", "a"는 "aa"를 찾는다.
-- 찾지 못하면 친 글자를 지운다. Space로 찾지 못했으면 지우지 않는다.
-- Ctrl, Alt, Meta를 함께 누른 글자는 처리하지 않는다. Shift는 처리한다.
-- 찾는 도중의 Space란 제한 시간 안에 친 글자가 있고, 그 글자로 시작하는 라벨이 있는 때다. 그 밖의 Space는 찾기를 시작하지 않는다.
-
-입력은 `KeyDown`의 `utf16CodePoint`로 받는다. 0과 제어 문자, 조합용 악센트는 글자로 보지 않는다. 열린 목록에서는 글자를 늘 소비한다. 닫힌 트리거에서는 항목을 찾았을 때만 소비한다. 찾는 글자로 쓴 Space는 누름을 소비한다. 표면의 클릭은 누름을 받지 못한 뗌을 무시한다(`AbstractClickableNode.onKeyEvent`).
-
-`SelectBase`가 `SelectTypeahead` 하나를 갖고 트리거와 목록이 함께 쓴다. 열고 닫을 때 `reset()`을 부른다. 닫힌 트리거의 `selectedIndex`는 `selection.latest()`에서 구한다. 빠르게 친 두 번째 글자가 조합 전의 옛 값을 기준으로 삼지 않게 한다. 찾은 값은 `selection.replace(value)`로 알린다. 이미 고른 값이면 알리지 않는다.
-
-**한계:** 한글 라벨은 하드웨어 키보드로 찾을 수 없다(추정). 글자 입력 칸이 아니면 조합 중인 한글이 키 이벤트로 오지 않는다. 라틴 문자와 숫자로 시작하는 라벨만 찾을 수 있다고 KDoc에 적는다.
 
 ## 10. 접근성
 
@@ -698,6 +669,7 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 - 읽기 전용은 표면의 `readOnly`로 한다. 포커스를 받고 고리가 보이며 `disabled()`가 붙고 눌리지 않는다. 표면은 활성 색을 그리므로 `color`로 `bg.disabled`를 넘긴다.
 - 목록 창의 이름은 `contentDescription`이나 field 라벨이다. `overlayPaneTitle`로 구한다.
 - 항목은 역할 없이 `selected`만 갖는다. 단일과 다중이 같다. 라벨과 설명은 줄 하나로 합쳐 읽힌다. 아이콘과 체크 표시는 의미 정보에 넣지 않는다.
+- 떠 있는 채 select 전체가 비활성이나 읽기 전용이 되어도 항목의 의미 정보는 바꾸지 않는다. SEED도 항목 자신의 `disabled`만 알린다. 그래서 스크린 리더에는 누를 수 있는 항목으로 보이지만 눌러도 값이 바뀌지 않는다. 받아들이는 한계이고 `input.md`에 적는다.
 - 그룹 라벨은 `heading()`이다.
 - 항목을 다시 누르는 접근성 클릭이 남으므로, 이미 고른 단일 항목을 눌러 닫는 동작이 스크린 리더에서도 된다.
 
@@ -707,7 +679,9 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 
 | SEED | 여기 | 근거 |
 |---|---|---|
-| 열린 채 비활성이나 읽기 전용이 되면 목록이 남는다 | 닫는다 | §14의 2-나 |
+| 위아래가 모두 모자라면 아래에 남긴다 | 넓은 쪽으로 뒤집는다 | §14의 "양쪽이 모자랄 때 목록을 놓는 쪽" |
+| 친 글자로 시작하는 항목을 찾는다 | 글자 찾기가 없다 | §14의 "키보드 조작의 범위" |
+| 비활성이나 읽기 전용이어도 열린 상태로 시작할 수 있다(`defaultOpen`) | 이미 떠 있던 목록만 남긴다. 복원할 때 비활성이나 읽기 전용이면 열지 않는다 | §14의 2-나 |
 | 200px을 지키려고 화면 밖으로 나갈 수 있다 | 안전 영역을 넘지 않고 트리거를 덮는다 | 기존 계약 |
 | 바깥 탭이 뒤 화면에 전달된다 | 전달하지 않는다 | 기존 계약 |
 | 열자마자 누를 수 있다 | 300ms 동안 포인터를 막는다 | 기존 계약 |
@@ -715,8 +689,8 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 | 이름이 없으면 개발 모드에서 경고한다 | 예외를 던진다 | §14의 7-바 |
 | 그룹 라벨은 그룹의 이름으로만 쓰인다 | 제목으로 읽힌다 | §14의 7-라 |
 | 위아래 방향키가 늘 목록을 연다 | 글자 키보드에서만 연다 | D-pad로 다음 입력에 넘어가는 이동을 막지 않는다 |
-| Enter와 Space를 누를 때 고른다 | 뗄 때 고른다 | Android의 클릭과 같고, 뒤따르는 키 이벤트가 트리거를 다시 열지 않는다 |
-| 스크린 리더의 클릭으로 열면 강조가 놓인다 | 터치 방식이면 강조가 없다 | Android에서는 접근성 클릭과 탭을 구분할 수 없다(추정) |
+| Enter와 Space를 누를 때 고른다 | 뗄 때 고른다 | Android의 클릭이 뗄 때 실행된다 |
+| 스크린 리더의 클릭으로 열면 강조가 놓인다 | 강조가 없다 | Android에서는 접근성 클릭과 탭을 구분할 수 없다(추정) |
 | 터치해도 키보드 강조가 남는다 | 터치로 바뀌면 지운다 | 이 디자인 시스템의 키보드 포커스 표시와 같다 |
 | 선택값을 잇는 문자를 언어별 규칙에 맡기라고 안내한다 | 기본값은 SEED 코드처럼 `", "`이고 `formatValues`로 바꾼다 | §14의 3-가 |
 | `formatValue`가 목록에 없는 값도 받는다 | 목록에 있는 항목만 받는다 | 라벨이 없는 항목을 공개 타입으로 나타낼 수 없다 |
@@ -736,22 +710,27 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 | 창의 내용이 재기 전에 조합되어도 고른 항목이 보인다 | §8.3의 측정 직후 | 시계를 멈추고 "애니메이션 삭제"에서 처음 그린 프레임에 고른 항목이 보인다 |
 | 회전 뒤 복원된 자리를 덮지 않는다 | `revealed` 저장 | 열고 다른 곳으로 스크롤한 뒤 `ActivityScenario.recreate()`를 해도 스크롤 값이 같다 |
 | 뷰포트가 첫 배치 뒤에 줄어도 고른 항목이 보인다 | §8.3의 표 | `dispatchInsets`로 아래 inset을 키우면 고른 항목이 보인다. 먼저 스크롤해 가렸으면 값이 그대로다 |
-| 양쪽이 모자라면 아래에 남고, 위에 다 들어가면 위로 간다 | §8.1 | `AnchorMathTest`에 §8.1의 표를 그대로 넣는다. 화면 테스트로 두 경우를 한 번씩 본다 |
-| 기존 오버레이가 그대로다 | `crampedSide`의 기본값 | 기존 `AnchorMathTest`, `AnchorLayer*Test`, popover 테스트가 고치지 않고 통과한다. `LazyColumn` 본문의 popover가 예외 없이 열린다. 스크린샷 차이가 0건이다 |
-| 높은 자리로 재지 않는다 | §8.1의 5번 | 위가 넓고 양쪽이 모자란 자리에서 다시 만들어도 스크롤 값이 낮아지지 않는다 |
+| 키보드로 연 뒤 뷰포트가 줄어도 이동이 하나다 | §8.3의 `BringIntoViewSpec` | 키보드로 열어 줄에 포커스를 두고 아래 inset을 키운 뒤 `waitForIdle()`을 하면 스크롤 값이 `revealedScroll`의 결과와 같다. 방향키와 Tab으로 가려진 줄로 옮긴 뒤에도 같다. "애니메이션 삭제"에서도 본다 |
+| 아래에 들어가면 아래, 아니면 위, 둘 다 모자라면 넓은 쪽에 놓인다 | §8.1 | 화면 테스트로 §8.1 표의 첫째, 둘째, 셋째 줄에 해당하는 경우를 한 번씩 본다 |
+| 기존 오버레이가 그대로다 | `AnchorLayer.kt`와 `AnchorMath.kt`를 고치지 않는다 | 기존 `AnchorMathTest`, `AnchorLayer*Test`, popover 테스트가 고치지 않고 통과한다. 스크린샷 차이가 0건이다 |
+| 떠 있던 목록은 비활성이나 읽기 전용이 되어도 남고 고르기만 막힌다 | §7.1, §7.3, §9.3 | 탭, 접근성 클릭, 강조된 항목의 Enter와 Space에 알림이 없고 닫히지 않는다. 방향키와 마우스로 강조가 옮겨 간다. 강조가 없으면 Enter로 닫힌다. 바깥 탭과 뒤로 가기로 닫히고 다시 열리지 않는다. 닫지 않고 활성으로 되돌리면 고를 수 있다 |
+| 새로 여는 조합에서 비활성이면 열리지 않는다 | §7.1의 `shown` | 한 `runOnUiThread` 안에서 트리거의 클릭 동작을 부르고 `enabled = false`로 바꾸면 창이 없다. 다시 활성으로 바꿔도 열리지 않는다. 퇴장 중에 다시 열면서 같은 일을 해도 퇴장이 끝난다 |
+| 비활성이나 읽기 전용으로 복원되면 열리지 않는다 | §7.1의 `shown` | 열고 비활성으로 바꾼 뒤 `ActivityScenario.recreate()`를 하면 창이 없고, 활성으로 바꿔도 열리지 않는다. 읽기 전용도 같다. 활성으로 복원되면 열린 채 돌아온다 |
+| 키보드로 열 때만 강조한다 | §9.3의 `TriggerOpenKey` | 입력 방식을 `KeyboardMode`로 고정하고 포인터로 누르면 강조가 없다. Enter와 Space로 열면 있다. Enter를 누른 채 포인터로 누르면 없다. Enter를 누른 뒤 포커스를 잃고 다시 포인터로 열어도 없다 |
+| 터치로 바뀌면 키보드 강조만 지운다 | §9.1 | 아래 "입력 방식을 바꾸는 테스트" |
+| 제자리에서 바꾼 목록이 보인다 | §4, §7.2, §8.2 | `values`와 `groups`에 준 `mutableStateListOf`를 제자리에서 바꾸면 문구와 칸이 바뀐다. `formatValues`가 읽는 다른 상태를 바꾸면 문구가 바뀐다. `values`를 제자리에서 바꾼 뒤의 토글이 새 값에서 계산된다 |
 | 강조가 하나다 | §9.1 | 키보드로 옮긴 뒤 마우스를 움직이면 마우스가 있는 줄만 강조된다. 방향키는 거기서 이어진다 |
 | 마우스 올림이 스크롤하지 않고 비활성 항목을 강조하지 않는다 | §9.2 | 반쯤 가려진 줄에 올려도 스크롤 값이 같다. 비활성 항목에서는 강조가 그대로다. 멈춘 마우스 아래로 키보드가 스크롤해도 강조를 뺏기지 않는다 |
-| 닫힌 단일 트리거의 글자 찾기 | §9.4 | 닫힌 채 값이 한 번 바뀐다. 다중, 비활성, 읽기 전용은 바뀌지 않는다 |
 | 강조가 없을 때 Enter와 Space로 닫힌다 | §9.3 | 터치로 열고 누르면 알림 없이 닫힌다 |
 | 방향키로 열기는 글자 키보드에서만 한다 | `isLetterKeyboard` | 참이면 열리고, 거짓이면 포커스가 다음 입력으로 간다 |
 | 이름을 빠뜨리면 조합할 때 드러난다 | §4의 이름 | 닫힌 채 조합만 해도 예외가 난다 |
 
+**입력 방식을 바꾸는 테스트:** `requestInputMode(InputMode.Touch)`로는 터치 전환을 만들 수 없다. `Dialog` 창은 자기 `LocalInputModeManager`를 새로 주므로 바깥에서 덮어쓸 수도 없다. 그래서 창 없이 `SelectList`를 바로 조합하고, 테스트용 `InputModeManager`를 `LocalInputModeManager`로 준다. 이 관리자는 `inputMode`를 `mutableStateOf`로 갖고 테스트가 바꾼다. `state`에는 `ModalLayerState(initiallyShown = true)`를 넘긴다. 키보드 강조는 지워지고 마우스 강조는 남는지, 처음부터 `Touch`이면 강조를 지우지 않는지 본다. 제품 코드에는 테스트용 인자를 더하지 않는다. 실제 창에서의 전환은 기기에서 확인한다.
+
 ### 단위 테스트(JVM)
 
-- `placementThatFits`, `anchorConstraints`, `anchorPosition`의 `sideFixed`: §8.1의 표, `TOP` 배치, 시작과 끝 정렬이 남는지.
 - `revealedScroll`: 이미 보임, 위로 가려짐, 아래로 가려짐, 여백, 뷰포트보다 긴 줄, 양 끝에서 자르기.
 - 순번 찾기: 끝에서 이어지기, 비활성 건너뛰기, 모두 비활성, 활성 하나, 빈 목록.
-- `SelectTypeahead`: 이어 치기, 749ms와 750ms, 되풀이, 첫 두 글자가 같은 라벨, 끝에서 이어 찾기, 비활성, 찾는 도중의 Space와 처음의 Space, 찾지 못한 글자 뒤.
 - `SelectSelection`: §7.2의 표.
 
 ### 화면 테스트
@@ -759,14 +738,14 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 - 단일 선택은 값을 한 번 알리고 닫힌다. 같은 프레임에 두 항목을 누르거나 뒤로 가기가 겹쳐도 한 번이다. 이미 고른 항목은 알림 없이 닫힌다. 접근성 클릭으로도 같다.
 - 다중 선택은 열린 채 토글되고 고른 순서를 지킨다. 목록에 없는 값이 남는다.
 - 바깥 탭, 뒤로 가기, Esc, 접근성 닫기는 값을 바꾸지 않고 닫는다. 겉면의 여백, 그룹 라벨, 구분선을 눌러도 닫히지 않는다.
-- 비활성과 읽기 전용은 탭, Enter, 방향키로 열리지 않는다. 열린 채 비활성이 되면 닫히고, 다시 활성이 되어도 열리지 않는다. 열린 채 저장되고 비활성으로 복원되어도 창이 없다.
+- 닫힌 채 비활성이나 읽기 전용이면 탭, Enter, 방향키로 열리지 않는다.
 - 비활성 항목은 탭과 키보드로 선택되지 않는다.
 - 시트 안의 select는 시트가 닫힐 때 함께 닫히고, 시트를 다시 열어도 열리지 않는다.
 - 목록의 너비가 트리거와 같다. 열린 채 트리거의 너비를 바꾸면 따라간다. `modifier`의 padding은 너비에 들어가지 않는다.
 - field의 라벨, 필수, 설명, 오류와 값이 트리거의 의미 정보에 있다. 역할이 `DropdownList`다. 읽기 전용에서도 역할과 이름이 남고 포커스를 받는다.
 - 앞 아이콘의 규칙: 하나, 둘, 하나인데 아이콘 없음, 값은 둘인데 목록에는 하나.
 - `formatValues`는 보일 항목이 없으면 불리지 않는다.
-- 키보드: §9.3의 두 표. 키보드로 열면 고른 항목이 강조되고 포커스가 그 줄에 있다. Enter를 누른 채 있으면 닫힌 뒤 다시 열리지 않는다. Tab으로 옮기면 강조가 따라간다. 입력 방식이 터치로 바뀌면 강조가 사라진다.
+- 키보드: §9.3의 두 표. 키보드로 열면 고른 항목이 강조되고 포커스가 그 줄에 있다. Enter를 누른 채 있으면 닫힌 뒤 다시 열리지 않는다. Tab으로 옮기면 강조가 따라간다.
 - `pushlogPressInsetBackground`: `PressReleaseOrderTest`와 같은 방식으로 Press와 Release가 잇달아 오면 눌린 모습이 남지 않고, Release와 Press가 잇달아 오면 눌린 모습이다. 이 테스트는 v2 compose rule을 쓴다. 판정 영역이 줄 전체이고 비활성이면 그리지 않는다.
 - 화살표와 줄이 모션 중에 다시 조합되지 않는다.
 
@@ -775,7 +754,7 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 - `app-preview`에 `PushlogSelectPreviewKey`, `PushlogSelectPreviewScreen.kt`, `PushlogMultiSelectPreviewKey`, `PushlogMultiSelectPreviewScreen.kt`를 둔다. 절은 상태(기본, placeholder, 오류, 비활성, 읽기 전용), 크기 둘, 앞 아이콘, field 안의 예시다. 다중 선택은 이은 문구와 `formatValues`의 문구를 더한다. 절마다 `@PushlogPreview`를 두어 라이트, 다크, 큰 글자를 찍는다. 앱에서 눌러 여는 화면도 이 화면이다.
 - 열린 모습은 `app-preview`에서 찍을 수 없다. 열림 상태가 컴포넌트 안에 있고 다른 모듈에서는 `internal`이 보이지 않는다. `core:designsystem`의 `PushlogSelectScreenshotTest`가 트리거를 눌러 연 뒤 `captureScreenRoboImage`로 찍는다. 라이트와 다크, 두 크기, 글자 200%를 찍는다. 목록에는 그룹 둘, 라벨, 설명, 앞 아이콘, 고른 항목, 비활성 항목을 넣는다. 트리거의 열림도 여기서 찍힌다.
 - 트리거의 눌림은 `interactionSource`에 Press를 넣어, 항목의 눌림은 누른 채로, 항목의 강조는 키보드로 옮겨 찍는다.
-- 기존 컴포넌트의 차이가 0건이다. 공용 코드를 고치기 전에 `recordRoborazziDebug`로 기록하고 고친 뒤 `verifyRoborazziDebug`로 비교한다.
+- 기존 컴포넌트의 차이가 0건이다. 작업을 시작하기 전에 `recordRoborazziDebug`로 기록하고 끝난 뒤 `verifyRoborazziDebug`로 비교한다.
 
 ### 기기에서 확인할 것
 
@@ -784,8 +763,8 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 - TalkBack이 트리거의 역할, 이름, 값, 오류, 읽기 전용을 읽는 문구와 순서.
 - 목록을 연 뒤 TalkBack이 처음 읽는 것, 항목의 순번과 선택 여부, 그룹 라벨.
 - 가로 화면과 분할 화면에서의 목록 자리. 분할 화면은 Robolectric으로 검사할 수 없다.
-- 하드웨어 키보드의 방향키, 글자 찾기, 터치 방식에서 처음 누른 방향키의 동작.
-- 마우스 올림과, 목록을 닫은 뒤 트리거에 올림 모양이 남는지.
+- 하드웨어 키보드의 방향키, 터치 방식에서 처음 누른 방향키의 동작, 화면을 터치했을 때 키보드 강조가 사라지는지.
+- 마우스로 열 때 강조가 없는지, 마우스 올림과, 목록을 닫은 뒤 트리거에 올림 모양이 남는지.
 - D-pad로 트리거를 지나 다음 입력으로 넘어가는 이동.
 - 항목 100개일 때 여는 시간. 통과 기준값은 두지 않는다.
 
@@ -795,9 +774,9 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 
 | 문서 | 적을 것 |
 |---|---|
-| `docs/architecture/design-system/components/input.md` | `PushlogSelect`와 `PushlogMultiSelect` 절. §11 전부, 기준값과 버리는 시점, 강조와 포커스의 관계, 평평한 `Layout`의 이유 |
+| `docs/architecture/design-system/components/input.md` | `PushlogSelect`와 `PushlogMultiSelect` 절. §11 전부, 떠 있던 목록만 남기는 규칙, 기준값과 버리는 시점, 강조와 포커스의 관계, 항목이 스크린 리더에 누를 수 있는 것으로 보이는 한계, 평평한 `Layout`의 이유 |
 | `docs/architecture/design-system/README.md` | 글자 입력 줄에 select를 더하고 `related_spec`에 이 스펙을 더한다 |
-| `docs/architecture/design-system/components/overlay.md` | "크기와 자리"에 `crampedSide`와 고유 높이를 묻는 조건, "다음 컴포넌트가 이어 쓸 자리"에 `OverlayListPanel` |
+| `docs/architecture/design-system/components/overlay.md` | "다음 컴포넌트가 이어 쓸 자리"에 `OverlayListPanel`과, 목록이 포커스 스크롤을 끄는 이유 |
 | `docs/architecture/design-system/pressable.md` | 포커스 고리 규칙에 예외 한 줄(사용자 승인): select의 항목은 SEED처럼 고리 없이 눌림 배경으로 키보드 포커스를 보인다. 부품 표에 새 부품 셋. 마우스 올림 모양은 select에만 있다는 것 |
 
 ## 14. 결정 기록
@@ -808,15 +787,15 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 
 | | SEED처럼 아래 | 넓은 쪽으로 뒤집기 |
 |---|---|---|
-| 정확성 | SEED의 `initialPlacement`와 같다 | SEED와 다르다. popover와는 같다 |
+| 정확성 | SEED의 `initialPlacement`와 같다. 위가 넓어도 좁은 아래에 남아 항목이 적게 보인다 | SEED와 다르다. popover와 같고 항목이 더 많이 보인다 |
 | 안정성 | 공용 레이어에 갈래가 생긴다. 기본값이 지금의 동작이라 기존 오버레이는 그대로다 | 고치는 코드가 없다 |
 | 확장성 | menu가 같은 규칙을 쓸 수 있다 | 규칙이 하나로 남는다 |
 | 성능 | 재기 전에 고유 높이를 한 번 구한다 | 추가 비용이 없다 |
 
-- 고른 안: SEED처럼 아래. 인자 하나로 SEED와 맞추고, 다른 오버레이는 기본값으로 지킨다.
-- 버린 안: 넓은 쪽. 목록이 더 길게 보이지만 SEED와 자리가 다르다.
+- 고른 안: 넓은 쪽으로 뒤집기. 항목이 더 많이 보이고 popover와 같다. 공용 레이어를 바꾸지 않아 기존 오버레이에 회귀 위험이 없다.
+- 버린 안: SEED처럼 아래. SEED와 자리가 같지만 공용 레이어에 인자와 갈래가 는다.
 - 결정: 사용자 (2026-12-29)
-- 다시 볼 조건: 가로 화면에서 목록이 트리거를 덮어 쓰기 어렵다는 의견이 나온다.
+- 다시 볼 조건: 가로 화면에서 목록이 위로 뒤집히거나 트리거를 덮어 쓰기 어렵다는 의견이 나온다.
 
 ### 키보드로 포커스된 항목의 모양
 
@@ -848,17 +827,17 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 
 ### 키보드 조작의 범위
 
-| | Compose 기본 | 들어가는 자리만 고침 | SEED 전체 |
-|---|---|---|---|
-| 정확성 | 고른 항목에서 시작하지 않는다 | 시작 자리만 SEED와 같다 | SEED와 가장 가깝다. 닫힌 단일 트리거의 글자 찾기와 강조 없을 때의 닫기까지 넣는다 |
-| 안정성 | 새 코드가 없다 | 실패해도 기본 진입으로 물러난다 | 순번을 직접 갖는다. 항목이 바뀌거나 모두 비활성인 경우를 막아야 한다 |
-| 확장성 | 다시 쓸 것이 없다 | 다음 안의 부분집합이다 | menu가 같은 규칙을 쓸 수 있다 |
-| 성능 | 비용이 없다 | 열 때 포커스 요청 한 번 | 키마다 항목을 한 번 훑는다 |
+| | Compose 기본 | 들어가는 자리만 고침 | 글자 찾기를 뺀 SEED 조작 | SEED 전체 |
+|---|---|---|---|---|
+| 정확성 | 고른 항목에서 시작하지 않는다 | 시작 자리만 SEED와 같다 | 이동, 이어지기, Home, End, 강조 없을 때의 닫기가 SEED와 같다 | SEED와 가장 가깝다. 한글 라벨은 찾지 못할 가능성이 크다(추정) |
+| 안정성 | 새 코드가 없다 | 실패해도 기본 진입으로 물러난다 | 순번을 직접 갖는다. 항목이 바뀌거나 모두 비활성인 경우를 막아야 한다 | 셋째 안의 것에 더해 친 글자와 제한 시간도 갖는다. 찾는 규칙의 일부는 SEED 저장소에 소스가 없어 확인할 수 없다 |
+| 확장성 | 다시 쓸 것이 없다 | 다음 안의 부분집합이다 | menu가 같은 규칙을 쓸 수 있다. 글자 찾기는 공개 API를 바꾸지 않고 더할 수 있다 | menu가 같은 규칙을 쓸 수 있다 |
+| 성능 | 비용이 없다 | 열 때 포커스 요청 한 번 | 키마다 항목을 한 번 훑는다 | 셋째 안과 같다 |
 
-- 고른 안: SEED 전체. 안 문서의 셋째 안에는 두 동작이 빠져 있었고, 비교에서 확인해 더했다.
-- 버린 안: 나머지 둘은 Home, End, 이어지기, 글자 찾기가 SEED와 다르다.
+- 고른 안: 글자 찾기를 뺀 SEED 조작. 글자 찾기는 한글 라벨에 듣지 않을 가능성이 크다. 글자 입력 칸이 아니면 조합 중인 한글이 키 이벤트로 오지 않기 때문이다(추정).
+- 버린 안: 앞의 둘은 Home, End, 이어지기가 SEED와 다르다. SEED 전체는 한글 라벨에서 쓸모가 적은 동작을 더한다.
 - 결정: 사용자 (2026-12-29). 방향키로 여는 것을 글자 키보드로 한정하는 것도 사용자가 골랐다.
-- 다시 볼 조건: 한글 라벨을 키보드로 찾아야 하는 요구가 온다.
+- 다시 볼 조건: 라벨을 키보드로 찾아야 하는 요구가 온다.
 
 ### 1-가. 단일 선택과 다중 선택을 나누는 방법
 
@@ -879,11 +858,11 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 | | 데이터 목록 | DSL | 슬롯 |
 |---|---|---|---|
 | 정확성 | 라벨, 아이콘, 순번이 한 자료에서 나온다 | 매 조합 실행하면 같다. 결과를 기억하면 상태 변경을 놓칠 수 있다(추정) | 닫힌 트리거가 라벨을 알 수 없다 |
-| 안정성 | 받은 목록을 제자리에서 바꾸면 갱신을 놓칠 수 있다(추정) | 빌더의 부수 효과가 몇 번 도는지 알 수 없다(추정) | 라벨과 값이 어긋나도 드러나지 않는다 |
+| 안정성 | 상태가 아닌 목록을 제자리에서 바꾸면 갱신을 놓친다. 상태 목록은 조합에서 바로 읽으면 놓치지 않는다(§4) | 빌더의 부수 효과가 몇 번 도는지 알 수 없다(추정) | 라벨과 값이 어긋나도 드러나지 않는다 |
 | 확장성 | 속성을 기본값 있는 필드로 더한다. menu-sheet와 같은 모양이다 | 항목 타입이 숨어 있어 `formatValues`가 공개 타입을 받을 수 없다 | 줄 모양이 자유롭다. 문구, 스크롤, 키보드의 다른 결정을 함께 묶는다 |
 | 성능 | 목록을 기억하지 않으면 다시 만들고 비교한다. 줄은 `equals`로 건너뛴다 | 거의 같다 | 닫혀 있을 때 비용이 없다. 열 때 모두 조합한다 |
 
-- 고른 안: 데이터 목록. 닫힌 트리거, 글자 찾기, 순번이 모두 이 자료를 쓴다.
+- 고른 안: 데이터 목록. 닫힌 트리거의 라벨과 아이콘, 항목의 순번이 모두 이 자료에서 나온다.
 - 버린 안: DSL은 `formatValues`와 충돌하고 저장소에 선례가 없다. 슬롯은 라벨을 따로 받아야 한다.
 - 결정: 팀 (2026-12-29)
 - 다시 볼 조건: 줄에 임의의 내용을 넣어야 한다.
@@ -934,15 +913,15 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 
 | | 닫음 | 열어 두고 고르기만 막음 |
 |---|---|---|
-| 정확성 | 완료 조건 "비활성이나 읽기 전용이면 열리지 않고"가 복원에서도 성립한다 | SEED와 같다. 열린 채 저장되고 비활성으로 복원되면 완료 조건을 어긴다 |
+| 정확성 | SEED와 다르다. 완료 조건 "비활성이나 읽기 전용이면 열리지 않고"를 좁게 읽어도 맞는다 | SEED와 같다. 완료 조건은 새로 여는 것을 막는 조건으로 읽는다. 새로 여는 조합과 복원은 따로 막아야 한다 |
 | 안정성 | 토글마다 `enabled`를 잠깐 끄는 화면이면 매번 닫힌다 | 반응 없는 목록이 남는다 |
 | 확장성 | 뒤에 더할 기능이 비활성 목록을 다루지 않아도 된다 | 항목의 동작마다 확인이 필요하다 |
 | 성능 | 차이가 없다 | 창과 위치 확인이 사용자가 닫을 때까지 남는다 |
 
-- 고른 안: 닫음. 상태도 `false`로 바꾼다. SEED와 다른 점으로 적는다.
-- 버린 안: 열어 두는 안은 완료 조건을 어기는 경우가 있다.
+- 고른 안: 열어 두고 고르기만 막음. 고를 때마다 저장하느라 잠깐 비활성이 되는 다중 선택에서 목록이 닫히지 않는다. 이미 떠 있던 목록만 남기고, 새로 여는 조합과 복원에서는 열지 않는다(§7.1).
+- 버린 안: 닫음. 위와 같은 다중 선택에서 고를 때마다 목록이 닫힌다.
 - 결정: 사용자 (2026-12-29)
-- 다시 볼 조건: 저장하는 동안 `enabled`를 끄는 다중 선택 화면이 생긴다.
+- 다시 볼 조건: 눌러도 반응이 없는 목록이 남아 헷갈린다는 의견이 나온다.
 
 ### 3-가. 다중 선택의 문구
 
@@ -964,11 +943,11 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 |---|---|---|
 | 정확성 | `CollectionInfo`의 행 수에 라벨과 구분선까지 들어간다. `selectableGroup()`을 붙이면 조합된 줄 안에서만 순번을 세어 스크롤하면 틀린다. 둘 다 직접 덮어야 한다 | `selectableGroup()`만으로 순번이 맞다 |
 | 안정성 | 항목이 늦게 와도 자리를 잃지 않는다. 값을 키로 쓰면 예외가 날 수 있다 | 키가 없다. 항목이 늦게 오면 복원된 자리가 맨 위로 간다 |
-| 확장성 | 항목이 늘어도 구조가 같다. 화면 밖 줄은 따로 처리해야 한다 | 자리 계산과 키보드 이동이 단순하다. 고유 높이를 물을 수 있다 |
+| 확장성 | 항목이 늘어도 구조가 같다. 화면 밖 줄은 따로 처리해야 한다 | 자리 계산과 키보드 이동이 단순하다 |
 | 성능 | 보이는 줄만 조합한다 | 여는 비용이 항목 수에 비례한다. 짧은 목록에서는 창 비용에 묻힌다(추정) |
 
-- 고른 안: 모든 줄을 조합한다. 고른 항목 맞추기, 키보드 이동, "아래에 남기기"가 모두 모든 줄의 자리나 고유 높이를 쓴다. SEED는 옵션이 매우 많으면 검색형 선택을 쓰라고 한다. 잃는 것은 긴 목록을 여는 시간이고 기기에서 재지 못했다.
-- 버린 안: `LazyColumn`은 순번, 여는 자리, 쪽 정하기에 각각 따로 처리가 필요하다.
+- 고른 안: 모든 줄을 조합한다. 순번이 `selectableGroup()`만으로 맞고, 고른 항목 맞추기와 키보드 이동이 모든 줄의 자리를 쓴다. SEED는 옵션이 매우 많으면 검색형 선택을 쓰라고 한다. 잃는 것은 긴 목록을 여는 시간이고 기기에서 재지 못했다.
+- 버린 안: `LazyColumn`은 순번을 직접 덮어야 하고, 화면 밖 줄로 가는 이동을 따로 처리해야 한다.
 - 결정: 팀 (2026-12-29)
 - 다시 볼 조건: 기기에서 여는 시간이 문제가 된다. 공개 API를 바꾸지 않고 바꿀 수 있다.
 
@@ -1116,9 +1095,9 @@ SEED의 테스트로 확인한 규칙은 아래와 같다.
 
 지표별 비교를 거치지 않고 사용자에게 물어 정했다. 모두 사용자 (2026-12-29)의 결정이다.
 
-- **Enter와 Space로 고르는 시점:** 키를 뗄 때 고른다. SEED처럼 누를 때 고르고 닫으면, 뒤따르는 키 이벤트가 트리거로 가서 목록을 다시 열 수 있다. 다시 볼 조건은 누르는 순간 반응해야 한다는 요구다.
+- **Enter와 Space로 고르는 시점:** 키를 뗄 때 고른다. 첫째 이유는 Android의 클릭이 뗄 때 실행된다는 것이다. 둘째로, SEED처럼 누를 때 고르고 닫으면 누른 채 오는 반복 이벤트가 트리거로 가서 목록이 다시 열릴 수 있다(추정). 다시 볼 조건은 누르는 순간 반응해야 한다는 요구다.
 - **방향키로 여는 기기:** 글자 키보드에서만 연다. SEED처럼 늘 열면 D-pad만 있는 기기에서 다음 입력으로 넘어갈 수 없다. 다시 볼 조건은 글자 키보드인데도 열리지 않는 기기가 확인되는 것이다.
-- **터치할 때의 키보드 강조:** 지운다. SEED는 남긴다. 이 디자인 시스템의 다른 포커스 표시와 같게 한다. 스크린 리더의 클릭으로 열 때도 터치 방식이면 강조가 없다. 접근성 클릭과 탭을 구분할 수 없는 것으로 보기 때문이다(추정). 다시 볼 조건은 둘을 구분하는 방법이 확인되는 것이다.
+- **터치할 때의 키보드 강조:** 지운다. SEED는 남긴다. 이 디자인 시스템의 다른 포커스 표시와 같게 한다. 스크린 리더의 클릭으로 열 때도 강조가 없다. 접근성 클릭과 탭을 구분할 수 없는 것으로 보기 때문이다(추정). 다시 볼 조건은 둘을 구분하는 방법이 확인되는 것이다.
 - **`formatValues`가 받는 항목:** 목록에 있는 항목만 받는다. SEED는 목록에 없는 값도 빈 라벨로 넘긴다. 호출하는 쪽이 빈 라벨을 거르지 않아도 되는 대신, 문구의 개수에서 목록에 없는 값이 빠진다. 다시 볼 조건은 목록에 없는 값까지 세어 보여야 하는 화면이다.
 
 ### 안을 비교하지 않고 정한 것
