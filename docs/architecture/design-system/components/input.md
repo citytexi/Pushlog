@@ -4,17 +4,17 @@ title: 디자인 시스템 글자 입력
 category: architecture
 status: living
 platforms: android
-verified: 2026-11-19
-related_spec: [docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md]
+verified: 2026-12-29
+related_spec: [docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md, docs/superpowers/specs/2026-12-29-design-system-select-design.md]
 related_adr:
 related_architecture: [design-system]
-related_code: [PushlogField, PushlogFieldLabel, PushlogTextInput, PushlogTextArea, PushlogSearchInput, PushlogInputButton, ClearButton, LocalPushlogFieldState, GraphemeLimitTransformation, PushlogResidentNumberInput, PushlogCardNumberInput, PushlogResidentNumberState, PushlogCardNumberState]
+related_code: [PushlogField, PushlogFieldLabel, PushlogTextInput, PushlogTextArea, PushlogSearchInput, PushlogInputButton, ClearButton, LocalPushlogFieldState, GraphemeLimitTransformation, PushlogResidentNumberInput, PushlogCardNumberInput, PushlogResidentNumberState, PushlogCardNumberState, PushlogSelect, PushlogMultiSelect, SelectBase, SelectSelection, SelectHighlight, SelectListScroll, SelectList]
 tags: [architecture, design-system]
 ---
 
 # 디자인 시스템 글자 입력
 
-`field`(라벨·설명·오류 틀), `PushlogTextInput`, `PushlogTextArea`, `PushlogSearchInput`, `PushlogInputButton`, `PushlogResidentNumberInput`, `PushlogCardNumberInput`을 다룬다. 결정 배경은 [글자 입력 스펙](../../../superpowers/specs/2026-11-17-design-system-text-inputs-design.md). 입력 상태를 화면 어디에 둘지는 [미결 항목](../../../synthesis/open-questions.md)에 있다.
+`field`(라벨·설명·오류 틀), `PushlogTextInput`, `PushlogTextArea`, `PushlogSearchInput`, `PushlogInputButton`, `PushlogResidentNumberInput`, `PushlogCardNumberInput`과 목록에서 값을 고르는 [`PushlogSelect`, `PushlogMultiSelect`](#pushlogselect와-pushlogmultiselect)를 다룬다. 결정 배경은 [글자 입력 스펙](../../../superpowers/specs/2026-11-17-design-system-text-inputs-design.md)과 [select 스펙](../../../superpowers/specs/2026-12-29-design-system-select-design.md)에 있다. 입력 상태를 화면 어디에 둘지는 [미결 항목](../../../synthesis/open-questions.md)에 있다.
 
 - 패키지는 `field`(`PushlogField`, `PushlogFieldLabel`), `textinput`(`PushlogTextInput`, `PushlogTextArea`), `searchinput`(`PushlogSearchInput`), `inputbutton`(`PushlogInputButton`), `clearbutton`(둘이 같이 쓰는 `internal ClearButton`), `segmentedtextinput`(`PushlogResidentNumberInput`, `PushlogCardNumberInput`과 각 상태 홀더)이다. 한 줄·여러 줄 입력은 `internal PushlogTextInputBase`를 같이 쓴다.
 - field 상태(`invalid`, `enabled`, `readOnly`, 접근성용 라벨·설명·오류 문구)는 `internal LocalPushlogFieldState`(`compositionLocalOf`)로 내려간다. 입력마다 같은 값을 두 번 넘기다 한쪽만 고치는 일을 막으려는 것이다. 받는 쪽(text-input, textarea, #35 그룹 세 개)은 읽은 뒤 `ResetPushlogFieldState`로 자기 아래를 기본값으로 되돌린다. 위에서 끊지 않고 받는 쪽에서 끊는 이유는, field가 어떤 자손이 상태를 받는지 알 수 없고 받는 쪽만 "내가 소비했다"를 알기 때문이다. 이렇게 해서 select-box footer 안의 글자 입력이나 field 안의 field가 바깥 라벨·오류·`enabled`를 물려받지 않는다. 다만 footer에 바로 둔 `PushlogCheckbox`·`PushlogRadio`는 field 상태가 아니라 그룹이 준 `LocalSelectionGroupEnabled`를 읽으므로 그룹 `enabled`를 물려받는다([미결](../../../synthesis/open-questions.md)).
@@ -46,3 +46,59 @@ tags: [architecture, design-system]
 - 접미사가 있는 카드번호는 폭이 대략 330dp 아래에서 빠듯하다. SEED 값(칸 크기·간격·여백)에서 그대로 나온다.
 - 실기기 확인(Samsung SM-A356N, 삼성 패스 자동완성, 삼성 키보드, `app-preview`): 가린 칸은 "••••"로 나오고 password=true다. `NumberPassword`인 가린 칸에는 숫자 PIN 키패드(숫자와 영문 힌트, 마지막 칸은 "완료")가, 보이는 칸에는 숫자 키패드가 뜬다. 가린 칸은 자동완성 구조에 여전히 `ContentType.Password` 힌트를 싣는다. 카드번호 첫 칸에 "4111111111111111"을 넣으면 칸이 4111 / 1111 / •••• / ••••로 나오고, 화면을 나가도 삼성 패스 저장 제안이 뜨지 않았다(`dumpsys autofill`의 showsSaveUi=false). 빈 둘째 칸에서 소프트 키보드 Backspace는 첫 칸의 마지막 숫자를 지우고 포커스를 그리로 옮긴다. 입력하면 칸이 자동으로 넘어간다. 빈 칸은 "카드번호 1-4번째 자리, 0000"으로 읽힌다. 기기가 삼성 패스를 써서 구글 자동완성은 확인하지 못했다. 숫자 키패드에 언어 전환이 없어 한글 조합 중 칸 이동은 재현하지 못했다.
 - 주민등록번호·카드번호 입력을 쓰는 화면은 수집 목적, 보존 기간, 동의를 자기 스펙에 적는다.
+
+## PushlogSelect와 PushlogMultiSelect
+
+두 공개 함수는 `internal SelectBase` 하나를 쓴다. 트리거는 `PushlogInputButton`처럼 표면, 테두리, 내용의 층을 겹친다. 목록은 `AnchorLayer`에 띄운다.
+
+### 열림
+
+- 비활성이나 읽기 전용이면 새로 열리지 않지만, 이미 떠 있던 목록은 남는다. 고를 때마다 저장하느라 잠깐 비활성이 되는 다중 선택 화면에서 목록이 닫히지 않게 하려는 것이다. 그동안 강조는 옮길 수 있고 고르기만 막힌다. 닫은 뒤에는 다시 활성이 될 때까지 열리지 않는다.
+- 떠 있었는지는 직전에 적용된 조합으로 판단한다. 여는 요청과 같은 조합에서 비활성이 되거나, 열린 채 저장된 뒤 비활성으로 복원되면 열리지 않는다. 막힌 요청은 그 자리에서 지운다. 남겨 두면 나중에 활성이 될 때 저절로 열린다.
+- 트리거의 키 처리는 닫기를 요청했지만 아직 조합되지 않은 목록도 열린 것으로 본다. 요청만 보면 그 사이에 온 방향키가 닫히는 목록을 다시 연다.
+- 떠 있는 채 비활성이나 읽기 전용이 되어도 항목의 의미 정보는 바뀌지 않는다. 스크린 리더에는 누를 수 있는 항목으로 보이지만 눌러도 값이 바뀌지 않는다. SEED도 항목 자신의 비활성만 알린다. 알고 받아들인 한계다.
+
+### 고른 값의 기준
+
+- 토글은 화면에 보이는 값이 아니라 기준값에서 계산한다. 기준값은 받은 값에서 시작하고, 알릴 때마다 알린 목록으로 바뀐다. 호출하는 쪽이 바꾼 값은 다음 조합에서야 보이므로, 보이는 값에서 계산하면 그 전에 누른 두 번째 항목이 첫 항목을 지운다.
+- 기준값은 조합이 적용될 때마다 버리고 받은 값으로 바꾼다. 그래서 호출하는 쪽이 변경을 거부해도 다음 토글은 실제 값에서 이어진다. 거부하면 바뀌는 상태가 없어 조합이 일어나지 않을 수 있으므로, 알린 횟수를 상태로 두고 조합에서 읽어 한 번은 조합되게 한다.
+- 콜백 안에서 값을 동기로 바꾸지 않으면 기준값이 옛 값으로 돌아가 앞서 고른 것이 사라진다.
+
+### 목록의 배치와 스크롤
+
+- 목록은 중첩된 `Column`이 아니라 라벨, 항목, 구분선을 한 층에 놓는 `Layout` 하나다. 목록의 크기와 순번을 노드 하나에서 알리고, 재는 동안 모든 항목의 자리를 알아야 하기 때문이다. 지연 목록이 아니라서 항목을 모두 조합한다.
+- 순번은 직접 주고 `selectableGroup`을 붙이지 않는다. 붙이면 Compose가 보이는 자리로 가로 목록인지 세로 목록인지 짐작해 직접 준 순번을 덮는다. 낮고 넓은 창에서는 세로 목록을 가로로 판단해 행 번호가 모두 0이 된다.
+- 고른 항목은 목록을 잰 직후, 놓기 전에 보이게 한다. 창의 내용은 앵커의 자리를 알기 전에 조합되어 effect가 측정보다 먼저 돌 수 있다. 첫 프레임부터 맞는 자리에 그리려면 배치 단계에서 옮겨야 한다.
+- 맞추는 일은 열 때 한 번이다. 그 뒤에는 창이 낮아져 보이던 항목이 가려질 때만 다시 맞춘다. 화면을 다시 만들면 고른 항목이 아니라 사용자가 보던 자리를 지킨다.
+- 스크롤은 `SelectListScroll`만 옮긴다. Compose의 포커스 스크롤은 끈다. 이유는 [overlay.md](overlay.md#다음-컴포넌트가-이어-쓸-자리)에 있다.
+
+### 강조와 포커스
+
+- 강조는 목록 전체에 하나이고 키보드와 마우스가 함께 바꾼다. 줄마다 올림과 포커스를 따로 보면 두 줄이 동시에 강조된다.
+- 강조가 기준이고 포커스는 따라간다. 키 처리와 그림은 강조만 본다. 키보드로 옮기면 그 줄에 포커스를 요청한다. Android에는 웹의 `aria-activedescendant`가 없어 포커스를 옮겨야 스크린 리더가 안다. 반대로 Tab이 포커스를 옮기면 강조가 따라간다.
+- 마우스로 옮길 때는 포커스와 스크롤을 옮기지 않는다. 다음 방향키는 마우스가 강조한 줄에서 이어진다.
+- 마우스가 움직였는지는 창의 좌표로 판단한다. 목록이 열리거나 옮겨지거나 스크롤될 때 멈춘 마우스가 강조를 가져가지 않게 하려는 것이다.
+- 키보드가 이미 강조된 항목으로 다시 옮겨도 그 줄을 보이게 한다. 첫 항목이 강조된 채 Page Down으로 내린 뒤 Home을 누르는 경우다. 순번만 보면 바뀐 것이 없어 스크롤하지 않으므로 옮긴 횟수를 함께 센다.
+- 키보드로 열 때만 처음부터 강조한다. 키로 열었는지는 입력 방식이 아니라 트리거가 받은 키로 안다. API 26~29에서는 마우스로 눌러도 입력 방식이 키보드다.
+
+### SEED와 다른 점
+
+기존 계약은 [overlay.md](overlay.md)에 있는 오버레이의 규칙이다. 안을 비교한 기록은 [select 스펙 §14](../../../superpowers/specs/2026-12-29-design-system-select-design.md#14-결정-기록)에 있다.
+
+| SEED | 여기 | 이유 |
+|---|---|---|
+| 위아래가 모두 모자라면 아래에 남긴다 | 넓은 쪽에 놓는다 | popover와 같은 규칙이다 |
+| 친 글자로 시작하는 항목을 찾는다 | 글자 찾기가 없다 | 조합 중인 한글은 키 이벤트로 오지 않아 한글 라벨을 찾지 못할 가능성이 크다(추정). 나중에 공개 API를 바꾸지 않고 더할 수 있다 |
+| 비활성이나 읽기 전용이어도 열린 상태로 시작할 수 있다 | 이미 떠 있던 목록만 남긴다 | [열림](#열림) |
+| 200px을 지키려고 화면 밖으로 나갈 수 있다 | 안전 영역을 넘지 않고 트리거를 덮는다 | 기존 계약 |
+| 바깥 탭이 뒤 화면에 전달된다 | 전달하지 않는다 | 기존 계약 |
+| 열자마자 누를 수 있다 | 300ms 동안 포인터를 막는다 | 기존 계약 |
+| Tab으로 나가면 닫힌다 | 창 안에서 포커스가 돌고 강조가 따라간다 | 기존 계약(모달 창) |
+| 이름이 없으면 개발 모드에서 경고한다 | 닫혀 있어도 예외를 던진다 | 처음 누를 때가 아니라 화면을 만들 때 드러난다 |
+| 그룹 라벨은 그룹의 이름으로만 쓰인다 | 제목으로 읽힌다 | 라벨을 그룹의 이름으로 줄 방법이 없어 그룹의 경계라도 알린다 |
+| 위아래 방향키가 늘 목록을 연다 | 글자 키보드에서만 연다 | D-pad로 다음 입력에 넘어가는 이동을 막지 않는다 |
+| Enter와 Space를 누를 때 고른다 | 뗄 때 고른다 | Android의 클릭이 뗄 때 실행된다 |
+| 스크린 리더의 클릭으로 열면 강조가 놓인다 | 강조가 없다 | 접근성 클릭과 탭을 구분할 수 없다(추정) |
+| 터치해도 키보드 강조가 남는다 | 터치로 바뀌면 지운다 | 이 디자인 시스템의 키보드 포커스 표시와 같다 |
+| 선택값을 잇는 문자를 언어별 규칙에 맡기라고 안내한다 | 기본값은 SEED 코드처럼 `", "`이고 `formatValues`로 바꾼다 | Android의 언어별 규칙은 버전마다 결과가 다르다 |
+| `formatValue`가 목록에 없는 값도 받는다 | 목록에 있는 항목만 받는다 | 라벨이 없는 항목을 공개 타입으로 나타낼 수 없다 |

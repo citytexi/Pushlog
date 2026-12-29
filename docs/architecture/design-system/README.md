@@ -4,8 +4,8 @@ title: 디자인 시스템
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-21
-related_spec: [docs/superpowers/specs/2026-11-13-design-system-foundation-design.md, docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
+verified: 2026-12-29
+related_spec: [docs/superpowers/specs/2026-11-13-design-system-foundation-design.md, docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-17-design-system-text-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md, docs/superpowers/specs/2026-12-29-design-system-select-design.md]
 related_adr: [ADR-0011, ADR-0012, ADR-0013]
 related_architecture: [module-structure]
 related_code: [PushlogTheme, PushlogPreviewTheme]
@@ -26,7 +26,7 @@ tags: [architecture, design-system]
 | 눌리는 컴포넌트를 새로 만든다(패키지, 메트릭, 표면, 축소, 로딩) | [pressable.md](pressable.md) |
 | 버튼·칩·플로팅 버튼을 고친다 | [components/action.md](components/action.md) |
 | 체크박스·라디오·스위치·세그먼트·select-box를 고친다 | [components/selection.md](components/selection.md) |
-| field·text-input·search-input·input-button·segmented 입력을 고친다 | [components/input.md](components/input.md) |
+| field·text-input·search-input·input-button·segmented 입력·select를 고친다 | [components/input.md](components/input.md) |
 | quantity-picker·slider·wheel-picker·time-picker를 고친다 | [components/value.md](components/value.md) |
 | 바텀시트, menu-sheet, popover, dialog, help-bubble, snackbar, 오버레이 계약(열기·닫기, 모달 레이어, 앵커 레이어)을 고친다 | [components/overlay.md](components/overlay.md) |
 | 배지·알림 배지·매너온도·progress-circle·skeleton·result-section·callout·page-banner, 그라데이션 토큰을 고친다 | [components/feedback.md](components/feedback.md) |
