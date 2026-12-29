@@ -1,6 +1,8 @@
 package com.citytexi.pushlog.core.designsystem.component.select
 
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.saveable.Saver
@@ -47,6 +49,12 @@ internal class SelectListScroll(
         val bounds = items[index] ?: return
         val target = revealedScroll(bounds.top, bounds.bottom, margin, state.value, state.viewportSize, state.maxValue)
         state.dispatchRawDelta((target - state.value).toFloat())
+    }
+
+    /** 돌고 있는 스크롤을 멈춘다. 남은 관성이 [reveal]로 옮긴 줄을 다시 밀어내지 않게 한다. */
+    suspend fun stop() {
+        // 끌기나 휠보다 낮은 우선순위로 부르면 멈추지 못하고 부른 쪽이 취소된다.
+        state.stopScroll(MutatePriority.PreventUserInput)
     }
 
     fun isFullyVisible(index: Int): Boolean {

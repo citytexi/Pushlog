@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -12,8 +13,10 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.core.app.ActivityScenario
@@ -65,6 +68,50 @@ class SelectKeyboardScrollTest {
         press(Key.MoveHome)
         assertEquals(0f, composeRule.scrollValue())
         composeRule.selectOption(0).assertIsFocused()
+    }
+
+    @Test
+    fun homeStopsFling() = assertVisibleAfterFling(Key.MoveHome, expected = 0)
+
+    @Test
+    fun arrowStopsFling() = assertVisibleAfterFling(Key.DirectionDown, expected = 1)
+
+    /** 남은 관성이 강조된 줄을 다시 밀어내지 않는다. */
+    private fun assertVisibleAfterFling(
+        key: Key,
+        expected: Int,
+    ) {
+        show(selected = 0)
+        openWithEnter()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.selectPane().performTouchInput { swipeUp(startY = bottom - 10f, endY = bottom - 200f, durationMillis = 60) }
+        repeat(FLING_FRAMES) { composeRule.mainClock.advanceTimeByFrame() }
+        val moving = composeRule.scrollValue()
+        composeRule.mainClock.advanceTimeByFrame()
+        assertTrue("list is not flinging", composeRule.scrollValue() > moving)
+        assertTrue("row is visible", composeRule.rowBounds(expected).bottom <= paneBounds().top)
+
+        composeRule.selectPane().performKeyInput { pressKey(key) }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        composeRule.selectOption(expected).assertIsFocused()
+        assertEquals((paneBounds().top + MARGIN.dp).value, composeRule.rowBounds(expected).top.value, 0.01f)
+    }
+
+    // 끌기를 멈추지 못하면 줄의 effect가 취소되어 포커스도 옮기지 못한다.
+    @Test
+    fun arrowDuringDragMovesFocus() {
+        show(selected = 0)
+        openWithEnter()
+        composeRule.selectPane().performTouchInput {
+            down(bottomCenter - Offset(0f, 10f))
+            moveBy(Offset(0f, -300f))
+        }
+        composeRule.waitForIdle()
+        assertTrue("list is not dragged", composeRule.scrollValue() > 0f)
+        press(Key.DirectionDown)
+        composeRule.selectOption(1).assertIsFocused()
+        assertEquals((paneBounds().top + MARGIN.dp).value, composeRule.rowBounds(1).top.value, 0.01f)
     }
 
     private fun assertOneScroll() {
@@ -155,5 +202,6 @@ class SelectKeyboardScrollTest {
         const val COUNT = 40
         const val SELECTED = 20
         const val MARGIN = 8
+        const val FLING_FRAMES = 6
     }
 }

@@ -48,8 +48,10 @@ internal fun <T : Any> SelectItemRow(
     val source = remember { MutableInteractionSource() }
     val requester = remember { FocusRequester() }
     LaunchedEffect(keyboardMove, index) {
-        // effect는 조합보다 늦게 돈다. 그사이 옮겨 간 강조를 이 줄의 포커스가 되돌리지 않게 다시 확인한다.
-        if (keyboardMove != null && highlight.byKeyboard && highlight.index == index) {
+        if (keyboardMove == null) return@LaunchedEffect
+        scroll.stop()
+        // effect는 조합보다 늦게 돌고, 스크롤이 멈추기를 기다린다. 그사이 옮겨 간 강조를 이 줄의 포커스가 되돌리지 않게 다시 확인한다.
+        if (highlight.byKeyboard && highlight.index == index) {
             scroll.reveal(index)
             requester.requestFocus()
         }
