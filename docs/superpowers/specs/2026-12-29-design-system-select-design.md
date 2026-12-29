@@ -593,7 +593,9 @@ internal fun revealedScroll(
 
 ```kotlin
 @Stable
-internal class SelectHighlight {
+internal class SelectHighlight(
+    private val isOpen: () -> Boolean,
+) {
     var index: Int?
         private set
     var byKeyboard: Boolean
@@ -611,6 +613,7 @@ internal class SelectHighlight {
 
 - 강조는 목록 전체에 하나다. 키보드 이동과 마우스 이동이 모두 `index` 하나를 바꾼다. 그래서 두 줄이 동시에 강조되지 않는다. `index`는 비활성 항목도 넣어 센 항목의 순번이다.
 - `SelectHighlight`는 `SelectBase`가 `remember`로 갖고 저장하지 않는다. 닫을 때 지운다. 다음에 열 때 남아 있으면 안 된다.
+- `isOpen`이 거짓이면 강조를 옮기지 않는다. 닫기를 요청한 뒤 조합되기 전에는 키, 마우스, 포커스가 아직 목록으로 온다. 입구마다 막지 않고 여기서 막아야 지운 강조가 닫히는 목록에 다시 생기지 않는다.
 - 비활성 항목은 `index`가 가리켜도 강조를 그리지 않는다.
 
 **실제 포커스와의 관계**
