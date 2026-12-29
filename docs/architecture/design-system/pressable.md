@@ -4,7 +4,7 @@ title: 디자인 시스템 동작 컴포넌트 공통 규칙
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-28
+verified: 2026-12-29
 related_spec: [docs/superpowers/specs/2026-11-13-design-system-action-components-design.md, docs/superpowers/specs/2026-11-16-design-system-selection-controls-design.md, docs/superpowers/specs/2026-11-23-design-system-value-inputs-design.md, docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr:
 related_architecture: [design-system]
@@ -56,13 +56,15 @@ tags: [architecture, design-system]
 | `pushlogToggleablePressable`의 `role` | 토글 역할. 기본값 `Role.Checkbox`로 칩 동작 유지 | 지금 `role`을 넘기는 곳은 없다 |
 | `pushlogTapPositionArea` | 누른 위치(`Offset`)를 `onPress`·`onTap`으로 넘김. 역할·눌림 표시·포커스·접근성 노드 없음. 취소 규칙은 표 아래 | `PushlogSlider` 트랙, `PushlogWheelPickerColumn` 항목, `ModalLayer` scrim, `PushlogBottomSheet` 손잡이, `PushlogPopover`·`PushlogDialog`·`PushlogAlertDialog` 겉면(빈 곳 탭 막기), `PopupLayer`의 화살표 옆 띠 |
 | `PushlogPressableSurface`의 `readOnly` | 포커스되고 `disabled()` 의미 정보, 누름을 받지 않아 눌림 모양 없음, 색은 활성 그대로 | quantity-picker 버튼 |
-| `pushlogInputBlocker` | 막는 동안 영역 안의 포인터 입력을 모두 소비함. 자식이 받던 누름과 끌기도 취소됨. 키와 접근성 조작은 막지 않음 | `ModalLayer`·`PopupLayer`(퇴장 중), snackbar 막대(퇴장 중), `PopupLayer` 몸통(막지 않고 옆 띠의 넓어진 판정만 끊음) |
+| `pushlogInputBlocker` | 막는 동안 영역 안의 포인터 입력을 모두 소비함. 자식이 받던 누름과 끌기도 취소됨. 키와 접근성 조작은 막지 않음. 막는 규칙은 표 아래 | `ModalLayer`(입장 중, 퇴장 중), `PopupLayer`(퇴장 중), snackbar 막대(퇴장 중), `PopupLayer` 몸통(막지 않고 옆 띠의 넓어진 판정만 끊음) |
 | `pushlogTouchObserver` | 첫 손가락이 닿고 마지막 손가락이 떨어진 것을 소비하지 않고 알림. 마우스는 세지 않음 | `PushlogBottomSheet` 겉면, snackbar 막대 |
 | `overhang` | 부모에는 작게 알리고 판정 영역만 사방으로 넓혀 이웃 위로 겹침. 가로와 세로를 따로 줄 수 있음 | quantity-picker 버튼, `PushlogBottomSheet` 닫기 버튼, `PushlogPopover`·`PushlogDialog` 닫기 버튼(눌림 배경), `PushlogMannerTemp`의 `emote`(판정 영역 없이 그림만 겹침), snackbar 버튼과 `PushlogResultSection` 둘째 버튼(가로와 세로가 다름), `PushlogHelpBubble` 닫기 버튼, `DismissButton`, page-banner action |
 
 `pushlogTapPositionArea`의 터치 슬롭은 취소 조건이 아니다. 영역 밖으로 나가거나 다른 modifier(draggable 등)가 이동을 소비하면 누름이 취소되어 `onTap`이 불리지 않는다. 누르는 중 `enabled`가 바뀌면 `onPress` 코루틴이 취소되고, 노드가 떨어지면 코루틴이 취소되거나 `tryAwaitRelease`가 `false`를 돌려준다. 어느 쪽이든 `onTap`은 불리지 않고, 되돌릴 상태는 try/finally로 처리한다.
 
 `pushlogTapPositionArea`는 `clickable`의 `PressInteraction.Press.pressPosition`으로 위치를 읽지 않고 `detectTapGestures`로 직접 받는다. 스크롤 컨테이너 안에서 `clickable`은 Press 방출을 탭 타임아웃만큼 늦추고, 빠른 탭은 Press가 `onClick`보다 늦게 수집될 수 있어 위치를 모를 수 있다([값 조절 스펙](../../superpowers/specs/2026-11-23-design-system-value-inputs-design.md) §4.1).
+
+`pushlogInputBlocker`의 `blocked`는 값이 아니라 람다이고 포인터 이벤트가 올 때마다 읽는다. 막힘이 바뀌어도 재조합이 필요 없다. 막는 동안 누른 손짓은 막힘이 풀린 뒤에도 손가락을 모두 뗄 때까지 무시한다. 이어서 받으면 입장 중에 시작한 끌기가 막힘이 풀린 순간 시트를 끌어 내려 닫을 수 있다.
 
 - 탭 영역 modifier는 시각 효과가 없고 `indication = null`이다. 눌림 표시 modifier는 탭을 받지 않는다. 둘이 같은 `interactionSource`를 봐서 줄을 누르면 마크가 눌린다.
 - 내용 축소(`CONTENT`)의 배율은 안쪽 내용이 아니라 바깥 표면 크기로 잰다(SEED `scale-feedback.ts`: 비율은 측정한 요소 크기에서 나온다). 안쪽 상자가 표면의 최소 제약을 그대로 받아 표면과 크기가 같아지므로 `PressScaleNode`가 자기 크기로 재도 같은 값이 나온다.

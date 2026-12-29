@@ -62,12 +62,7 @@
 - 현재: `DatabaseModule`이 스타터에서 온 `starter.db`로 연다. 설계: [`data-layer/database.md`](../architecture/data-layer/database.md#db-파일-이름)
 - 남은 것: 배포 뒤 바꾸면 기존 데이터를 잃으므로 첫 배포 전에 이름을 정한다.
 
-### [2026-12-21] 퇴장 중인 오버레이 안 `AndroidView`의 접근성 조작
+### [2026-12-21] 퇴장 중인 오버레이 안 `AndroidView`의 접근성 조작과 포커스
 
-- 현재: 퇴장 중에는 내용의 의미 정보를 지워 접근성 서비스의 조작을 막는다. `AndroidView`로 넣은 뷰의 조작까지 막히는지는 확인하지 않았고, 쓰는 곳도 없다. 설계: [`design-system/components/overlay.md`](../architecture/design-system/components/overlay.md#퇴장과-겹침)
-- 남은 것: 오버레이에 `AndroidView`를 처음 넣는 작업에서 확인하고, 막히지 않으면 방법을 정한다.
-
-### [2026-12-24] 화면 번역을 껐을 때 callout의 링크가 사라짐
-
-- 현재: Compose 1.12.0의 `TextAnnotatedStringNode`는 `isShowingSubstitution`을 바꾸기 전에 `onShowTranslation`을 부른다. 그래서 번역을 끌 때 `BasicText`가 링크 없는 번역문을 받고, 글이 바뀌거나 조합을 새로 만들 때까지 링크가 눌리지 않는다. 소스로만 확인했다. 설계: [`design-system/components/feedback.md`](../architecture/design-system/components/feedback.md#링크)
-- 남은 것: 실기기에서 확인하고, 재현되면 Compose 갱신을 기다릴지 부품에서 피할지 정한다.
+- 현재: 퇴장 중에는 내용의 의미 정보를 지워 접근성 서비스의 조작을 막는다. `AndroidView`로 넣은 뷰의 조작까지 막히는지는 확인하지 않았다. 안의 요소가 요청하는 포커스는 거절하지만, 뷰가 직접 잡는 포커스는 막지 못한다. 지금 쓰는 곳은 없다. 설계: [`design-system/components/overlay.md`](../architecture/design-system/components/overlay.md#퇴장과-겹침)
+- 남은 것: 오버레이에 `AndroidView`를 처음 넣는 작업에서 접근성 조작이 막히는지 확인하고, 막히지 않는 조작과 포커스를 막을 방법을 정한다.

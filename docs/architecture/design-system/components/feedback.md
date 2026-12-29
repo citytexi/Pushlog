@@ -4,11 +4,11 @@ title: 디자인 시스템 피드백 표시
 category: architecture
 status: living
 platforms: android
-verified: 2026-12-24
+verified: 2026-12-29
 related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
 related_adr: [ADR-0011]
 related_architecture: [design-system]
-related_code: [PushlogBadge, PushlogNotificationBadge, NotificationBadgeDotLine, NotificationBadgeCountLine, PushlogNotificationBadgeBox, PushlogNotificationBadgeAttach, PushlogMannerTemp, PushlogMannerTempBadge, PushlogMannerTempLevel, PushlogGradient, PushlogGradientColors, toBrush, PushlogProgressCircle, ProgressCircleArc, ProgressCircleSpinner, indeterminateArc, PushlogSkeleton, PushlogResultSection, PushlogResultSectionAction, overhang, PushlogCallout, PushlogActionableCallout, PushlogDismissibleCallout, PushlogCalloutTone, PushlogCalloutLink, PushlogPageBanner, PushlogActionablePageBanner, PushlogDismissiblePageBanner, PushlogPageBannerVariant, PushlogPageBannerAction, DismissButton, PushlogLinkText, PressableGradient]
+related_code: [PushlogBadge, PushlogNotificationBadge, NotificationBadgeDotLine, NotificationBadgeCountLine, PushlogNotificationBadgeBox, PushlogNotificationBadgeAttach, PushlogMannerTemp, PushlogMannerTempBadge, PushlogMannerTempLevel, PushlogGradient, PushlogGradientColors, toBrush, PushlogProgressCircle, ProgressCircleArc, ProgressCircleSpinner, indeterminateArc, PushlogSkeleton, PushlogResultSection, PushlogResultSectionAction, overhang, PushlogCallout, PushlogActionableCallout, PushlogDismissibleCallout, PushlogCalloutTone, PushlogCalloutLink, PushlogPageBanner, PushlogActionablePageBanner, PushlogDismissiblePageBanner, PushlogPageBannerVariant, PushlogPageBannerAction, DismissButton, PushlogLinkText, LinkTranslation, PressableGradient]
 tags: [architecture, design-system]
 ---
 
@@ -57,7 +57,7 @@ tags: [architecture, design-system]
 
 - 공개 컴포넌트는 SEED keyframes로 돌고, 버튼과 quantity-picker는 `ProgressCircleSpinner`의 다른 곡선으로 돈다. 버튼과 quantity-picker의 로딩 모양을 바꾸지 않으려는 것이다. 그래서 한 화면에 두 회전 모양이 있을 수 있다.
 - 무한 회전의 호 길이는 `머리 - 꼬리`가 아니다. SEED는 머리를 점선 길이, 꼬리를 점선 시작 위치로 움직이고 SVG는 원의 끝을 넘는 점선을 잘라 낸다.
-- "애니메이션 삭제"일 때의 정지한 호는 SEED에 정의가 없어 Pushlog가 정한 값이다. 같은 길이의 진행률과 모양이 같고 접근성 정보로만 구분된다.
+- "애니메이션 삭제"일 때의 정지한 호는 SEED에 정의가 없어 Pushlog가 정한 값이다. 같은 길이의 진행률과 모양이 같고 접근성 정보로만 구분된다. 버튼과 quantity-picker의 로딩도 같은 90도 호를 멈춘 채로 그린다. 호가 없으면 트랙만 남아 불러오는 중인지 알 수 없다.
 - 진행률은 유한하지 않은 값만 `require`로 막고 나머지는 0~1로 자른다. `NaN`과 무한대는 0으로 나눈 것 같은 계산 오류이고, 1을 조금 넘는 값은 합산 오차로도 나온다.
 - 접근성 이름은 인자로 받지 않고 `modifier`의 `semantics`로 바꾼다. 이름을 빠뜨리는 일이 없고, 인자는 나중에 더할 수 있지만 한번 공개하면 빼기 어렵다.
 - brand 톤의 트랙은 `forest200`이다. SEED 정의의 `carrot-200`을 Pushlog의 brand 색에서 같은 단계로 옮긴 것이다.
@@ -103,7 +103,7 @@ tags: [architecture, design-system]
 - callout의 링크는 `LinkAnnotation.Clickable`로 글 끝에 잇는다. 글 안의 자리에 버튼을 놓는 안은 밑줄 간격과 줄바꿈까지 SEED와 같지만, 버튼 크기를 먼저 재고 긴 링크에서 배치를 한 번 더 해야 한다.
 - 그 대가로 밑줄은 글자에서 2px 떨어지지 않고 기본 자리에 있다. 링크는 줄 중간에서 나뉠 수 있고, 고리는 나뉜 줄 전체를 감싸는 상자 하나다.
 - Compose는 링크의 `interactionSource`를 내주지 않는다. `PushlogLinkText`는 글 안에서 포커스를 받는 것이 링크 하나뿐이라는 사실에 기대어 글 노드의 `hasFocus`로 고리를 그린다. 링크를 둘 이상 받으려면 이 방법부터 바꿔야 한다.
-- 화면 번역을 끈 뒤의 링크는 [미결 항목](../../../synthesis/open-questions.md#2026-12-24-화면-번역을-껐을-때-callout의-링크가-사라짐)에 있다.
+- 화면 번역은 `Text`에 맡기지 않고 `PushlogLinkText`가 번역문과 켜짐을 직접 갖는다. Compose 1.12.0에 맡기면 번역을 끈 뒤에도 번역문이 남고 링크가 눌리지 않는다. 지금은 번역을 끄거나 지우면 원문과 링크가 돌아온다. 번역문이 보이는 동안에는 링크와 고리가 없다.
 
 ### 글자 대비
 
