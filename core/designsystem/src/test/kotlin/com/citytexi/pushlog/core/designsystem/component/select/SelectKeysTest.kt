@@ -321,24 +321,41 @@ class SelectKeysTest {
     }
 
     @Test
-    fun keysOnOpenDisabledSelect() {
+    fun keysAndMouseOnOpenDisabledSelect() = assertOpenBlockedSelect { enabled = !it }
+
+    @Test
+    fun keysAndMouseOnOpenReadOnlySelect() = assertOpenBlockedSelect { readOnly = it }
+
+    /** 떠 있는 채 막히면 강조는 옮겨 가고 고르기만 막힌다. [block]은 막는 상태를 켜거나 끈다. */
+    private fun assertOpenBlockedSelect(block: (Boolean) -> Unit) {
         show()
         openWith(Key.Enter)
-        enabled = false
+        block(true)
         composeRule.waitForIdle()
         composeRule.selectPane().press(Key.DirectionDown)
         assertHighlighted(1)
-        composeRule.selectPane().press(Key.Enter)
-        composeRule.assertSelectWindows(1)
-        assertEquals(emptyList<List<Int>>(), changes)
+        listOf(Key.Enter, Key.Spacebar).forEach { key ->
+            composeRule.selectPane().press(key)
+            composeRule.assertSelectWindows(1)
+            assertEquals(emptyList<List<Int>>(), changes)
+        }
+        // 처음 본 자리는 이동으로 세지 않는다.
+        listOf(0, 3).forEach { index ->
+            composeRule.selectOption(index).performMouseInput { moveTo(center) }
+            composeRule.waitForIdle()
+        }
+        composeRule.selectPane().press(Key.DirectionDown)
+        assertHighlighted(4)
         composeRule.pressBack()
 
-        enabled = true
-        openWithPointer()
-        enabled = false
-        composeRule.waitForIdle()
-        composeRule.selectPane().press(Key.Enter)
-        assertClosedWith()
+        listOf(Key.Enter, Key.Spacebar).forEach { key ->
+            block(false)
+            openWithPointer()
+            block(true)
+            composeRule.waitForIdle()
+            composeRule.selectPane().press(key)
+            assertClosedWith()
+        }
     }
 
     @Test

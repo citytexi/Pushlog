@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,6 +66,8 @@ class SelectListTest {
     private val highlight = SelectHighlight { true }
     private val picked = mutableListOf<Int>()
     private var neutral = Color.Unspecified
+    private var neutralSubtle = Color.Unspecified
+    private var disabled = Color.Unspecified
 
     @Test
     @Config(qualifiers = "w800dp-h360dp")
@@ -124,6 +127,19 @@ class SelectListTest {
                 .columnsOf(neutral)
                 .filter { it < otherLeft.value - 1 },
         )
+    }
+
+    @Test
+    fun rowColorsFollowEnabled() {
+        val icon = ColorPainter(Color.Red)
+        val items =
+            listOf(
+                PushlogSelectItem(0, SQUARES, SQUARES.repeat(2), icon),
+                PushlogSelectItem(1, SQUARES.repeat(3), SQUARES.repeat(4), icon, enabled = false),
+            )
+        show(listOf(PushlogSelectGroup(items)))
+        assertEquals(listOf(neutral, neutral, neutralSubtle), rowColors(items[0]))
+        assertEquals(listOf(disabled, disabled, disabled), rowColors(items[1]))
     }
 
     @Test
@@ -249,6 +265,8 @@ class SelectListTest {
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
                 PushlogTheme(darkTheme = false) {
                     neutral = PushlogTheme.color.fg.neutral
+                    neutralSubtle = PushlogTheme.color.fg.neutralSubtle
+                    disabled = PushlogTheme.color.fg.disabled
                     val selection = rememberSelectSelection(values, multiple) { values = it }
                     Box(Modifier.width(width)) {
                         TestSelectList(
@@ -275,6 +293,22 @@ class SelectListTest {
     }
 
     private fun info(id: Int): AccessibilityNodeInfo? = composeView().accessibilityNodeProvider.createAccessibilityNodeInfo(id)
+
+    /** 앞 아이콘, 라벨, 설명의 색. */
+    private fun rowColors(item: PushlogSelectItem<Int>): List<Color> {
+        val row = composeRule.onNodeWithText(item.label).captureToImage().toPixelMap()
+        val texts =
+            listOf(item.label, checkNotNull(item.description)).map {
+                composeRule.onNodeWithText(it, useUnmergedTree = true).captureToImage().toPixelMap()
+            }
+        return listOf(row.contentColor(0 until PADDING + ICON)) + texts.map { it.contentColor(0 until it.width) }
+    }
+
+    /** [columns]에서 가장 넓게 칠해진 글자색. 가장자리에는 다른 색과 비슷한 중간색이 섞여 있다. */
+    private fun PixelMap.contentColor(columns: IntRange): Color =
+        listOf(neutral, neutralSubtle, disabled).maxBy { color ->
+            columns.sumOf { x -> (0 until height).count { y -> this[x, y].near(color) } }
+        }
 
     private fun PixelMap.columnsOf(color: Color): List<Int> =
         (0 until width).filter { x -> (0 until height).any { y -> this[x, y].near(color) } }
@@ -307,6 +341,7 @@ class SelectListTest {
         const val SQUARES = "■■"
         const val PADDING = 16
         const val CHECK = 14
+        const val ICON = 22
         const val CHANNEL_TOLERANCE = 2f / 255f
         val WIDTH: Dp = 320.dp
     }

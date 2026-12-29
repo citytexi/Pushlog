@@ -242,6 +242,14 @@ class SelectListScrollTest {
         composeRule.onNodeWithText(itemLabel(2)).assertIsNotFocused()
     }
 
+    // 목록 순서로 첫 번째다. 고른 순서로 첫 번째가 아니다.
+    @Test
+    fun revealsEarliestSelectionInList() {
+        selected = listOf(TARGET, 20)
+        show()
+        assertRowAtEnd(20)
+    }
+
     // Compose가 포커스된 줄을 따라가는 스크롤을 함께 하면 자리가 달라진다.
     @Test
     fun shrinkMovesFocusedRowOnce() {
@@ -261,7 +269,7 @@ class SelectListScrollTest {
             view.setContent {
                 TestSelectWindow(visible) { state ->
                     inputModeManager = LocalInputModeManager.current
-                    val selection = remember { SelectSelection(selected, multiple = false, onChange = {}) }
+                    val selection = remember { SelectSelection(selected, multiple = selected.size > 1, onChange = {}) }
                     // 먼저 조합된 effect가 먼저 돈다.
                     LaunchedEffect(highlight.index) { beforeRowEffects() }
                     TestSelectList(state, groups, selection, highlight)

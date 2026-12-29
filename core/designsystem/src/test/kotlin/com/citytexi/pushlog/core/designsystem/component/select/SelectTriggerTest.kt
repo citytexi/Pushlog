@@ -84,6 +84,8 @@ class SelectTriggerTest {
         val disabled: Color = Color.Unspecified,
         val neutral: Color = Color.Unspecified,
         val neutralMuted: Color = Color.Unspecified,
+        val placeholder: Color = Color.Unspecified,
+        val fgDisabled: Color = Color.Unspecified,
     )
 
     private fun show(content: @Composable () -> Unit) {
@@ -91,7 +93,15 @@ class SelectTriggerTest {
             inputModeManager = LocalInputModeManager.current
             PushlogTheme(darkTheme = false) {
                 val color = PushlogTheme.color
-                colors = Colors(color.bg.transparentPressed, color.bg.disabled, color.fg.neutral, color.fg.neutralMuted)
+                colors =
+                    Colors(
+                        color.bg.transparentPressed,
+                        color.bg.disabled,
+                        color.fg.neutral,
+                        color.fg.neutralMuted,
+                        color.fg.placeholder,
+                        color.fg.disabled,
+                    )
                 Box(Modifier.background(Color.White)) { content() }
             }
         }
@@ -257,6 +267,28 @@ class SelectTriggerTest {
     }
 
     @Test
+    fun contentColorsFollowState() {
+        var text by mutableStateOf<String?>(null)
+        var enabled by mutableStateOf(true)
+        var readOnly by mutableStateOf(false)
+        val icon = ColorPainter(Color.Red)
+        show { Trigger(text = text, placeholder = SQUARE, icon = icon, enabled = enabled, readOnly = readOnly) }
+
+        listOf(false, true).forEach {
+            readOnly = it
+            text = null
+            assertContentColors("placeholder, readOnly=$it", colors.placeholder, colors.neutralMuted)
+            text = SQUARE
+            assertContentColors("value, readOnly=$it", colors.neutral, colors.neutralMuted)
+        }
+        enabled = false
+        listOf(null, SQUARE).forEach {
+            text = it
+            assertContentColors("disabled, text=$it", colors.fgDisabled, colors.fgDisabled)
+        }
+    }
+
+    @Test
     fun chevronIsAtStartEdgeInRtl() {
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -398,6 +430,28 @@ class SelectTriggerTest {
 
     private fun PixelMap.pixelsOf(color: Color): List<Pair<Int, Int>> =
         (0 until width).flatMap { x -> (0 until height).filter { y -> this[x, y].near(color.compositeOver(Color.White)) }.map { x to it } }
+
+    private fun assertContentColors(
+        state: String,
+        text: Color,
+        icons: Color,
+    ) {
+        composeRule.waitForIdle()
+        val image = capture()
+        val iconStart = PADDING.px().toInt()
+        val iconEnd = iconStart + ICON.px().toInt()
+        val textStart = iconEnd + GAP.px().toInt()
+        assertEquals("$state: icon", icons, image.contentColor(iconStart until iconEnd))
+        assertEquals("$state: text", text, image.contentColor(textStart until image.width - textStart))
+        assertEquals("$state: chevron", icons, image.contentColor(image.width - iconEnd until image.width - iconStart))
+    }
+
+    /** [columns]에서 가장 넓게 칠해진 글자색. 글자의 가장자리에는 다른 색과 비슷한 중간색이 섞여 있다. 위아래 테두리는 빼고 센다. */
+    private fun PixelMap.contentColor(columns: IntRange): Color {
+        val rows = height / 4 until height * 3 / 4
+        return listOf(colors.neutral, colors.neutralMuted, colors.placeholder, colors.fgDisabled)
+            .maxBy { color -> pixelsOf(color).count { it.first in columns && it.second in rows } }
+    }
 
     /** 오른쪽 끝의 화살표가 위를 향하는지 본다. 꺾쇠는 두 팔이 벌어진 쪽의 가로 폭이 꼭짓점 쪽보다 넓다. */
     private fun chevronPointsUp(): Boolean {
