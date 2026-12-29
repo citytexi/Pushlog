@@ -323,7 +323,7 @@ class SelectTriggerTest {
             assertEquals(emptyMap<String, Int>(), tracer.counts.filterValues { it > 1 })
             assertTrue("chevron does not point up", chevronPointsUp())
         } finally {
-            tracer.enabled = false
+            Composer.setTracer(null)
         }
     }
 
@@ -331,7 +331,6 @@ class SelectTriggerTest {
     @OptIn(InternalComposeTracingApi::class)
     private class CountingTracer : CompositionTracer {
         val counts = mutableMapOf<String, Int>()
-        var enabled = true
 
         override fun traceEventStart(
             key: Int,
@@ -344,7 +343,7 @@ class SelectTriggerTest {
 
         override fun traceEventEnd() = Unit
 
-        override fun isTraceInProgress(): Boolean = enabled
+        override fun isTraceInProgress(): Boolean = true
     }
 
     private fun showScaled(
