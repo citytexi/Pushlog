@@ -1,6 +1,9 @@
 package com.citytexi.pushlog.core.designsystem.component.select
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -88,6 +91,49 @@ class SelectSelectionTest {
         composeRule.runOnUiThread { selection.toggle("C") }
 
         assertEquals(listOf(listOf("A", "B", "C")), changes)
+    }
+
+    @Test
+    fun inPlaceChangeBeforeCompositionDoesNotMoveBase() {
+        val values = mutableStateListOf("A")
+        show(values)
+
+        composeRule.runOnUiThread {
+            values.add("B")
+            selection.toggle("C")
+        }
+
+        assertEquals(listOf(listOf("A", "C")), changes)
+    }
+
+    @Test
+    fun newValuesAndCallbackReplaceOldOnes() {
+        var values by mutableStateOf(listOf("A"))
+        val later = mutableListOf<List<String>>()
+        var onChange by mutableStateOf<(List<String>) -> Unit>({ changes += it })
+        composeRule.setContent { selection = rememberSelectSelection(values, multiple = true, onChange = onChange) }
+        composeRule.waitForIdle()
+        assertEquals(listOf("A"), selection.values)
+
+        composeRule.runOnIdle {
+            values = listOf("B")
+            onChange = { later += it }
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf("B"), selection.values)
+        composeRule.runOnUiThread { selection.toggle("C") }
+
+        assertEquals(emptyList<List<String>>(), changes)
+        assertEquals(listOf(listOf("B", "C")), later)
+    }
+
+    @Test
+    fun replaceWithOtherValueSendsOnlyNewValue() {
+        show(listOf("A"), multiple = false)
+
+        composeRule.runOnUiThread { selection.replace("B") }
+
+        assertEquals(listOf(listOf("B")), changes)
     }
 
     /** 콜백은 알림을 기록만 하고 값을 바꾸지 않는다. */

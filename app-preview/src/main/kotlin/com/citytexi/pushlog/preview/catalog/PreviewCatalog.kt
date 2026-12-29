@@ -24,6 +24,7 @@ import com.citytexi.pushlog.preview.component.PushlogInputButtonPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogMannerTempBadgePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogMannerTempPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogMenuSheetPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogMultiSelectPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgeBoxPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogNotificationBadgePreviewKey
 import com.citytexi.pushlog.preview.component.PushlogPageBannerPreviewKey
@@ -40,6 +41,7 @@ import com.citytexi.pushlog.preview.component.PushlogSearchInputPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSegmentedControlPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxGroupPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSelectBoxPreviewKey
+import com.citytexi.pushlog.preview.component.PushlogSelectPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSkeletonPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSliderPreviewKey
 import com.citytexi.pushlog.preview.component.PushlogSnackbarHostPreviewKey
@@ -82,6 +84,8 @@ val previewCatalog: List<PreviewCatalogItem> =
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogTextArea", PushlogTextAreaPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSearchInput", PushlogSearchInputPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogInputButton", PushlogInputButtonPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogSelect", PushlogSelectPreviewKey),
+        PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogMultiSelect", PushlogMultiSelectPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogResidentNumberInput", PushlogResidentNumberInputPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogCardNumberInput", PushlogCardNumberInputPreviewKey),
         PreviewCatalogItem(PreviewCategory.COMPONENT, "PushlogQuantityPicker", PushlogQuantityPickerPreviewKey),
