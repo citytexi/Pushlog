@@ -3,7 +3,7 @@
 - 이슈: #114
 - 상위 이슈: #38 (최상위 #17)
 - 작성일: 2026-12-29
-- 상태: 리뷰 전
+- 상태: 리뷰 반영
 - 범위: `core:designsystem`의 `PushlogSelect`와 `PushlogMultiSelect`. SEED 이름으로 `select`, `select-trigger`, `select-item`이다. `date-picker`와 `attachment-input`은 다루지 않는다.
 
 ## 1. 의도
@@ -146,7 +146,7 @@ fun <T : Any> PushlogMultiSelect(
 
 ### field 상태
 
-`invalid`, `enabled`, `readOnly`의 기본값은 `LocalPushlogFieldState`에서 읽는다. 두 함수는 상태를 읽은 뒤 안쪽을 `ResetPushlogFieldState`로 감싼다.
+`invalid`, `enabled`, `readOnly`의 기본값은 `LocalPushlogFieldState`에서 읽는다. 두 공개 함수는 이 기본값 말고는 field를 읽지 않고 초기화하지도 않는다. 라벨, 필수, 설명, 오류는 `SelectBase`가 `LocalPushlogFieldState.current`로 읽는다. 이름 확인과 문구까지 만든 뒤 자기 안쪽(트리거와 목록)을 `ResetPushlogFieldState`로 감싼다. `PushlogInputButton`과 같은 순서다.
 
 ## 5. 부품과 파일
 
@@ -200,7 +200,11 @@ internal fun <T : Any> SelectBase(
     enabled: Boolean,
     readOnly: Boolean,
     interactionSource: MutableInteractionSource?,
+    isLetterKeyboard: (KeyEvent) -> Boolean = ::isFromLetterKeyboard,
 )
+
+/** 글자 키보드에서 온 키인지. `SelectKeys.kt`에 둔다(§9.3). */
+internal fun isFromLetterKeyboard(event: KeyEvent): Boolean
 
 @Composable
 internal fun <T : Any> rememberSelectSelection(
@@ -500,7 +504,7 @@ internal class SelectSelection<T : Any>(
 
 ### 8.2 목록의 배치
 
-목록은 중첩된 `Column`이 아니라 평평한 `Layout` 하나로 만든다. 항목 줄의 가장 가까운 의미 정보 부모가 하나여야 순번이 맞고, 모든 줄의 자리를 재는 동안 알아야 하기 때문이다.
+목록은 중첩된 `Column`이 아니라 평평한 `Layout` 하나로 만든다. 목록의 의미 정보를 노드 하나에 두고, 모든 줄의 자리를 재는 동안 알아야 하기 때문이다.
 
 바깥부터 순서는 아래와 같다.
 
@@ -512,13 +516,14 @@ OverlayListPanel(modifier = 키 처리)
     .selectListReveal(scroll, ...)
     .verticalScroll(scroll.state)
     .padding(vertical = x2)
-    Layout(Modifier.selectableGroup(), policy)
+    Layout(Modifier.semantics { collectionInfo = ... }, policy)
       그룹 라벨, 항목 줄, 구분선
 ```
 
 - 그룹 라벨, 항목 줄, 구분선은 각각 `Layout`의 자식 하나다. 목록의 칸은 `SelectEntry` 목록으로 만들고 칸마다 노드 하나를 낸다. 이 목록은 §4의 문구처럼 `remember`하지 않고 `SelectBase`의 조합에서 `groups`로 만든다. `groups`를 키로 `remember`하면 그룹이나 항목의 목록을 제자리에서 바꿀 때 옛 칸이 남는다. 키 처리는 마지막 조합의 칸을 `rememberUpdatedState`로 읽는다.
 - `MeasurePolicy`는 자식을 부모의 너비로 재고 위에서부터 이어 붙인다. 재면서 항목마다 위쪽과 아래쪽 자리를 `SelectListScroll`에 적는다.
-- `selectableGroup()`은 항목 줄의 부모인 이 `Layout`에 붙인다. Compose는 부모가 `selectableGroup`인 노드 가운데 `Selected`가 있는 것만 세어 순번을 붙인다. 그룹 라벨은 `Selected`가 없어 세지 않는다.
+- 순번은 직접 준다. 이 `Layout`에 `collectionInfo = CollectionInfo(rowCount = 항목 수, columnCount = 1)`을, 항목 줄의 가장 바깥에 `collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)`을 준다. 항목 수와 순번에 그룹 라벨과 구분선은 넣지 않고 비활성 항목은 넣는다.
+- `selectableGroup()`은 붙이지 않는다. Compose는 이것이 있으면 보이는 자리로 가로 묶음인지 세로 묶음인지 짐작해, 직접 준 순번까지 덮는다. 가려진 줄의 자리는 (0, 0)으로 계산되므로, 가로 화면처럼 목록이 낮고 넓으면 세로 목록을 가로로 판단해 행 번호가 모두 0이 된다(`CollectionInfo.android.kt`, 1.11.2 소스).
 
 ### 8.3 고른 항목이 보이게 열기
 
@@ -554,7 +559,7 @@ internal fun revealedScroll(
 
 **시점**은 배치 단계의 측정 직후이고 놓기 전이다. `verticalScroll` 바로 바깥의 `selectListReveal`이 `Modifier.layout`으로 안쪽을 잰 뒤 `ScrollState.dispatchRawDelta`로 값을 바꾼다. `ScrollNode`는 재는 동안 `maxValue`를 정하고 놓을 때 값을 읽으므로, 첫 프레임부터 맞는 자리에 그려진다. 창의 내용은 앵커를 알기 전에 조합되고 재지지 않으므로 effect에서 맞추지 않는다. effect는 측정보다 먼저 돌 수 있다.
 
-스크롤 값, 강조, 고른 값은 `Snapshot.withoutReadObservation`으로 읽는다. 관찰하면 스크롤할 때마다 목록을 다시 잰다.
+스크롤 값, 강조, 고른 값을 읽는 것과 `dispatchRawDelta` 호출까지 `Snapshot.withoutReadObservation`으로 감싼다. `dispatchRawDelta`도 안에서 스크롤 값을 읽는다. 관찰하면 스크롤할 때마다 목록을 다시 잰다.
 
 측정마다 아래 규칙을 따른다.
 
@@ -633,7 +638,7 @@ internal class SelectHighlight {
 | Enter, Space | 표면의 클릭으로 연다 |
 | 위, 아래 | 글자 키보드에서 온 키면 연다. 아니면 처리하지 않아 다음 입력으로 넘어간다 |
 
-- 글자 키보드인지는 `event.nativeKeyEvent.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC`으로 안다. 기기를 모르면 글자 키보드가 아닌 것으로 본다. D-pad만 있는 리모컨은 `KEYBOARD_TYPE_NON_ALPHABETIC`이나 `KEYBOARD_TYPE_NONE`이다. 제조사가 이 값을 다르게 줄 수 있는지는 확인하지 못했다. 키 처리 함수는 이 판단을 `isLetterKeyboard: (KeyEvent) -> Boolean` 인자로 받아 테스트에서 바꿀 수 있게 한다.
+- 글자 키보드인지는 `event.nativeKeyEvent.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC`으로 안다. 기기를 모르면 글자 키보드가 아닌 것으로 본다. D-pad만 있는 리모컨은 `KEYBOARD_TYPE_NON_ALPHABETIC`이나 `KEYBOARD_TYPE_NONE`이다. 제조사가 이 값을 다르게 줄 수 있는지는 확인하지 못했다. `SelectBase`가 이 판단을 `isLetterKeyboard` 인자로 받아 키 처리에 넘긴다. 공개 함수는 기본값을 쓴다. Compose 테스트가 만드는 키의 기기는 가상 키보드이고, Robolectric에서 그 종류가 무엇으로 나오는지 확인하지 못했다. 그래서 방향키 테스트는 `SelectBase`를 바로 조합하고 이 인자를 준다.
 - 위아래 방향키는 누를 때 열고 이벤트를 소비한다. 누른 채 오는 반복 이벤트는 열린 창이 받아 강조를 옮긴다.
 - 키보드로 열면 강조를 함께 둔다. 처음 자리는 목록 순서로 첫 번째 고른 항목이고, 없으면 첫 활성 항목이다. 터치, 마우스, 스크린 리더의 클릭으로 열면 강조하지 않는다.
 - 클릭으로 열 때 키보드로 열었는지는 입력 방식으로 판단하지 않는다. API 26~29에서는 마우스로 눌러도 입력 방식이 `Keyboard`다(§9.1). 대신 `SelectKeys.kt`의 `TriggerOpenKey`가 키를 기억한다.
@@ -642,6 +647,8 @@ internal class SelectHighlight {
   - 클릭이 불렸을 때 표시가 있으면 키보드로 연 것이다. 키를 누르고 있는 동안 손가락이나 마우스로 누른 클릭에는 표시가 없다.
   - 표시와 기억한 키는 클릭이 불렸을 때, 클릭이 쓰지 않은 `KeyUp`이 바깥 `onKeyEvent`로 올라왔을 때, 트리거가 포커스를 잃었을 때, 어떤 방법으로든 목록이 열렸을 때 지운다.
 
+**열려 있는 동안 트리거에 온 키:** 목록의 창이 포커스를 받기 전에 온 키는 트리거로 올 수 있다. `visible`이 참이면 트리거는 위, 아래, Home, End를 아래 "열린 목록"의 표대로 처리하고 소비한다. 막지 않으면 뒤 화면의 포커스가 다음 입력으로 옮겨 갈 수 있다(추정). Enter와 Space는 소비만 하고 고르거나 닫지 않는다. 연 키의 반복 이벤트가 항목을 고르지 않게 하기 위해서다.
+
 **열린 목록**
 
 | 키 | 동작 |
@@ -649,7 +656,7 @@ internal class SelectHighlight {
 | 위, 아래 | 강조가 없으면 처음 자리로, 있으면 다음 활성 항목으로 옮긴다. 끝에서는 반대쪽 끝으로 이어진다 |
 | Home, End | 첫 활성 항목, 마지막 활성 항목으로 옮긴다 |
 | Enter, Space | 강조된 항목을 고른다. 강조가 없으면 값을 바꾸지 않고 닫는다. 강조된 항목이 비활성이면 아무 일도 하지 않는다 |
-| Page Up, Page Down | 처리하지 않는다. `overlayKeyScroll`이 스크롤한다. 강조는 그대로다 |
+| Page Up, Page Down | 처리하지 않는다. 줄에 포커스가 있으면 `verticalScroll`이, 묶음에 있으면 `overlayKeyScroll`이 한 화면을 스크롤한다. 강조는 그대로다 |
 | Tab | 처리하지 않는다. 모달 창 안에서 포커스가 돌고 강조가 따라간다 |
 | Esc, 뒤로 가기 | 처리하지 않는다. `AnchorLayer`가 닫는다 |
 
@@ -706,7 +713,7 @@ internal class SelectHighlight {
 | 다음 조합 전의 두 번째 토글이 첫 토글을 덮어쓰지 않는다 | §7.2의 기준값 | 한 `runOnUiThread` 안에서 두 항목의 클릭 동작을 부르면 `[A]`, `[A, B]`가 온다 |
 | 거부한 뒤 기준값이 틀리지 않는다 | `sentCount`가 조합을 만든다 | 콜백이 값을 바꾸지 않을 때 A, 조합, B를 누르면 `[B]`가 온다 |
 | 비활성이 된 뒤나 닫기 요청 뒤의 토글을 무시한다 | §7.3의 확인 | 받아 둔 항목의 클릭 동작을 비활성으로 바꾼 조합 뒤에 불러도 알림이 없다. 같은 프레임에 뒤로 가기를 보낸 다음 토글해도 알림이 없다 |
-| `selectableGroup()`이 항목의 가장 가까운 부모에 붙는다 | §8.2의 평평한 `Layout` | 접근성 노드의 `CollectionItemInfo` 행 번호가 그룹 둘에서 0부터 이어지고 라벨을 세지 않는다. 단일과 다중을 모두 본다 |
+| 순번이 목록의 크기와 스크롤에 상관없이 맞다 | §8.2의 `collectionInfo`와 `collectionItemInfo` | 접근성 노드의 `CollectionInfo`가 (항목 수, 1)이고, `CollectionItemInfo`의 행 번호가 그룹 둘에서 0부터 이어지며 라벨을 세지 않는다. 단일과 다중을 모두 본다. 800x360dp 가로 화면에서 가려진 줄이 있는 목록도 스크롤 앞뒤로 같다 |
 | 창의 내용이 재기 전에 조합되어도 고른 항목이 보인다 | §8.3의 측정 직후 | 시계를 멈추고 "애니메이션 삭제"에서 처음 그린 프레임에 고른 항목이 보인다 |
 | 회전 뒤 복원된 자리를 덮지 않는다 | `revealed` 저장 | 열고 다른 곳으로 스크롤한 뒤 `ActivityScenario.recreate()`를 해도 스크롤 값이 같다 |
 | 뷰포트가 첫 배치 뒤에 줄어도 고른 항목이 보인다 | §8.3의 표 | `dispatchInsets`로 아래 inset을 키우면 고른 항목이 보인다. 먼저 스크롤해 가렸으면 값이 그대로다 |
@@ -722,10 +729,10 @@ internal class SelectHighlight {
 | 강조가 하나다 | §9.1 | 키보드로 옮긴 뒤 마우스를 움직이면 마우스가 있는 줄만 강조된다. 방향키는 거기서 이어진다 |
 | 마우스 올림이 스크롤하지 않고 비활성 항목을 강조하지 않는다 | §9.2 | 반쯤 가려진 줄에 올려도 스크롤 값이 같다. 비활성 항목에서는 강조가 그대로다. 멈춘 마우스 아래로 키보드가 스크롤해도 강조를 뺏기지 않는다 |
 | 강조가 없을 때 Enter와 Space로 닫힌다 | §9.3 | 터치로 열고 누르면 알림 없이 닫힌다 |
-| 방향키로 열기는 글자 키보드에서만 한다 | `isLetterKeyboard` | 참이면 열리고, 거짓이면 포커스가 다음 입력으로 간다 |
+| 방향키로 열기는 글자 키보드에서만 한다 | `isLetterKeyboard` | `SelectBase`에 `isLetterKeyboard = { true }`를 주면 열리고, `{ false }`를 주면 포커스가 다음 입력으로 간다 |
 | 이름을 빠뜨리면 조합할 때 드러난다 | §4의 이름 | 닫힌 채 조합만 해도 예외가 난다 |
 
-**입력 방식을 바꾸는 테스트:** `requestInputMode(InputMode.Touch)`로는 터치 전환을 만들 수 없다. `Dialog` 창은 자기 `LocalInputModeManager`를 새로 주므로 바깥에서 덮어쓸 수도 없다. 그래서 창 없이 `SelectList`를 바로 조합하고, 테스트용 `InputModeManager`를 `LocalInputModeManager`로 준다. 이 관리자는 `inputMode`를 `mutableStateOf`로 갖고 테스트가 바꾼다. `state`에는 `ModalLayerState(initiallyShown = true)`를 넘긴다. 키보드 강조는 지워지고 마우스 강조는 남는지, 처음부터 `Touch`이면 강조를 지우지 않는지 본다. 제품 코드에는 테스트용 인자를 더하지 않는다. 실제 창에서의 전환은 기기에서 확인한다.
+**입력 방식을 바꾸는 테스트:** `requestInputMode(InputMode.Touch)`로는 터치 전환을 만들 수 없다. `Dialog` 창은 자기 `LocalInputModeManager`를 새로 주므로 바깥에서 덮어쓸 수도 없다. 그래서 창 없이 `SelectList`를 바로 조합하고, 테스트용 `InputModeManager`를 `LocalInputModeManager`로 준다. 이 관리자는 `inputMode`를 `mutableStateOf`로 갖고 테스트가 바꾼다. `state`에는 `ModalLayerState(initiallyShown = true)`를 넘긴다. 키보드 강조는 지워지고 마우스 강조는 남는지, 처음부터 `Touch`이면 강조를 지우지 않는지 본다. 입력 방식을 바꾸는 인자는 제품 코드에 더하지 않는다. 실제 창에서의 전환은 기기에서 확인한다.
 
 ### 단위 테스트(JVM)
 
@@ -738,14 +745,14 @@ internal class SelectHighlight {
 - 단일 선택은 값을 한 번 알리고 닫힌다. 같은 프레임에 두 항목을 누르거나 뒤로 가기가 겹쳐도 한 번이다. 이미 고른 항목은 알림 없이 닫힌다. 접근성 클릭으로도 같다.
 - 다중 선택은 열린 채 토글되고 고른 순서를 지킨다. 목록에 없는 값이 남는다.
 - 바깥 탭, 뒤로 가기, Esc, 접근성 닫기는 값을 바꾸지 않고 닫는다. 겉면의 여백, 그룹 라벨, 구분선을 눌러도 닫히지 않는다.
-- 닫힌 채 비활성이나 읽기 전용이면 탭, Enter, 방향키로 열리지 않는다.
+- 닫힌 채 비활성이나 읽기 전용이면 탭, Enter, 방향키로 열리지 않는다. 방향키는 `isLetterKeyboard = { true }`에서 보고, 같은 조건에서 활성이면 열리는 것을 함께 확인한다.
 - 비활성 항목은 탭과 키보드로 선택되지 않는다.
 - 시트 안의 select는 시트가 닫힐 때 함께 닫히고, 시트를 다시 열어도 열리지 않는다.
 - 목록의 너비가 트리거와 같다. 열린 채 트리거의 너비를 바꾸면 따라간다. `modifier`의 padding은 너비에 들어가지 않는다.
 - field의 라벨, 필수, 설명, 오류와 값이 트리거의 의미 정보에 있다. 역할이 `DropdownList`다. 읽기 전용에서도 역할과 이름이 남고 포커스를 받는다.
 - 앞 아이콘의 규칙: 하나, 둘, 하나인데 아이콘 없음, 값은 둘인데 목록에는 하나.
 - `formatValues`는 보일 항목이 없으면 불리지 않는다.
-- 키보드: §9.3의 두 표. 키보드로 열면 고른 항목이 강조되고 포커스가 그 줄에 있다. Enter를 누른 채 있으면 닫힌 뒤 다시 열리지 않는다. Tab으로 옮기면 강조가 따라간다.
+- 키보드: §9.3의 두 표. 목록이 떠 있는 동안 트리거에 보낸 방향키는 강조를 옮기고 뒤 화면의 포커스를 옮기지 않는다. 키보드로 열면 고른 항목이 강조되고 포커스가 그 줄에 있다. Enter를 누른 채 있으면 닫힌 뒤 다시 열리지 않는다. Tab으로 옮기면 강조가 따라간다.
 - `pushlogPressInsetBackground`: `PressReleaseOrderTest`와 같은 방식으로 Press와 Release가 잇달아 오면 눌린 모습이 남지 않고, Release와 Press가 잇달아 오면 눌린 모습이다. 이 테스트는 v2 compose rule을 쓴다. 판정 영역이 줄 전체이고 비활성이면 그리지 않는다.
 - 화살표와 줄이 모션 중에 다시 조합되지 않는다.
 
@@ -941,13 +948,13 @@ internal class SelectHighlight {
 
 | | `LazyColumn` | 모든 줄을 조합하고 `verticalScroll` |
 |---|---|---|
-| 정확성 | `CollectionInfo`의 행 수에 라벨과 구분선까지 들어간다. `selectableGroup()`을 붙이면 조합된 줄 안에서만 순번을 세어 스크롤하면 틀린다. 둘 다 직접 덮어야 한다 | `selectableGroup()`만으로 순번이 맞다 |
+| 정확성 | `CollectionInfo`의 행 수에 라벨과 구분선까지 들어간다. `selectableGroup()`을 붙이면 조합된 줄 안에서만 순번을 세어 스크롤하면 틀린다. 둘 다 직접 덮어야 한다 | `selectableGroup()`에 맡기면 낮고 넓은 목록에서 순번이 틀린다. 역시 직접 준다 |
 | 안정성 | 항목이 늦게 와도 자리를 잃지 않는다. 값을 키로 쓰면 예외가 날 수 있다 | 키가 없다. 항목이 늦게 오면 복원된 자리가 맨 위로 간다 |
 | 확장성 | 항목이 늘어도 구조가 같다. 화면 밖 줄은 따로 처리해야 한다 | 자리 계산과 키보드 이동이 단순하다 |
 | 성능 | 보이는 줄만 조합한다 | 여는 비용이 항목 수에 비례한다. 짧은 목록에서는 창 비용에 묻힌다(추정) |
 
-- 고른 안: 모든 줄을 조합한다. 순번이 `selectableGroup()`만으로 맞고, 고른 항목 맞추기와 키보드 이동이 모든 줄의 자리를 쓴다. SEED는 옵션이 매우 많으면 검색형 선택을 쓰라고 한다. 잃는 것은 긴 목록을 여는 시간이고 기기에서 재지 못했다.
-- 버린 안: `LazyColumn`은 순번을 직접 덮어야 하고, 화면 밖 줄로 가는 이동을 따로 처리해야 한다.
+- 고른 안: 모든 줄을 조합한다. 고른 항목 맞추기와 키보드 이동이 모든 줄의 자리를 쓴다. 순번은 두 안 모두 직접 주므로 고른 이유가 아니다. SEED는 옵션이 매우 많으면 검색형 선택을 쓰라고 한다. 잃는 것은 긴 목록을 여는 시간이고 기기에서 재지 못했다.
+- 버린 안: `LazyColumn`은 화면 밖 줄의 자리를 몰라 여는 자리를 맞추려면 더 재야 하고, 그 줄로 가는 이동을 따로 처리해야 한다.
 - 결정: 팀 (2026-12-29)
 - 다시 볼 조건: 기기에서 여는 시간이 문제가 된다. 공개 API를 바꾸지 않고 바꿀 수 있다.
 
@@ -1053,7 +1060,7 @@ internal class SelectHighlight {
 
 | | 기존 선택 컨트롤과 같게 | 역할 없이 `selected` |
 |---|---|---|
-| 정확성 | 고른 단일 항목의 접근성 클릭이 빠진다. 다중은 `Selected`가 없어 순번이 나오지 않는다 | 클릭이 남고 단일과 다중 모두 순번에 들어간다. 낭독은 추정이다 |
+| 정확성 | 고른 단일 항목의 접근성 클릭이 빠진다 | 클릭이 남고 단일과 다중의 의미 정보가 같다. 낭독은 추정이다 |
 | 안정성 | 기존 부품 그대로다. 터치와 접근성의 동작이 갈린다 | 두 동작이 같다. 부품이 하나 는다 |
 | 확장성 | 기존 컨트롤의 변경을 함께 받는다 | 단일과 다중이 같은 의미 정보를 쓴다 |
 | 성능 | 차이가 없다 | 차이가 없다 |
