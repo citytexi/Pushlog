@@ -5,10 +5,10 @@ category: architecture
 status: living
 platforms: android
 verified: 2026-12-29
-related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md]
+related_spec: [docs/superpowers/specs/2026-12-21-design-system-feedback-components-design.md, docs/superpowers/specs/2026-12-29-design-system-select-design.md]
 related_adr: [ADR-0013]
 related_architecture: [design-system]
-related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, PushlogSheetSnapPoint, SheetSnaps, SheetSettling, SheetExpansion, sheetReveal, sheetExpandKeys, PushlogMenuSheet, MenuSheetItemRow, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, EnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect, PushlogHelpBubble, HelpBubbleCloseButton, PopupLayer, PopupLayerState, PopupGeometry, OutsideTouchFilter, TouchableRegion, OverlayLifecycle, arrowPosition]
+related_code: [ModalLayer, ModalLayerState, PushlogDismissReason, overlayPane, overlayKeyScroll, leaveCloseKeysToDialog, OverlayBody, scrollFog, cappedFogHeight, FogBringIntoViewSpec, PushlogBottomSheet, BottomSheetColumn, SheetDragState, SheetDragInput, SheetNestedScroll, PushlogSheetSnapPoint, SheetSnaps, SheetSettling, SheetExpansion, sheetReveal, sheetExpandKeys, PushlogMenuSheet, MenuSheetItemRow, AnchorLayer, AnchorLayerState, anchorAboveKeyboard, anchorConstraints, anchorPosition, AnchorWidth, PushlogPlacement, PushlogPopover, OverlayPanel, OverlayColumn, OverlayHeader, OverlayCloseButton, PushlogDialog, PushlogAlertDialog, DialogLayer, EnterScale, dialogConstraints, dialogOffset, AlertDialogButtons, PushlogSnackbarHost, PushlogSnackbarHostState, SnackbarTimeoutEffect, PushlogHelpBubble, HelpBubbleCloseButton, PopupLayer, PopupLayerState, PopupGeometry, OutsideTouchFilter, TouchableRegion, OverlayLifecycle, arrowPosition, OverlayListPanel]
 tags: [architecture, design-system]
 ---
 
@@ -264,4 +264,6 @@ SEED와 다르게 한 것:
 ## 다음 컴포넌트가 이어 쓸 자리
 
 - **화살표가 있고 포커스를 받지 않는 오버레이:** `PopupLayer`를 쓴다. 몸통과 화살표 그림, 화살표 값, 너비, 모션은 인자로 준다. 포커스를 가져가야 하면 `AnchorLayer`를 쓰고, 화살표는 따로 더한다. `AnchorLayer`에는 화살표가 없다.
-- **select(#38), menu(#22):** `PushlogPopover`가 아니라 `AnchorLayer`를 쓴다. 너비, 최대 높이, 좁을 때 지키는 최소 높이, 간격, 모션은 인자로 준다. select처럼 트리거와 너비가 같아야 하면 `AnchorWidth.MatchAnchor`를 준다.
+- **menu(#22)처럼 앵커에 붙는 목록:** `PushlogPopover`가 아니라 `AnchorLayer`를 쓴다. 너비, 최대 높이, 좁을 때 지키는 최소 높이, 간격, 모션은 인자로 준다. select처럼 트리거와 너비가 같아야 하면 `AnchorWidth.MatchAnchor`를 준다.
+- **목록의 겉면:** `OverlayListPanel`을 쓴다. SEED의 select와 menu는 겉면의 값이 같다. 닫기 버튼, 제목, 흐림 띠는 없고 스크롤은 안에 넣는 목록이 맡는다. 목록이 받을 키는 `modifier`로 넘긴다. `overlayPane`보다 바깥에 놓여 안의 줄보다 먼저 키를 받는다.
+- **강조를 직접 옮기는 목록:** Compose의 포커스 스크롤을 끈다. `LocalBringIntoViewSpec`에 늘 0을 돌려주는 값을 준다. 켜 두면 줄이 포커스를 받거나 창이 낮아질 때 `verticalScroll`도 애니메이션으로 스크롤한다. 이 거리는 목록이 스스로 옮기기 전의 자리로 계산될 수 있어, 겹치면 마지막 자리가 달라진다. 끈 뒤에는 Tab으로 옮긴 줄도 목록이 직접 보이게 해야 한다. select가 이렇게 한다([input.md](input.md#목록의-배치와-스크롤)).
