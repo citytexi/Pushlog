@@ -24,12 +24,14 @@ PR을 머지하고, 머지로 바뀐 사실을 이슈에 남긴다.
 ```bash
 gh pr view <PR> --json state,baseRefName,headRefName,mergeable,reviewDecision,closingIssuesReferences,body
 gh pr checks <PR> --watch
+gh issue view <닫힐 이슈> -R citytexi/Pushlog --json body,comments --jq '.body, (.comments[] | "---\n\(.body)")'
 ```
 
 - CI가 끝날 때까지 기다린다. 사용자가 서둘러도 기다린다. 실패한 코드가 `develop`이나 `main`에 들어가면 그 위에서 일하는 모두가 깨진 상태를 받는다.
 - CI 실패, 머지 불가, 리뷰 차단 중 하나라도 있으면 머지하지 않는다. 사용자에게 상황을 알리고 기다린다.
 - `baseRefName`이 `git-flow` `Branch table`의 PR 대상과 다르면(예: 작업 브랜치가 `main`을 향함) 머지하지 않고 알린다.
 - PR이 닫는 이슈의 본문에 선행 조건(예: "선행: #18", "#22가 머지된 뒤 시작한다")이 있고 그 조건이 아직 안 채워졌으면, 머지 전에 사용자에게 알리고 답을 기다린다. 머지 요청을 이미 받았어도 기다린다. 요청할 때 사용자가 이 사실을 몰랐을 수 있다.
+- PR이 닫는 이슈의 코멘트에 이어받을 것이나 남겨 둔 지적이 있으면 diff와 PR 본문에서 처리했는지 본다. 고치지도 않고 "고치지 않은 지적"에 적지도 않은 항목이 있으면 머지 전에 사용자에게 알리고 답을 기다린다. 머지하면 이슈가 닫혀 그 항목을 다시 읽지 않게 된다.
 
 ### 2. Merge
 
@@ -73,10 +75,12 @@ git switch develop && git pull --ff-only origin develop
 git fetch --prune
 git branch --list <head 브랜치>    # 출력이 있을 때만 다음 줄
 git branch -D <head 브랜치>    # squash 머지라 -d는 거부한다
+gh run list -R citytexi/Pushlog --commit <머지 커밋의 전체 sha> --event push --json databaseId,workflowName,status,conclusion   # develop에 머지했을 때만
 ```
 
 - 커밋하지 않은 변경이 있으면 로컬 정리를 건너뛰고 보고에 적는다. stash나 강제 전환은 하지 않는다.
 - 짧은 sha는 4단계 코멘트에 쓴다.
+- `develop`에 머지했으면 머지 커밋의 CI를 확인한다. PR의 CI가 통과해도 여기서 실패할 수 있다. 기다리는 동안 4단계를 진행하고, 5단계 전에 결과를 본다: `gh run watch <databaseId> -R citytexi/Pushlog --exit-status`. 머지 직후에는 목록이 비어 있을 수 있으니 잠시 뒤 다시 조회한다. 실패하면 로그에서 원인을 찾아 바로 알린다. PR을 이어서 머지할 때는 이 CI가 통과한 뒤 다음 PR을 머지한다.
 - `Closes`로 닫혀야 할 이슈가 열려 있으면 사용자에게 알린다. 직접 닫지 않는다. PR 본문의 `Closes` 줄이 잘못됐을 수 있다.
 - release·hotfix·백머지 브랜치는 태그 푸시까지 확인한 뒤 지운다.
 
@@ -109,6 +113,7 @@ gh issue list -R citytexi/Pushlog --state open --limit 200 --json number,title,b
 | 상위 이슈 본문의 체크 줄 | 본문에 `- [ ] #<닫힌 이슈>` 줄이 있을 때 | 그 줄만 `- [x]`로 바꾼다. 다른 줄은 건드리지 않는다 |
 | 다음에 시작할 이슈 | 이 PR이 정한 값·인터페이스·규칙을 그 이슈가 써야 할 때 | 이어받을 것 코멘트 (형식 C) |
 | 남겨 둔 지적 | PR 본문에 "고치지 않은 지적"이 있을 때 | 정리 이슈 (형식 D) |
+| 구조 문서 제안 | PR 본문에 구조 문서 제안이 있고, 그 문서를 고치는 열린 이슈가 없을 때 | `create-issue` 스킬로 `Docs.yml` 이슈를 만들어 제안을 옮긴다. "제안이며 아직 승인 전"이라고 적는다. 문서는 사용자가 받아들인 뒤에 고친다 |
 | 최상위 추적 이슈 | 상위 사슬의 맨 위 이슈가 있고, 이 PR이 그 아래 모든 이슈에 걸리는 새 규칙을 만들었을 때 | 공통 규칙 코멘트 (형식 E) |
 
 - "다음에 시작할 이슈"는 같은 상위 이슈의 열린 형제 이슈와, 닫힌 이슈가 막고 있던 이슈(`blocking` 링크, 기존 이슈는 본문에 `선행: #<닫힌 이슈>`가 있는 이슈)다. 그 이슈의 다른 `blockedBy`가 모두 닫혔으면 형식 C에 "이제 이 이슈를 시작할 수 있다"를 적는다. 상위 이슈가 함께 닫혔으면 상위 이슈가 막고 있던 이슈도 포함한다. 정리 이슈(형식 D 대상)는 여기서 빼고 형식 D만 적용한다.
@@ -120,7 +125,7 @@ gh issue list -R citytexi/Pushlog --state open --limit 200 --json number,title,b
 
 ### 5. Report
 
-사용자에게 다음을 짧게 알린다: 머지 sha, 닫힌 이슈, 단 코멘트와 만든 이슈의 링크, 표에서 "해당 없음"이었던 줄, 건너뛴 로컬 정리.
+사용자에게 다음을 짧게 알린다: 머지 sha, 머지 커밋의 CI 결과, 닫힌 이슈, 단 코멘트와 만든 이슈의 링크, 표에서 "해당 없음"이었던 줄, 건너뛴 로컬 정리.
 
 ## Comment formats
 

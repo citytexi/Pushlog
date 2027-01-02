@@ -44,7 +44,14 @@ description: Use when starting any work in the Pushlog repo that will be committ
 
 작업 이슈가 없으면 `create-issue` 스킬(`.claude/skills/create-issue/SKILL.md`)로 먼저 만든다. 템플릿, 완료 조건, 상위·하위 연결, 블로킹이 거기 있다.
 
-이슈 번호 `N`을 기억한다. 사용자가 이슈 번호를 이미 줬으면 이 단계를 건너뛴다. 그 이슈가 열린 이슈에 막혀 있으면(`gh issue view N --json blockedBy`) 시작하기 전에 사용자에게 알린다.
+이슈 번호 `N`을 기억한다. 사용자가 이슈 번호를 이미 줬으면 만들지 않고 그 이슈를 읽는다. 본문만 읽지 않는다. `merge-pr`이 이어받을 것과 남겨 둔 지적을 코멘트에 적는다.
+
+```bash
+gh issue view N -R citytexi/Pushlog --json title,body,comments \
+  --jq '.title, .body, (.comments[] | "--- \(.author.login) \(.createdAt)\n\(.body)")'
+```
+
+그 이슈가 열린 이슈에 막혀 있으면(`gh issue view N --json blockedBy`) 시작하기 전에 사용자에게 알린다.
 
 ### 2. Branch
 

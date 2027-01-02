@@ -53,6 +53,7 @@ description: Use when work in the Pushlog repo needs a GitHub issue that does no
   - Room 엔티티·스키마와 마이그레이션, DataStore 키
   - 디자인 시스템 컴포넌트의 공개 API(파라미터, 상태 타입)와 토큰
   - Navigation 3 화면 키와 그 인자
+  - 여러 하위 이슈가 함께 쓰거나 고칠 `internal` 공용 부품. 첫 하위 이슈에 모으지 않으면 병렬로 진행할 때 같은 것을 각자 만든다
 - 블로킹은 실제 선후가 있을 때만 건다. 막힌 이슈가 그 이슈 없이는 시작할 수 없을 때만 해당한다. 함께 정리하면 좋은 정도의 관계는 `참고 사항`에 적고 블로킹은 걸지 않는다.
 - 하위 이슈 제목은 `<상위 주제> PR<k> - <내용>`으로 쓴다. 예: `[Feature]: 값 조절 PR1 - pressable 확장과 quantity-picker`. `merge-pr` 형식 B가 이 `PR<k>`를 순번으로 쓴다.
 - 상위 이슈 본문에는 목표, `### 완료 조건`, `### 하위 이슈` 체크 줄(`- [ ] #<N> <짧은 설명>`)을 둔다. `merge-pr`가 머지 뒤 이 줄을 `- [x]`로 바꾼다. 하위 이슈를 만든 뒤 번호를 채워 넣는다(6단계).

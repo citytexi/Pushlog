@@ -53,7 +53,7 @@ python3 docs/script/check_links.py docs
 python3 wiki/script/lint.py
 ```
 
-작업 중에는 `./gradlew testStarter`(유닛 테스트, Konsist, `ModuleRulesTest`, detekt, ktlint)를 돌린다. 포맷 오류는 `./gradlew ktlintFormat`으로 고친다. 상세는 [`build-and-release.md`](docs/architecture/build-and-release.md).
+작업 중에는 `./gradlew testStarter`(유닛 테스트, Konsist, `ModuleRulesTest`, detekt, ktlint)를 돌린다. 포맷 오류는 `./gradlew ktlintFormat`으로 고친다. `verifyStarter`가 도는 동안 같은 체크아웃에서 다른 Gradle 작업을 돌리지 않는다. 테스트 결과 파일이 겹쳐 검증이 실패한다. 상세는 [`build-and-release.md`](docs/architecture/build-and-release.md).
 
 ## 금지 사항
 
