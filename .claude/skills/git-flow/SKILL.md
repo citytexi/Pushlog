@@ -97,7 +97,7 @@ git status --short    # 비어 있어야 한다
 
 ```bash
 git push -u origin <type>/<slug>
-gh pr create --base develop --title "<type>: <English summary>" --body-file <pr.md>
+gh pr create --base develop --title "<type>: 한국어 설명" --body-file <pr.md>
 ```
 
 - PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md`를 따른다. `Summary`에 `의도:`(필수), `배경:`, `버린 안:`과 바꾼 내용을 쓰고, 실제로 한 체크리스트 항목만 체크하고, `Related Issue`에 `Closes #N`을 적는다.
@@ -190,7 +190,7 @@ gh pr create --base main --title "hotfix: <versionName> <무엇을 고쳤는지>
 git fetch origin
 git switch -c chore/back-merge-<versionName> origin/main
 git push -u origin chore/back-merge-<versionName>
-gh pr create --base develop --title "chore: back-merge <versionName> into develop" \
+gh pr create --base develop --title "chore: <versionName>을 develop에 백머지" \
   --body "<versionName> 릴리스를 develop 이력에 넣는다."
 ```
 
@@ -213,7 +213,7 @@ gh pr create --base develop --title "chore: back-merge <versionName> into develo
 ## Message format
 
 - 커밋: 아래 형식. 이슈·PR 본문: 한국어.
-- PR 제목: 작업은 `<type>: <English summary>`, release는 `release: <versionName>`, hotfix는 `hotfix: <versionName> <내용>`, 백머지는 `chore: back-merge <versionName> into <대상>`.
+- PR 제목: 작업은 `<type>: 한국어 설명`, release는 `release: <versionName>`, hotfix는 `hotfix: <versionName> <내용>`, 백머지는 `chore: <versionName>을 <대상>에 백머지`.
 
 ### Commit message
 
