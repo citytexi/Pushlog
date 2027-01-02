@@ -59,7 +59,7 @@ git switch -c <type>/<slug> origin/develop
 
 ### 3. Change and verify
 
-`CLAUDE.md`를 따른다. 커밋 전에 `./gradlew verifyStarter`를 돌려 통과를 확인한다. 바뀐 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`이면 대신 `python3 docs/script/check_links.py docs`와 `python3 wiki/script/lint.py`를 돌린다. 실패하면 PR을 올리지 않는다.
+`CLAUDE.md`를 따른다. 커밋 전에 `./gradlew verifyStarter`를 돌려 통과를 확인한다. 예외는 아래 `Compare with old or broken code`의 확인용 작업 커밋뿐이다. 바뀐 파일이 모두 `docs/`, `wiki/` 아래이거나 `*.md`이면 대신 `python3 docs/script/check_links.py docs`와 `python3 wiki/script/lint.py`를 돌린다. 실패하면 PR을 올리지 않는다.
 
 ```bash
 git add <files>
@@ -67,6 +67,31 @@ git commit -F <msg.txt>    # 제목, 빈 줄, 의도: 줄
 ```
 
 커밋 메시지는 아래 `Message format`을 따른다. `<msg.txt>`는 저장소 밖 스크래치 파일에 쓴다. 저장소 안에 두면 커밋에 섞이거나 다음 작업의 `git status` 확인에 걸린다.
+
+#### Compare with old or broken code
+
+새 테스트가 수정 전 코드에서 실패하는지, 일부러 망가뜨린 코드를 테스트나 Konsist가 잡는지 볼 때 쓴다. 수정 전 스크린샷은 `.claude/rules/design-system-components.md`의 `git switch --detach` 절차를 따른다.
+
+1. 수정을 작업 커밋으로 남긴다. 이 커밋은 `verifyStarter`보다 먼저 해도 된다. `verifyStarter`는 확인을 마친 뒤, 푸시 전에 통과시킨다.
+2. `git status --short`가 비었는지 본다. 내 것이 아닌 변경이 있거나 다른 에이전트가 이 체크아웃에서 작업 중이면 하지 않고 보고한다. 아래 명령은 그 경로의 커밋하지 않은 변경을 경고 없이 지운다.
+3. 명령을 하나씩 실행한다. `&&`로 묶으면 테스트가 실패할 때 복구가 빠진다.
+
+```bash
+git rev-parse HEAD    # <수정 커밋>
+
+# 수정 전 코드로 확인. 경로는 src/main처럼 테스트를 뺀 소스만 준다
+git restore --source=<수정 전 커밋> --staged --worktree -- <소스 경로>
+./gradlew <테스트>
+
+# 복구. 일부러 망가뜨린 파일도 이 명령으로 되돌린다
+git restore --source=<수정 커밋> --staged --worktree -- <바꾼 경로>
+git status --short    # 비어 있어야 한다
+```
+
+- `--staged --worktree`를 빼지 않는다. 빼면 수정 커밋에서 지우거나 이름을 바꾼 파일이 복구 뒤에도 남는다.
+- 복구하기 전에는 커밋하지 않는다. 다른 파일만 `git add`해도 옛 코드가 커밋에 들어간다.
+- 중간에 끊겼으면 다른 일을 하기 전에 복구 명령부터 실행한다.
+- 확인하려고 새로 만든 파일은 직접 지운다.
 
 ### 4. Push and PR (when asked)
 
