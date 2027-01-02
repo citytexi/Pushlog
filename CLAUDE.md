@@ -66,4 +66,5 @@ python3 wiki/script/lint.py
 - 기준 스크린샷과 `local.properties`, 키스토어 파일을 커밋하지 않는다.
 - `verifyStarter`를 건너뛰고 완료를 선언하지 않는다. 일부 모듈만 돌려서는 모듈 간 규칙 위반을 놓친다. 문서만 바꾼 변경은 예외이며 `검증` 절의 문서 검사를 돌린다.
 - 알림 원문·발신자·대화방 이름을 로그, 예외 메시지, Crashlytics, Analytics에 넣지 않는다. 사용자 약속은 "알림 내용은 폰 밖으로 나가지 않는다"이다.
+- 수정 전 코드와 비교하거나 코드를 일부러 망가뜨려 볼 때 `git stash`, `git checkout -- .`, `git restore .`을 쓰지 않는다. 커밋하지 않은 다른 변경까지 치우거나 지운다. 먼저 작업 브랜치에 커밋하고, 해당 경로만 바꿨다가 되돌린다. 명령은 `.claude/skills/git-flow/SKILL.md`의 `Compare with old or broken code` 절에 있다.
 - `main`이나 `develop`에 직접 커밋·푸시하지 않는다. 모든 변경은 작업 브랜치에서 PR로 들어간다.
